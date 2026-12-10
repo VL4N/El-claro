@@ -361,6 +361,7 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     comida: 14, materiales: 0, conocimiento: 0, hambre: 0, marcas: 0,
     huertos: 0, taller: false, enfermeria: false,
     balance: 0,           // facciones: -10 (quedarse) a +10 (salir)
+    salidasCiclo: 0,      // expediciones enviadas desde el último giro
     eventos: [], eventosDisparados: [], encierroHasta: 0, pendientes: [],
     corredores, salidaAlcanzada: false, salidaConocida: false,
     conocidoAnterior: null, cambiosGiro: [], cambiosEn: -100,
@@ -436,10 +437,10 @@ export function construir(s, que) {
 }
 // ---------- facciones ----------
 export const EVENTOS = {
-  impaciencia: { umbral: 5, titulo: "Impaciencia", texto: "Los que quieren salir ya no esperan órdenes. Uno de los corredores se marcha solo, con tres raciones, hacia lo desconocido." },
-  exodo: { umbral: 9, titulo: "Éxodo", texto: "Un grupo decide que la salida no vale la espera y se va de la ciudad para siempre. Un corredor se va con ellos." },
-  miedo: { umbral: -5, titulo: "Miedo", texto: "Los que quieren quedarse esconden comida por si llega lo peor. La ciudad pierde 3 de comida." },
-  encierro: { umbral: -9, titulo: "Encierro", texto: "Los que quieren quedarse cierran las puertas. Durante 30 segundos nadie sale de la ciudad." },
+  impaciencia: { umbral: 5, titulo: "Impaciencia", texto: "Los que quieren salir ya no esperan órdenes." },
+  exodo: { umbral: 9, titulo: "Éxodo", texto: "Un grupo decide que la salida no vale la espera y abandona la ciudad." },
+  miedo: { umbral: -5, titulo: "Miedo", texto: "Los que quieren quedarse esconden comida por si llega lo peor." },
+  encierro: { umbral: -9, titulo: "Encierro", texto: "Los que quieren quedarse cierran las puertas." },
 };
 
 export function ajustarBalance(s, delta) {
@@ -454,8 +455,8 @@ export function ajustarBalance(s, delta) {
 
 function dispararEvento(s, id) {
   const ev = EVENTOS[id];
-  s = { ...s, eventosDisparados: [...s.eventosDisparados, id], eventos: [...s.eventos, { id, turno: s.turno, titulo: ev.titulo, texto: ev.texto }] };
-  s = log(s, `${ev.titulo}: ${ev.texto}`);
+  s = { ...s, eventosDisparados: [...s.eventosDisparados, id] };
+  let detalle = "", afectado = null;
   const enCasa = s.corredores.filter((c) => c.estado === "ciudad" && c.lutoHasta <= s.turno);
   if (id === "impaciencia" && enCasa.length) {
     const c = enCasa[Math.floor(hash(s.semilla, s.turno, 1) % enCasa.length)];
@@ -467,17 +468,23 @@ function dispararEvento(s, id) {
     if (salida) {
       const raciones = Math.min(3, s.comida);
       s = { ...s, comida: s.comida - raciones, corredores: s.corredores.map((k) => k.id === c.id ? { ...k, x: salida.x, y: salida.y, raciones: Math.max(1, raciones), destino, estado: "fuera" } : k) };
-      s = log(s, `${c.nombre} se va por su cuenta hacia ${coord(destino)}.`);
+      detalle = `${c.nombre} salió por su cuenta hacia ${coord(destino)} con ${Math.max(1, raciones)} raciones. Puedes darle órdenes: tócalo y pulsa Volver, o déjalo explorar.`; afectado = c.id;
     }
   }
+  if (id === "impaciencia" && !detalle) detalle = "Esta vez no había nadie en la plaza para irse. Queda en una discusión.";
   if (id === "exodo" && enCasa.length) {
     const c = enCasa[Math.floor(hash(s.semilla, s.turno, 3) % enCasa.length)];
     s = { ...s, corredores: s.corredores.map((k) => k.id === c.id ? { ...k, estado: "ido", destino: null } : k) };
-    s = log(s, `${c.nombre} se va de la ciudad. No vuelve.`);
+    detalle = `${c.nombre} se fue de la ciudad y no vuelve. Su tarjeta queda marcada como "se fue".`; afectado = c.id;
   }
-  if (id === "miedo") s = { ...s, comida: Math.max(0, s.comida - 3) };
-  if (id === "encierro") s = { ...s, encierroHasta: s.turno + TICKS_ENCIERRO };
-  return s;
+  if (id === "exodo" && !detalle) detalle = "Esta vez no había corredores en la plaza: se van otros habitantes.";
+  if (id === "miedo") { const antes = s.comida; s = { ...s, comida: Math.max(0, s.comida - 3) }; detalle = `La comida baja de ${antes} a ${s.comida}.`; }
+  if (id === "encierro") { s = { ...s, encierroHasta: s.turno + TICKS_ENCIERRO }; detalle = `Nadie puede salir durante ${TICKS_ENCIERRO} segundos. Los que ya están fuera siguen.`; }
+  const causa = ev.umbral > 0
+    ? "Pasó porque la balanza se inclinó mucho hacia salir (marcas leídas, reclutas, rescates, muchas expediciones)."
+    : "Pasó porque la balanza se inclinó mucho hacia quedarse (huertos, enfermería, muertes, giros enteros sin que nadie salga).";
+  s = { ...s, eventos: [...s.eventos, { id, turno: s.turno, titulo: ev.titulo, texto: ev.texto, detalle, causa, afectado }] };
+  return log(s, `${ev.titulo}: ${ev.texto} ${detalle}`);
 }
 
 export function mejorar(s, id, atributo) {
@@ -607,8 +614,8 @@ export function enviar(s, id, destino, raciones) {
   const salida = celdaCiudadMasCercana(plan, destino);
   if (!salida) return s;
   const corredores = s.corredores.map((k) => k.id === id ? { ...k, x: salida.x, y: salida.y, raciones, destino, estado: "fuera" } : k);
-  return ajustarBalance(log({ ...s, comida: s.comida - raciones, corredores },
-    `${c.nombre} sale con ${raciones} ${raciones === 1 ? "ración" : "raciones"}.`), 1);
+  return log({ ...s, comida: s.comida - raciones, corredores, salidasCiclo: s.salidasCiclo + 1 },
+    `${c.nombre} sale con ${raciones} ${raciones === 1 ? "ración" : "raciones"}.`);
 }
 
 export function cambiarDestino(s, id, destino) {
@@ -824,6 +831,10 @@ export function avanzar(s) {
       const x = k % ANCHO, y = Math.floor(k / ANCHO);
       if (anterior[y][x] !== "?" && anterior[y][x] !== s.conocido[y][x]) cambios.push({ x, y });
     }
+    const salidas = s.salidasCiclo;
+    s = { ...s, salidasCiclo: 0 };
+    if (salidas === 0) s = ajustarBalance(log(s, "Nadie salió en todo este giro. Los que quieren quedarse ganan voz."), -1);
+    else if (salidas >= 4) s = ajustarBalance(log(s, `Salieron ${salidas} expediciones en un solo giro. Los que quieren salir ganan voz.`), 1);
     s = { ...s, cambiosGiro: cambios, cambiosEn: s.turno,
       historial: [...s.historial, { giro: giroNum, antes: anterior, despues: s.conocido, cambios }] };
     if (cambios.length) {

@@ -68,6 +68,9 @@
   .tarjeta b small { font-weight: normal; font-size: 11px; color: var(--suave); }
   .ficha { font-size: 12px; color: var(--suave); margin: 0 0 6px; line-height: 1.4; }
   .ficha b { color: var(--tinta); }
+  .balanza-mini { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--suave); margin: 0 0 6px; }
+  .balanza-mini .barra { flex: 1; position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--marca), var(--borde) 50%, var(--acento)); }
+  .balanza-mini .aguja { position: absolute; top: -4px; width: 4px; height: 14px; background: var(--tinta); border-radius: 2px; transform: translateX(-2px); transition: left .4s; }
   .balanza { margin-top: 10px; }
   .balanza .barra { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--marca), var(--borde) 50%, var(--acento)); }
   .balanza .aguja { position: absolute; top: -4px; width: 4px; height: 18px; background: var(--tinta); border-radius: 2px; transform: translateX(-2px); }
@@ -145,6 +148,11 @@
   <div class="recurso"><b id="conocimiento">0</b><span>conocimiento</span></div>
 </div>
 
+<div class="balanza-mini" title="La balanza de la ciudad">
+  <span>Quedarse</span>
+  <div class="barra"><div class="aguja" id="agujaMini"></div></div>
+  <span>Salir</span>
+</div>
 <div class="salida-estado" id="salidaEstado"></div>
 <canvas id="tablero" width="600" height="600"></canvas>
 <div class="pista" id="pista"></div>
@@ -170,7 +178,7 @@
   <div class="balanza">
     <div class="barra"><div class="aguja" id="aguja"></div></div>
     <div class="etiquetas"><span>Quedarse</span><span id="balanzaTexto"></span><span>Salir</span></div>
-    <p class="nota">Cada expedición, recluta y marca leída inclina hacia salir. Cada huerto, enfermería y muerte inclina hacia quedarse. En los extremos pasan cosas.</p>
+    <p class="nota">Inclinan hacia salir: cada marca leída, recluta y rescate, y cuatro o más expediciones en un mismo giro. Inclinan hacia quedarse: cada huerto, la enfermería, cada muerte, y un giro entero sin que nadie salga. A ±5 y ±9 pasa algo.</p>
   </div>
 </section>
 
@@ -213,7 +221,7 @@
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida: hay que descubrirlo. Las celdas a la vista que cambiaron se marcan, el mapa chico de la pestaña Mapas muestra cómo lo conocías antes de cada giro (con flechas para recorrer el historial), las marcas que lees cuentan algo del patrón en palabras, y en la sala de mapas puedes gastar conocimiento para poner a prueba una hipótesis ("las filas pares del norte van hacia la derecha"): el laberinto responde sí, no o en parte, y un sí deja esas líneas marcadas en los bordes. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
     <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Con 4 materiales se construye un huerto; con 5, el taller (los corredores caminan el doble de rápido). La enfermería cuesta 4. Reclutar un corredor cuesta 3 materiales y 2 de comida, hasta 6.</p>
     <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla y, si está en la ciudad, mejorar un atributo con 2 de conocimiento. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
-    <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza de la pestaña Ciudad se inclina con lo que haces: expediciones, reclutas y marcas hacia salir; huertos, enfermería y muertes hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
+    <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: marcas, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
     <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Las primeras partidas reciben patrones fáciles; cada victoria sube un nivel, hasta 5. Abajo se puede fijar a mano.</p>
     <p><b>La salida.</b> Nadie sabe dónde está. Al leer 4 marcas aparece en el mapa, y entonces hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
   </div>
@@ -293,14 +301,15 @@ requestAnimationFrame(bucle);
 
 function posDibujo(k) {
   const p = posPrevias.get(k.id);
-  const salto = M.velocidad(s);
+  const salto = M.velocidadDe(s, k);
   if (!p || p.estado !== k.estado || Math.abs(p.x - k.x) > salto || Math.abs(p.y - k.y) > salto) return { x: k.x, y: k.y };
   return { x: p.x + (k.x - p.x) * fraccion, y: p.y + (k.y - p.y) * fraccion };
 }
 function mostrarEvento(ev) {
   pausado = true;
   $("eventoTitulo").textContent = ev.titulo;
-  $("eventoTexto").textContent = ev.texto;
+  $("eventoTexto").innerHTML = `${ev.texto}<br><br><b>${ev.detalle || ""}</b><br><br><span style="font-size:12px;color:var(--suave)">${ev.causa || ""}</span>`;
+  if (ev.afectado !== null && ev.afectado !== undefined) { seleccion = ev.afectado; pendiente = null; }
   $("evento").style.display = "flex";
 }
 function mmss(ticks) { const t = Math.max(0, ticks); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }
@@ -461,6 +470,7 @@ function render() {
   be.textContent = s.enfermeria ? "Enfermería lista" : `Enfermería (${M.COSTO_ENFERMERIA}): heridos ×2`;
   be.disabled = !!s.fin || s.enfermeria || s.materiales < M.COSTO_ENFERMERIA;
   $("aguja").style.left = `${(s.balance + 10) * 5}%`;
+  $("agujaMini").style.left = `${(s.balance + 10) * 5}%`;
   $("balanzaTexto").textContent = s.balance === 0 ? "equilibrio" : s.balance > 0 ? `+${s.balance} hacia salir` : `${s.balance} hacia quedarse`;
   const br = $("btnReclutar");
   const vivos = s.corredores.filter((k) => k.estado !== "perdido" && k.estado !== "salio").length;

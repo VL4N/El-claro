@@ -8,6 +8,29 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 17: primera partida del autor con la fase 3
+
+**Hecho**
+
+- El autor jugó una partida con la fase 3. Lo que contó: usó a los tres corredores sin sentir conflicto al elegir; vio alertas de "un corredor se va" pero no notó ningún cambio; no se le cayó nadie; no sabía qué era la balanza; y Noa se movía a saltos en vez de deslizarse.
+- Corregido el salto: la animación usaba la velocidad general y no la del corredor, así que el rápido saltaba.
+- Los eventos ahora dicen qué pasó, a quién y por qué, y dejan seleccionado al corredor afectado.
+- La balanza se ve siempre, como una barra fina sobre el tablero.
+
+**Decidido**
+
+- **Una expedición sola ya no mueve la balanza.** Antes cada envío sumaba 1 hacia salir, así que jugar normal disparaba Impaciencia y Éxodo en cualquier partida. Ahora cuenta el ritmo por giro: un giro entero sin que nadie salga inclina hacia quedarse; cuatro o más expediciones en un giro, hacia salir. Motivo: la balanza tiene que reflejar un estilo de juego, no castigar la acción básica del juego.
+- **Un evento sin consecuencia visible es ruido.** Si no hay nadie en la plaza para irse, el evento lo dice. Si alguien se va, lo nombra y lo selecciona.
+- **Lo que importa para decidir tiene que estar a la vista.** La balanza estaba en una pestaña y el autor nunca la vio.
+- **Pendiente reconocido: los rasgos no generan conflicto.** El autor usó a los tres sin pensar en quién era quién. La puerta de la fase 3 no pasa todavía. Idea para la próxima sesión: al elegir destino, comparar cuánto tardaría y cuánto cargaría cada corredor disponible, y que el laberinto tenga hallazgos que pidan un rasgo concreto.
+
+**Siguiente**
+
+- Que el autor juegue de nuevo y diga si los eventos y la balanza se entienden.
+- Hacer que los rasgos pesen en la decisión.
+
+---
+
 ## 2026-10-22 · Sesión 16: fase 3, cada persona cuenta
 
 **Hecho**

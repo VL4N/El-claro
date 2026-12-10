@@ -40,7 +40,8 @@ En la ciudad hay quienes quieren salir y quienes quieren quedarse. Se representa
 
 | Acción | Movimiento |
 |---|---|
-| Enviar una expedición | +1 |
+| Cuatro o más expediciones en un mismo giro | +1 |
+| Un giro entero sin que nadie salga | −1 |
 | Reclutar | +1 |
 | Leer una marca | +1 |
 | Rescatar a un caído (levantarlo) | +1 |

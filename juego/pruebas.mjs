@@ -386,7 +386,11 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   c = M.construir(c, "enfermeria");
   ok(c.enfermeria && c.balance === -2, "la enfermería también");
   c = M.enviar(c, 0, cerca, 2);
-  ok(c.balance === -1, "una expedición inclina hacia salir");
+  ok(c.balance === -2 && c.salidasCiclo === 1, "una expedición sola no mueve la balanza, pero cuenta para el giro");
+  let q = M.nuevaPartida(3);
+  for (let i = 0; i < M.CICLO; i++) q = M.avanzar(q);
+  ok(q.balance === -1 && q.salidasCiclo === 0, "un giro entero sin salir inclina hacia quedarse");
+  ok(b.eventos[0].detalle && b.eventos[0].causa && b.eventos[0].afectado !== null, "el evento dice qué pasó, por qué y a quién");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);
