@@ -239,7 +239,10 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   let sal = null;
   for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) if (s.mapa[y][x] === "S") sal = { x, y };
   // forzamos un corredor al lado de la salida y lo mandamos
-  const vecino = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy]) => ({ x: sal.x + dx, y: sal.y + dy })).find((p) => M.pasable(s.mapa, p.x, p.y));
+  // la salida suele nacer encerrada: se le abre una celda vecina para la prueba
+  const vecino = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy]) => ({ x: sal.x + dx, y: sal.y + dy })).find((p) => M.enTablero(p.x, p.y) && !M.esCiudad(p.x, p.y));
+  const abrir = (filas) => filas.map((f, y) => y === vecino.y ? f.slice(0, vecino.x) + "." + f.slice(vecino.x + 1) : f);
+  s = { ...s, mapa: abrir(s.mapa), conocido: abrir(s.conocido) };
   s = { ...s, corredores: s.corredores.map((c) => c.id === 0 ? { ...c, ...vecino, estado: "fuera", raciones: 5, destino: sal } : c) };
   s = M.avanzar(s);
   ok(!s.salidaAlcanzada && s.corredores[0].estado === "fuera", "sin marcas la salida no se puede cruzar");
@@ -407,8 +410,10 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
       ok(n === tam && s.mapa.every((f) => f.length === tam), `nivel ${d}: tablero de ${tam}`);
       ok(s.marcasNecesarias === marcas, `nivel ${d}: ${marcas} marcas`);
       let ks = 0, cerca = 0;
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (s.mapa[y][x] === "K") { ks++; if (Math.abs(x - c) + Math.abs(y - c) < (n > 15 ? 7 : 5)) cerca++; }
-      ok(ks === marcas + 2 && cerca === 0, `nivel ${d}: ${marcas + 2} marcas, todas lejos (hay ${ks}, cerca ${cerca})`);
+      let bs = 0, ps = 0;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const ch = s.mapa[y][x]; if (ch === "K" || ch === "B") { if (ch === "K") ks++; else bs++; if (Math.abs(x - c) + Math.abs(y - c) < (n > 15 ? 7 : 5)) cerca++; } if (ch === "P") ps++; }
+      ok(ks === marcas && bs === 2 && cerca === 0, `nivel ${d}: ${marcas} marcas claras y 2 borrosas, todas lejos (K ${ks}, B ${bs}, cerca ${cerca})`);
+      ok(ps === (n > 15 ? 3 : 2), `nivel ${d}: escombros pesados`);
       for (let y = c - 1; y <= c + 1; y++) for (let x = c - 1; x <= c + 1; x++) ok(s.mapa[y][x] === "C", `nivel ${d}: ciudad en el centro`);
       ok(s.corredores.every((k) => M.esCiudad(k.x, k.y)), `nivel ${d}: corredores en la plaza`);
       for (const l of s.patron.lineas) ok(l.indice >= 0 && l.indice < n && Math.abs(l.indice - c) > 1, `nivel ${d}: línea ${l.indice} fuera de la ciudad`);
@@ -436,6 +441,73 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   // una partida de 15 después de una de 19 vuelve a medir 15
   const chico = M.nuevaPartida(3);
   ok(chico.mapa.length === 15 && M.esCiudad(7, 7) && !M.esCiudad(9, 9), "el tamaño no se contamina entre partidas");
+}
+
+// 13. hallazgos que piden un rasgo
+{
+  const base = M.revelarTodo(M.nuevaPartida(3));
+  const junto = (st, ch) => {
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) if (st.mapa[y][x] === ch)
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (M.pasable(st.mapa, x + dx, y + dy) && !M.esCiudad(x + dx, y + dy) && st.mapa[y + dy][x + dx] === ".") return { celda: { x, y }, vecino: { x: x + dx, y: y + dy } };
+    return null;
+  };
+  const probar = (ch, attrs) => {
+    const j = junto(base, ch);
+    let st = { ...base, corredores: base.corredores.map((c) => c.id === 0 ? { ...c, ...attrs, ...j.vecino, estado: "fuera", raciones: 5, carga: 0, destino: j.celda } : c) };
+    st = M.avanzar(st);
+    return { st, j };
+  };
+  let r = probar("P", { fuerza: 3 });
+  ok(r.st.mapa[r.j.celda.y][r.j.celda.x] === "P" && r.st.corredores[0].carga === 0 && /no puede moverlos/.test(r.st.registro.join(" ")), "sin fuerza, los escombros pesados quedan donde están");
+  r = probar("P", { fuerza: 5 });
+  ok(r.st.mapa[r.j.celda.y][r.j.celda.x] === "." && r.st.corredores[0].carga === M.MATERIALES_PESADOS, "con fuerza, se lleva 4 materiales de una vez");
+  r = probar("B", { ojo: 1 });
+  ok(r.st.mapa[r.j.celda.y][r.j.celda.x] === "B" && r.st.marcas === 0 && /no logra leerla/.test(r.st.registro.join(" ")), "sin buen ojo, la marca borrosa no se lee");
+  r = probar("B", { ojo: 2 });
+  ok(r.st.mapa[r.j.celda.y][r.j.celda.x] === "." && r.st.marcas === 1 && r.st.conocimiento === 1 && r.st.pistasLeidas.length === 1, "con buen ojo, la marca borrosa cuenta como marca");
+}
+
+// 14. fase 4: el laberinto responde
+{
+  // nadie sale en un giro: se cierra un muro pegado a la ciudad, y la ciudad no queda aislada
+  let s = M.nuevaPartida(3);
+  const abiertas0 = M.distancias(s.mapa, { x: 7, y: 7 }).size;
+  for (let i = 0; i < M.CICLO; i++) s = M.avanzar(s);
+  ok(s.humor === "cierra" && s.aviso && /Se cierra/.test(s.aviso.texto), "un giro sin salir: el laberinto se cierra");
+  ok(M.ticksHastaGiro(s) === M.CICLO, "tras cerrarse, el ciclo sigue siendo el normal");
+  let anillo = 0;
+  for (let y = 5; y <= 9; y++) for (let x = 5; x <= 9; x++) if (Math.max(Math.abs(x - 7), Math.abs(y - 7)) === 2 && s.mapa[y][x] !== "#") anillo++;
+  ok(anillo >= 1, "la ciudad nunca queda sin salida");
+  for (let g = 0; g < 6; g++) { for (let i = 0; i < M.CICLO; i++) s = M.avanzar(s); if (s.fin) break; }
+  ok(M.distancias(s.mapa, { x: 7, y: 7 }).size > 9, "tras muchos giros encerrados, sigue habiendo laberinto alcanzable");
+  // explorar mucho: se abre un muro y el próximo giro llega antes
+  let e = M.nuevaPartida(3);
+  const muros0 = e.mapa.join("").split("").filter((c) => c === "#").length;
+  const d = M.distancias(e.mapa, { x: 7, y: 7 });
+  let lejos = null;
+  for (const [k, v] of d) if (v >= 3 && !M.esCiudad(k % 15, Math.floor(k / 15))) { lejos = { x: k % 15, y: Math.floor(k / 15) }; break; }
+  e = M.enviar(e, 0, lejos, 10);
+  e = M.revelarTodo(e); // simula haber explorado mucho en este giro
+  for (let i = 0; i < M.CICLO; i++) e = M.avanzar(e);
+  ok(e.humor === "abre" && /Se abre/.test(e.aviso.texto), "explorar mucho: el laberinto se abre");
+  ok(e.mapa.join("").split("").filter((c) => c === "#").length === muros0 - 1, "cae exactamente un muro");
+  ok(M.ticksHastaGiro(e) === M.CICLO_RAPIDO, "y el próximo giro llega antes");
+  const t0 = e.turno; let g = e.giro;
+  while (e.giro === g && !e.fin) e = M.avanzar(e);
+  ok(e.turno - t0 === M.CICLO_RAPIDO, `el giro adelantado ocurre a los ${M.CICLO_RAPIDO} s (fueron ${e.turno - t0})`);
+  // morir dentro: la celda se vuelve muro
+  let m = M.revelarTodo(M.nuevaPartida(3));
+  const dd = M.distancias(m.mapa, { x: 7, y: 7 });
+  let fin = null;
+  for (const [k, v] of dd) { const x = k % 15, y = Math.floor(k / 15); if (v >= 4 && m.mapa[y][x] === "." && [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => M.pasable(m.mapa, x + dx, y + dy)).length === 1) { fin = { x, y }; break; } }
+  if (fin) {
+    m = { ...m, corredores: m.corredores.map((c) => c.id === 0 ? { ...c, ...fin, estado: "caido", caidoEn: m.turno, destino: null } : c) };
+    m = M.enviar(m, 1, lejos, 10); // que no cuente como giro sin salidas
+    for (let i = 0; i < M.TICKS_CAIDO + 1 && m.corredores[0].estado !== "muerto"; i++) m = M.avanzar(m);
+    // el patrón pudo mover la celda: se comprueba donde quedó el corredor
+    const c0 = m.corredores[0];
+    ok(c0.estado === "muerto" && m.mapa[c0.y][c0.x] === "#", "donde muere un corredor en un callejón aparece un muro");
+  } else ok(true, "sin callejón en este mapa");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

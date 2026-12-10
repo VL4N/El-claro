@@ -10,6 +10,9 @@ export const LETRAS = "ABCDEFGHIJKLMNOPQRS";
 export function fijarTamano(n) { if (n && n !== ANCHO) { ANCHO = n; ALTO = n; CX = (n - 1) / 2; } }
 export const centro = () => CX;
 export const COSTO_LLAVE = 6;      // materiales para forjar la llave de la salida
+export const FUERZA_PESADOS = 4;   // carga mínima para mover escombros pesados
+export const MATERIALES_PESADOS = 4;
+export const CICLO_RAPIDO = 45;    // giro adelantado cuando el laberinto "se abre"
 // El tiempo avanza en "ticks" (un segundo de juego a velocidad normal).
 export const TICK_ECONOMIA = 6;    // cada cuántos ticks la ciudad produce y consume, y los corredores gastan una ración
 export const CICLO = 60;           // cada cuántos ticks gira el laberinto (un minuto)
@@ -326,7 +329,7 @@ export function evaluarMapa(mapa, patron) {
     for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) {
       const ch = e[y][x];
       if (ch === "S") salida = dist.get(y * ANCHO + x) ?? null;
-      if (ch === "M" || ch === "K") hallazgos.push(dist.has(y * ANCHO + x));
+      if (ch === "M" || ch === "K" || ch === "P" || ch === "B") hallazgos.push(dist.has(y * ANCHO + x));
     }
     const abiertas = e.join("").split("").filter((c) => c !== "#").length;
     return { alcanzables: dist.size, abiertas, salida, hallazgos };
@@ -360,7 +363,10 @@ export function generarMapa(semilla, patronFijo = null, dificultad = null) {
     const dist = (x, y) => Math.abs(x - CX) + Math.abs(y - CX);
     m = colocar(m, rng, "M", grande ? 16 : 10, (x, y) => dist(x, y) >= 3);
     // las marcas quedan lejos de la ciudad: hay que salir de verdad para leerlas
-    m = colocar(m, rng, "K", marcasNecesarias + 2, (x, y) => dist(x, y) >= (grande ? 7 : 5));
+    m = colocar(m, rng, "K", marcasNecesarias, (x, y) => dist(x, y) >= (grande ? 7 : 5));
+    // hallazgos que piden un rasgo: escombros pesados (solo alguien fuerte) y marcas borrosas (solo buen ojo)
+    m = colocar(m, rng, "P", grande ? 3 : 2, (x, y) => dist(x, y) >= 4);
+    m = colocar(m, rng, "B", 2, (x, y) => dist(x, y) >= (grande ? 7 : 5));
     if (evaluarMapa(m, patron).valido) return { mapa: m, patron, marcasNecesarias, intentos: intento + 1 };
   }
   return null;
@@ -385,6 +391,10 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     semilla, turno: 1, mapa: gen.mapa, patron: gen.patron, conocido, vistoEn, giro: 0,
     pistas: pistasDePatron(gen.patron, crearRng(semilla + 7)), pistasLeidas: [],
     historial: [],        // un registro por giro: { giro, antes, despues, cambios }
+    proximoGiro: CICLO,   // tick en el que ocurre el próximo giro
+    conocidasPrev: 0,     // celdas conocidas al último giro, para medir cuánto se exploró
+    humor: "quieto",      // cómo reaccionó el laberinto en el último giro: quieto, cierra, abre
+    aviso: null,          // { turno, texto }: lo último que hizo el laberinto, para mostrarlo
     comida: 14, materiales: 0, conocimiento: 0, hambre: 0, marcas: 0,
     huertos: 0, taller: false, enfermeria: false, llave: false,
     marcasNecesarias: gen.marcasNecesarias, nivel: dificultad || gen.patron.dificultad,
@@ -398,7 +408,74 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     registro: [`El Claro despierta. Nadie sabe dónde está la salida: las marcas (K) del laberinto la señalan. Hacen falta ${gen.marcasNecesarias}. Y para cruzarla, una llave que se forja en la ciudad.`],
     fin: null,
   };
-  return revelar(s);
+  const r = revelar(s);
+  return { ...r, conocidasPrev: contarConocidas(r) };
+}
+
+const contarConocidas = (s) => s.conocido.join("").split("").filter((ch) => ch !== "?").length;
+
+// ---------- el laberinto responde ----------
+// Tres reacciones, siempre las mismas, que el jugador puede aprender:
+//   1. Si en todo un giro nadie salió, el laberinto se cierra: levanta un muro pegado a la ciudad.
+//   2. Si en un giro se exploró mucho, se abre: cae un muro en algún lugar, pero el próximo giro llega antes.
+//   3. Si alguien muere dentro, el laberinto se lo queda: su celda se vuelve muro.
+export const UMBRAL_EXPLORADO = (n) => n > 15 ? 30 : 20;
+
+function ocupada(s, x, y) { return s.corredores.some((c) => (c.estado === "fuera" || c.estado === "caido") && c.x === x && c.y === y); }
+
+function cerrarCerca(s) {
+  const cand = [];
+  for (let y = CX - 2; y <= CX + 2; y++) for (let x = CX - 2; x <= CX + 2; x++)
+    if (Math.max(Math.abs(x - CX), Math.abs(y - CX)) === 2 && s.mapa[y][x] === "." && !ocupada(s, x, y)) cand.push({ x, y });
+  if (!cand.length) return null;
+  const antes = distancias(s.mapa, { x: CX, y: CX }).size;
+  const inicio = hash(s.semilla, s.giro, 11) % cand.length;
+  for (let i = 0; i < cand.length; i++) {
+    const p = cand[(inicio + i) % cand.length];
+    const m = ponerCelda(s.mapa, p.x, p.y, "#");
+    if (distancias(m, { x: CX, y: CX }).size >= antes - 1) return { mapa: m, p };
+  }
+  return null;
+}
+
+function abrirLejos(s) {
+  const cand = [];
+  const libre = (x, y) => enTablero(x, y) && s.mapa[y][x] !== "#";
+  for (let y = 1; y < ALTO - 1; y++) for (let x = 1; x < ANCHO - 1; x++) {
+    if (s.mapa[y][x] !== "#" || Math.max(Math.abs(x - CX), Math.abs(y - CX)) < 3) continue;
+    if ((libre(x - 1, y) && libre(x + 1, y)) || (libre(x, y - 1) && libre(x, y + 1))) cand.push({ x, y });
+  }
+  if (!cand.length) return null;
+  const p = cand[hash(s.semilla, s.giro, 12) % cand.length];
+  return { mapa: ponerCelda(s.mapa, p.x, p.y, "."), p };
+}
+
+function marcarConocido(s, p, ch) {
+  const fila = s.conocido[p.y].split(""); fila[p.x] = ch;
+  const conocido = s.conocido.slice(); conocido[p.y] = fila.join("");
+  return { ...s, conocido };
+}
+
+function reaccionar(s, salidas) {
+  const conocidas = contarConocidas(s);
+  const nuevas = conocidas - s.conocidasPrev;
+  let humor = "quieto", ciclo = CICLO;
+  if (salidas === 0) {
+    const r = cerrarCerca(s);
+    if (r) {
+      humor = "cierra";
+      const texto = `El laberinto se cierra sobre la ciudad: un muro nuevo en ${coord(r.p)}. Pasa cuando en todo un giro no sale nadie.`;
+      s = log(marcarConocido({ ...s, mapa: r.mapa, aviso: { turno: s.turno, texto: `Se cierra: muro en ${coord(r.p)}` } }, r.p, "#"), texto);
+    }
+  } else if (nuevas >= UMBRAL_EXPLORADO(ANCHO)) {
+    const r = abrirLejos(s);
+    if (r) {
+      humor = "abre"; ciclo = CICLO_RAPIDO;
+      const texto = `El laberinto se abre: cae un muro en ${coord(r.p)}. Pero se inquieta: el próximo giro llega en ${CICLO_RAPIDO} s. Pasa cuando en un giro se explora mucho.`;
+      s = log(marcarConocido({ ...s, mapa: r.mapa, aviso: { turno: s.turno, texto: `Se abre en ${coord(r.p)} · próximo giro en ${CICLO_RAPIDO} s` } }, r.p, "."), texto);
+    }
+  }
+  return { ...s, humor, conocidasPrev: conocidas, proximoGiro: s.turno + ciclo };
 }
 
 // ---------- niebla ----------
@@ -730,7 +807,19 @@ function moverCorredor(s, c) {
       carga += toma;
       mapa = ponerCelda(mapa, x, y, ".");
       registro.push(`${c.nombre} encuentra escombros en ${coord(p)}: ${toma} ${toma === 1 ? "material" : "materiales"}.${toma < n ? " No puede cargar más." : ""}`);
-    } else if (ch === "K") {
+    } else if (ch === "P") {
+      const fuerza = c.fuerza || CAPACIDAD;
+      if (fuerza < FUERZA_PESADOS) registro.push(`${c.nombre} encuentra escombros pesados en ${coord(p)}, pero no puede moverlos. Hace falta alguien con carga ${FUERZA_PESADOS} o más.`);
+      else if (fuerza - carga <= 0) registro.push(`${c.nombre} encuentra escombros pesados en ${coord(p)}, pero ya va cargado hasta el tope.`);
+      else {
+        const toma = Math.min(MATERIALES_PESADOS, fuerza - carga);
+        carga += toma;
+        mapa = ponerCelda(mapa, x, y, ".");
+        registro.push(`${c.nombre} arranca los escombros pesados de ${coord(p)}: ${toma} materiales de una vez.`);
+      }
+    } else if (ch === "B" && (c.ojo || 1) < 2) {
+      registro.push(`${c.nombre} ve una marca borrosa en ${coord(p)}, pero no logra leerla. Hace falta alguien con vista 2.`);
+    } else if (ch === "K" || ch === "B") {
       conocimiento += 1; marcas += 1;
       mapa = ponerCelda(mapa, x, y, ".");
       const pista = s.pistas[pistasLeidas.length];
@@ -850,6 +939,13 @@ export function avanzar(s) {
   corredores = corredores.map((c) => {
     if (c.estado === "caido" && s.turno - c.caidoEn >= TICKS_CAIDO) {
       s = log(s, `${c.nombre} muere en ${coord(c)}. Nadie llegó a tiempo.`);
+      if (s.mapa[c.y][c.x] === "." && !corredores.some((q) => q.id !== c.id && (q.estado === "fuera" || q.estado === "caido") && q.x === c.x && q.y === c.y)) {
+        const m = ponerCelda(s.mapa, c.x, c.y, "#");
+        if (distancias(m, { x: CX, y: CX }).size >= distancias(s.mapa, { x: CX, y: CX }).size - 1) {
+          s = log(marcarConocido({ ...s, mapa: m, aviso: { turno: s.turno, texto: `El laberinto se queda con ${c.nombre}: muro en ${coord(c)}` } }, c, "#"),
+            `El laberinto se lo queda: donde cayó ${c.nombre} ahora hay un muro.`);
+        }
+      }
       let delta = -2;
       for (const q of corredores) if (q.id !== c.id && activo(q) && unidos(c, q)) { q.lutoHasta = s.turno + TICKS_LUTO; delta -= 1; s = log(s, `${q.nombre} está de luto y no saldrá en ${TICKS_LUTO} s.`); }
       s = ajustarBalance(s, delta);
@@ -863,7 +959,7 @@ export function avanzar(s) {
   });
   s = revelar({ ...s, corredores });
   // 4. ciclo
-  if (s.turno % CICLO === 0) {
+  if (s.turno >= s.proximoGiro) {
     const giroNum = s.giro + 1;
     const mapa = desplazarMapa(s.mapa, s.patron, giroNum);
     corredores = s.corredores.map((c) => {
@@ -889,6 +985,7 @@ export function avanzar(s) {
       const filas = [...new Set(cambios.map((p) => p.y + 1))].sort((a, b) => a - b);
       s = log(s, `A la vista cambiaron ${cambios.length} celdas, en ${filas.length === 1 ? "la fila" : "las filas"} ${filas.join(", ")}. Compara con el mapa de antes del giro.`);
     }
+    s = revelar(reaccionar(s, salidas));
   }
   // 5. fin
   if (s.salidaAlcanzada) {
@@ -903,7 +1000,7 @@ export function avanzar(s) {
 }
 
 export const terminarTurno = avanzar;
-export const ticksHastaGiro = (s) => CICLO - ((s.turno - 1) % CICLO);
+export const ticksHastaGiro = (s) => Math.max(1, s.proximoGiro - s.turno + 1);
 export const ticksHastaRacion = (s) => TICK_ECONOMIA - ((s.turno - 1) % TICK_ECONOMIA);
 
 // Estima un viaje de ida y vuelta desde la ciudad hasta `destino` con el laberinto como está ahora.

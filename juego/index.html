@@ -220,11 +220,12 @@
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada 6 segundos fuera gasta una, y sin raciones se pierde. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida: hay que descubrirlo. Las celdas a la vista que cambiaron se marcan, el mapa chico de la pestaña Mapas muestra cómo lo conocías antes de cada giro (con flechas para recorrer el historial), las marcas que lees cuentan algo del patrón en palabras, y en la sala de mapas puedes gastar conocimiento para poner a prueba una hipótesis ("las filas pares del norte van hacia la derecha"): el laberinto responde sí, no o en parte, y un sí deja esas líneas marcadas en los bordes. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
-    <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Con 4 materiales se construye un huerto; con 5, el taller (los corredores caminan el doble de rápido). La enfermería cuesta 4. Reclutar un corredor cuesta 3 materiales y 2 de comida, hasta 6.</p>
+    <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2. Al elegir destino, el juego te dice si el corredor elegido puede, y cuánto tardarían los otros. Con 4 materiales se construye un huerto; con 5, el taller (los corredores caminan el doble de rápido). La enfermería cuesta 4. Reclutar un corredor cuesta 3 materiales y 2 de comida, hasta 6.</p>
     <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla y, si está en la ciudad, mejorar un atributo con 2 de conocimiento. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
     <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
+    <p><b>El laberinto responde.</b> Reacciona a cómo juegas, siempre igual. Si en todo un giro no sale nadie, se cierra: levanta un muro pegado a la ciudad. Si en un giro exploras mucho, se abre: cae un muro en algún lugar, pero el giro siguiente llega a los 45 segundos en vez de 60. Y si alguien muere dentro, se lo queda: donde cayó aparece un muro.</p>
     <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Las primeras partidas reciben patrones fáciles; cada victoria sube un nivel, hasta 5. Desde el nivel 3 el laberinto es más grande (19 por 19) y pide más marcas. Abajo se puede fijar a mano.</p>
-    <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Para cruzarla hace falta además la llave, que se forja en la ciudad con 6 materiales. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
+    <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Hay justo esas marcas claras y dos borrosas de reserva. Para cruzarla hace falta además la llave, que se forja en la ciudad con 6 materiales. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
   </div>
   <div class="pie">
     <label>Dificultad del patrón: <select id="selDificultad"><option value="auto">Automática: sube con cada victoria</option><option value="1">1, fácil</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5, difícil</option></select></label>
@@ -260,7 +261,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 3; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 4; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -336,8 +337,8 @@ function dibujar() {
     if (ch === "#") color = css("--pared");
     else if (ch === "C") color = css("--ciudad");
     else if (ch === "S") color = css("--salida");
-    else if (ch === "M") color = css("--escombros");
-    else if (ch === "K") color = css("--marca");
+    else if (ch === "M" || ch === "P") color = css("--escombros");
+    else if (ch === "K" || ch === "B") color = css("--marca");
     const visible = !antes && visibles.has(y * N + x);
     const viejo = !visible && (antes || s.vistoEn[y][x] < s.giro);   // visto antes del último giro: puede haber cambiado
     ctx.globalAlpha = visible ? 1 : viejo ? .45 : .8;
@@ -345,8 +346,12 @@ function dibujar() {
     ctx.fillRect(x * TAM, y * TAM, TAM, TAM);
     ctx.strokeStyle = css("--borde");
     ctx.strokeRect(x * TAM + .5, y * TAM + .5, TAM - 1, TAM - 1);
-    if (ch === "M" || ch === "K" || ch === "S") {
-      ctx.fillStyle = ch === "M" ? css("--tinta") : "#fff";
+    if (ch === "M" || ch === "K" || ch === "S" || ch === "P" || ch === "B") {
+      if (ch === "P" || ch === "B") {   // hallazgos que piden un rasgo: borde grueso
+        ctx.strokeStyle = css("--tinta"); ctx.lineWidth = 3;
+        ctx.strokeRect(x * TAM + 2.5, y * TAM + 2.5, TAM - 5, TAM - 5); ctx.lineWidth = 1;
+      }
+      ctx.fillStyle = ch === "M" || ch === "P" ? css("--tinta") : "#fff";
       ctx.font = `bold ${TAM * .5}px Georgia`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(ch, x * TAM + TAM / 2, y * TAM + TAM / 2 + 1);
@@ -358,6 +363,14 @@ function dibujar() {
     ctx.strokeStyle = css("--acento"); ctx.lineWidth = 3;
     for (const p of s.cambiosGiro) ctx.strokeRect(p.x * TAM + 2, p.y * TAM + 2, TAM - 4, TAM - 4);
     ctx.lineWidth = 1;
+  }
+  // lo último que hizo el laberinto, unos segundos sobre el tablero
+  if (s.aviso && s.turno - s.aviso.turno < 10) {
+    ctx.font = `bold ${Math.max(15, cv.width / 30)}px Georgia`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    const w = ctx.measureText(s.aviso.texto).width + 20;
+    ctx.fillStyle = css("--tinta"); ctx.globalAlpha = .88;
+    ctx.fillRect(cv.width / 2 - w / 2, 6, w, cv.width / 30 + 16); ctx.globalAlpha = 1;
+    ctx.fillStyle = css("--papel"); ctx.fillText(s.aviso.texto, cv.width / 2, 13);
   }
   // filas confirmadas en la sala de mapas
   for (const l of Object.values(s.lineasConocidas)) {
@@ -422,8 +435,8 @@ function dibujarAntes() {
     if (ch === "#") color = css("--pared");
     else if (ch === "C") color = css("--ciudad");
     else if (ch === "S") color = css("--salida");
-    else if (ch === "M") color = css("--escombros");
-    else if (ch === "K") color = css("--marca");
+    else if (ch === "M" || ch === "P") color = css("--escombros");
+    else if (ch === "K" || ch === "B") color = css("--marca");
     else if (ch === ".") color = css("--corredor");
     ctxAntes.fillStyle = color;
     ctxAntes.fillRect(x * T, y * T, T, T);
@@ -454,7 +467,7 @@ function recuperarEnCurso() {
     if (!g || g.version !== VERSION_REGLAS || !g.estado || g.estado.fin) return false;
     const e = g.estado;
     if (!e.mapa || !e.patron || !Array.isArray(e.corredores) || typeof e.salidasCiclo !== "number") return false;
-    if (typeof e.llave !== "boolean" || !e.marcasNecesarias) return false;
+    if (typeof e.llave !== "boolean" || !e.marcasNecesarias || typeof e.proximoGiro !== "number") return false;
     s = e;
     medir();
     seleccion = null; pendiente = null; raciones = null; giroVisto = null;
@@ -606,6 +619,15 @@ function render() {
     $("pista").textContent = pendiente
       ? (est ? `Hasta ${M.coord(pendiente)}: ${est.ida} celdas de ida y ${est.vuelta ?? "?"} de vuelta, unos ${est.ticks} s en total. Recomendado: ${est.raciones} raciones: una de margen por si el laberinto gira${est.margenNiebla ? ` y ${est.margenNiebla} más porque ${est.desconocidas} celdas del camino están sin explorar y puede haber paredes` : ""}.` : `No hay camino hasta ${M.coord(pendiente)} con lo que se sabe del laberinto.`)
       : `${c.nombre} está en la ciudad. Toca una celda para elegir destino.`;
+    let compara = "";
+    if (pendiente && est) {
+      const otros = s.corredores.filter((k) => k.id !== c.id && k.estado === "ciudad" && k.lutoHasta <= s.turno)
+        .map((k) => { const e2 = M.estimarViaje(s, pendiente, 1, k); return e2 ? `${k.nombre} ${e2.ticks} s y ${e2.raciones} rac.` : null; }).filter(Boolean);
+      const meta = s.conocido[pendiente.y][pendiente.x];
+      const pide = meta === "P" ? (c.fuerza >= M.FUERZA_PESADOS ? `Escombros pesados: ${c.nombre} puede con ellos.` : `Escombros pesados: ${c.nombre} no puede moverlos, hace falta carga ${M.FUERZA_PESADOS}.`)
+        : meta === "B" ? (c.ojo >= 2 ? `Marca borrosa: ${c.nombre} puede leerla.` : `Marca borrosa: ${c.nombre} no la va a leer, hace falta vista 2.`) : "";
+      compara = `<p class="ficha" style="margin-top:6px">${pide ? `<b>${pide}</b> ` : ""}${c.nombre} tarda ${est.ticks} s.${otros.length ? " En su lugar: " + otros.join("; ") + "." : ""}</p>`;
+    }
     const faltaComida = s.comida < r;
     const puedeMejorar = s.conocimiento >= M.COSTO_MEJORA;
     a.innerHTML = ficha + `<div class="fila">
@@ -613,6 +635,7 @@ function render() {
       <button class="primario" id="btnEnviar" ${!pendiente || !est || faltaComida ? "disabled" : ""}>Enviar</button>
       <span style="font-size:12px;color:${faltaComida ? "var(--acento)" : "var(--suave)"}">${faltaComida ? `faltan ${r - s.comida} de comida` : `cuesta ${r} comida`}${est && r < est.raciones ? " · justo, sin margen" : ""}</span>
     </div>
+    ${compara}
     <div class="fila" style="margin-top:6px">
       <span style="font-size:12px;color:var(--suave)">Mejorar (${M.COSTO_MEJORA} conoc.):</span>
       <button class="mini" data-mejora="velocidad" ${!puedeMejorar || c.velocidad >= 2 ? "disabled" : ""}>velocidad</button>

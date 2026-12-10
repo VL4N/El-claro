@@ -8,6 +8,30 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 21: los rasgos pesan y el laberinto responde
+
+**Hecho**
+
+- El autor decidió cerrar la estrategia antes de pasar a 3D.
+- **Rasgos que pesan.** Dos hallazgos nuevos: escombros pesados (solo carga 4 o más, dan 4 materiales) y marcas borrosas (solo vista 2). El mapa trae las marcas claras justas y dos borrosas de reserva. Al elegir destino, el juego compara cuánto tardaría cada corredor disponible y avisa si el elegido no puede con el hallazgo.
+- **Fase 4.** Tres reacciones del laberinto: se cierra si nadie sale en un giro, se abre y acelera si se explora mucho, y se queda con quien muere dentro. Aviso sobre el tablero cada vez. El giro deja de ser fijo: depende de la reacción.
+- Documento `docs/05-el-laberinto-responde.md`. Pruebas para los hallazgos y las tres reacciones, incluida la garantía de que la ciudad nunca queda aislada.
+
+**Decidido**
+
+- **El conflicto al elegir corredor viene del mapa, no de una regla.** Motivo: en la primera partida de la fase 3 el autor usó a los tres sin pensar. Un rasgo solo importa si hay cosas que solo ese rasgo resuelve.
+- **Las reacciones se explican al ocurrir.** El registro dice qué pasó y por qué. Motivo: la lección de los eventos de facciones, que nadie entendía. Que sean aprendibles no significa que sean un secreto.
+- **Reemplazo de la tercera reacción del mapeo.** El mapeo hablaba de pasillos "marcados" donde había corredores durante un giro. Se cambió por "el laberinto se queda con quien muere": más simple, más visible y ata la fase 4 con la fase 3.
+- **Versión de reglas 4.**
+
+**Siguiente**
+
+- Que el autor juegue. Puertas abiertas: fase 3 (¿evita mandar a alguien por quién es?) y fase 4 (¿describe al laberinto con verbos?).
+- Pruebas con tres personas nuevas (fase 2).
+- Con eso cerrado, fase 5: la escena 3D.
+
+---
+
 ## 2026-12-10 · Sesión 20: el destino es 3D
 
 **Decidido**
