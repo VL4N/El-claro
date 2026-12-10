@@ -101,19 +101,6 @@
   .pistas > b { display: block; margin-bottom: 4px; }
   .pistas .nota { color: var(--suave); font-size: 12px; }
   .pistas p { margin: 0 0 4px; font-style: italic; }
-  .sala { margin-top: 12px; border-top: 1px solid var(--borde); padding-top: 10px; font-size: 13px; }
-  .sala > b { display: block; margin-bottom: 2px; }
-  .sala > span { color: var(--suave); }
-  .sala .fila { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
-  .sala select { font-family: inherit; font-size: 14px; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--tinta); background: var(--tarjeta); color: var(--tinta); }
-  .sala select { max-width: 100%; }
-  .hipotesis { margin-top: 8px; font-size: 13px; }
-  .hipotesis p { margin: 0 0 3px; }
-  .hipotesis .si { color: var(--salida); font-weight: bold; }
-  .hipotesis .no { color: var(--acento); font-weight: bold; }
-  .hipotesis .parte { color: var(--marca); font-weight: bold; }
-  .reglas { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .reglas span { border: 1px solid var(--borde); border-radius: 999px; padding: 2px 8px; font-size: 12px; }
   .fila-extra button { font-size: 13px; }
   .fila-extra button.activo { background: var(--acento); color: #fff; border-color: var(--acento); }
   .acciones { margin-top: 8px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; min-height: 44px; }
@@ -275,7 +262,6 @@ const TICKS_CAIDO = 60;     // tiempo para rescatar a un corredor caído antes d
 const TICKS_HERIDO = 60;    // recuperación de un herido sin enfermería
 const TICKS_HERIDO_ENFERMERIA = 30;
 const COSTO_ENFERMERIA = 4;
-const COSTO_MEJORA = 2;     // conocimiento para mejorar un atributo
 const TICKS_LUTO = 60;      // un corredor de luto no sale
 const TICKS_ENCIERRO = 30;  // evento de facción: nadie sale
 const COSTO_HUERTO = 4;
@@ -660,7 +646,6 @@ function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, dificul
     lineasConocidas: {},  // "f3" o "c5" -> líneas cuyo comportamiento ya se conoce
     arbol: {},            // mejoras investigadas
     lineasMovidas: [],    // líneas que se desplazaron en el último giro
-    hipotesis: [],        // preguntas hechas en la sala de mapas, con su respuesta
     registro: [`El Claro despierta. Nadie sabe dónde está la salida: las marcas (K) del laberinto la señalan. Hacen falta ${gen.marcasNecesarias}. Y para cruzarla, una llave que se forja en la ciudad.`],
     fin: null,
   };
@@ -900,18 +885,6 @@ function dispararEvento(s, id) {
   return log(s, `${ev.titulo}: ${ev.texto} ${detalle}`);
 }
 
-function mejorar(s, id, atributo) {
-  if (s.fin) return s;
-  const c = s.corredores[id];
-  if (!c || c.estado !== "ciudad" || s.conocimiento < COSTO_MEJORA) return s;
-  const topes = { velocidad: 2, fuerza: 5, ojo: 2 };
-  if (!(atributo in topes) || c[atributo] >= topes[atributo]) return s;
-  const nombres = { velocidad: "velocidad", fuerza: "carga", ojo: "vista" };
-  return log({ ...s, conocimiento: s.conocimiento - COSTO_MEJORA,
-    corredores: s.corredores.map((k) => k.id === id ? { ...k, [atributo]: k[atributo] + 1 } : k) },
-    `${c.nombre} estudia las marcas y mejora su ${nombres[atributo]}.`);
-}
-
 function reclutar(s) {
   if (s.fin) return s;
   const vivos = s.corredores.filter(activo).length;
@@ -924,8 +897,7 @@ function reclutar(s) {
     corredores: [...s.corredores, nuevo] }, `${nuevo.nombre} se une a los corredores. ${nuevo.historia[0]}`), 1);
 }
 
-// ---------- sala de mapas ----------
-const COSTO_CONSULTA = 1;
+// ---------- líneas del patrón ----------
 const claveLinea = (tipo, indice) => (tipo === "fila" ? "f" : "c") + indice;
 const nombreLinea = (tipo, indice) => tipo === "fila" ? `fila ${indice + 1}` : `columna ${LETRAS[indice]}`;
 
@@ -941,88 +913,7 @@ function comportamientoLinea(patron, tipo, indice) {
   return { modo: l.modo, dir: l.dir, glifo: flecha, texto: `se desplaza una celda hacia la ${lado(l.dir)} en cada giro` };
 }
 
-// ---------- hipótesis ----------
-// El jugador afirma algo sobre un grupo de líneas y el laberinto responde "sí", "no" o "en parte".
-function sujetos(n = ANCHO) {
-  const c = (n - 1) / 2;
-  const fs = (...ds) => ds.map((d) => ({ tipo: "fila", indice: d === "a" ? 0 : d === "z" ? n - 1 : c + d }));
-  const cs = (...ds) => ds.map((d) => ({ tipo: "columna", indice: d === "a" ? 0 : d === "z" ? n - 1 : c + d }));
-  const nf = (ls) => ls.map((l) => l.indice + 1).join(", ");
-  const nc = (ls) => ls.map((l) => LETRAS[l.indice]).join(", ");
-  const g = (id, texto, lineas) => ({ id, nombre: texto(lineas), lineas });
-  return [
-    g("norte", (l) => `las filas pares del norte (${nf(l)})`, fs(-6, -4, -2)),
-    g("sur", (l) => `las filas pares del sur (${nf(l)})`, fs(2, 4, 6)),
-    g("filasPares", () => "todas las filas pares", fs(-6, -4, -2, 2, 4, 6)),
-    g("cercanas", (l) => `las filas pegadas a la ciudad (${nf(l)})`, fs(-2, 2)),
-    g("lejanas", (l) => `las filas más lejanas (${nf(l)})`, fs(-6, 6)),
-    g("oeste", (l) => `las columnas pares del oeste (${nc(l)})`, cs(-6, -4, -2)),
-    g("este", (l) => `las columnas pares del este (${nc(l)})`, cs(2, 4, 6)),
-    g("columnasPares", () => "todas las columnas pares", cs(-6, -4, -2, 2, 4, 6)),
-    { id: "borde", nombre: `el borde (filas 1 y ${n}, columnas A y ${LETRAS[n - 1]})`, lineas: [...fs("a", "z"), ...cs("a", "z")] },
-    g("filasImpares", (l) => `las filas impares (${nf(l)})`, fs(-5, -3, 3, 5)),
-    g("columnasImpares", (l) => `las columnas impares (${nc(l)})`, cs(-5, -3, 3, 5)),
-  ];
-}
-const SUJETOS = sujetos(15);
-const PREDICADOS = [
-  { id: "mueve", nombre: "se mueven", prueba: (l) => !!l },
-  { id: "quieta", nombre: "no se mueven", prueba: (l) => !l },
-  { id: "positivo", nombre: "van hacia la derecha (o hacia abajo) en cada giro", prueba: (l) => !!l && l.modo === "fijo" && l.dir > 0 },
-  { id: "negativo", nombre: "van hacia la izquierda (o hacia arriba) en cada giro", prueba: (l) => !!l && l.modo === "fijo" && l.dir < 0 },
-  { id: "alterna", nombre: "van y vuelven", prueba: (l) => !!l && l.modo === "alterna" },
-  { id: "cada2", nombre: "se mueven solo en los giros pares", prueba: (l) => !!l && l.modo === "cada2" },
-];
-// Predicados que, si la respuesta es "sí", dejan la línea completamente conocida.
-const PREDICADOS_COMPLETOS = new Set(["quieta", "positivo", "negativo", "alterna", "cada2"]);
-
-function sujetoDe(id, indice) {
-  if (id === "fila" || id === "columna") return { id, nombre: "la " + nombreLinea(id, indice), lineas: [{ tipo: id, indice }] };
-  return sujetos(ANCHO).find((x) => x.id === id) || null;
-}
-
-function evaluarHipotesis(patron, sujeto, predicado) {
-  const aciertos = sujeto.lineas.filter((l) => predicado.prueba(lineaDePatron(patron, l.tipo, l.indice))).length;
-  const total = sujeto.lineas.length;
-  const respuesta = aciertos === total ? "sí" : aciertos === 0 ? "no" : "en parte";
-  return { respuesta, aciertos, total };
-}
-
-function preguntar(s, sujetoId, predicadoId, indice = null) {
-  if (s.fin) return s;
-  fijarTamano(s.mapa.length);
-  const sujeto = sujetoDe(sujetoId, indice);
-  const predicado = PREDICADOS.find((p) => p.id === predicadoId);
-  if (!sujeto || !predicado) return s;
-  const clave = `${sujeto.id}:${indice ?? ""}:${predicado.id}`;
-  if (s.hipotesis.some((h) => h.clave === clave)) return s;
-  if (s.conocimiento < COSTO_CONSULTA) return s;
-  const r = evaluarHipotesis(s.patron, sujeto, predicado);
-  const texto = `${sujeto.nombre} ${predicado.nombre}`;
-  const detalle = r.respuesta === "en parte" ? ` (${r.aciertos} de ${r.total})` : "";
-  let lineasConocidas = s.lineasConocidas;
-  if (r.respuesta === "sí" && PREDICADOS_COMPLETOS.has(predicado.id)) {
-    lineasConocidas = { ...lineasConocidas };
-    for (const l of sujeto.lineas) {
-      const k = claveLinea(l.tipo, l.indice);
-      if (!lineasConocidas[k]) lineasConocidas[k] = { tipo: l.tipo, indice: l.indice, ...comportamientoLinea(s.patron, l.tipo, l.indice) };
-    }
-  }
-  const h = { clave, texto, respuesta: r.respuesta, aciertos: r.aciertos, total: r.total };
-  return log({ ...s, conocimiento: s.conocimiento - COSTO_CONSULTA, lineasConocidas, hipotesis: [...s.hipotesis, h] },
-    `Sala de mapas: «${texto}». Respuesta: ${r.respuesta}${detalle}.`);
-}
-
-function consultarLinea(s, tipo, indice) {
-  if (s.fin || indice < 0 || indice >= ANCHO) return s;
-  const k = claveLinea(tipo, indice);
-  if (s.lineasConocidas[k]) return s;
-  if (s.conocimiento < COSTO_CONSULTA) return s;
-  const r = comportamientoLinea(s.patron, tipo, indice);
-  return log({ ...s, conocimiento: s.conocimiento - COSTO_CONSULTA, lineasConocidas: { ...s.lineasConocidas, [k]: { tipo, indice, ...r } } },
-    `Sala de mapas: la ${nombreLinea(tipo, indice)} ${r.texto}.`);
-}
-
+// ---------- órdenes a los corredores ----------
 function enviar(s, id, destino, raciones) {
   fijarTamano(s.mapa.length);
   if (s.fin) return s;
@@ -1339,7 +1230,7 @@ function puntos(s) {
   return s.materiales + s.conocimiento + (s.salidaAlcanzada ? PUNTOS_SALIDA : 0);
 }
 
-return { ANCHO, ALTO, LETRAS, fijarTamano, centro, COSTO_LLAVE, FUERZA_PESADOS, MATERIALES_PESADOS, CICLO_RAPIDO, TICK_ECONOMIA, CICLO, TURNOS_MAX, CAPACIDAD, TICKS_CAIDO, TICKS_HERIDO, TICKS_HERIDO_ENFERMERIA, COSTO_ENFERMERIA, COSTO_MEJORA, TICKS_LUTO, TICKS_ENCIERRO, COSTO_HUERTO, COSTO_TALLER, COSTO_ATAJO, PUNTOS_SALIDA, RACIONES_MAX, MARCAS_PARA_SALIR, FUERTES, crearCorredor, unidos, CORREDORES_MAX, COSTO_RECLUTA, casa, crearRng, esCiudad, enTablero, celda, pasable, BIBLIOTECA, DIFICULTAD_MAX, patronParaTamano, tamanoDe, marcasDe, elegirPatron, dificultadSugerida, pistasDePatron, pasoLinea, lineaDePatron, desplazarMapa, desplazarCoord, camino, distancias, celdaCiudadMasCercana, evaluarMapa, generarMapa, VISION, VISION_CIUDAD, nuevaPartida, UMBRAL_EXPLORADO, revelar, visibleAhora, mapaPlan, revelarTodo, velocidad, ARBOL, tiene, puedeInvestigar, investigar, fuerzaDe, ojoDe, ticksCaido, ticksHerido, costoEnvio, presagio, velocidadDe, activo, produccion, CONSUMO, construir, EVENTOS, ajustarBalance, mejorar, reclutar, COSTO_CONSULTA, claveLinea, nombreLinea, comportamientoLinea, sujetos, SUJETOS, PREDICADOS, sujetoDe, evaluarHipotesis, preguntar, consultarLinea, enviar, cambiarDestino, volver, usarAtajo, coord, avanzar, terminarTurno, ticksHastaGiro, ticksHastaRacion, estimarViaje, tiempoRestante, puntos };
+return { ANCHO, ALTO, LETRAS, fijarTamano, centro, COSTO_LLAVE, FUERZA_PESADOS, MATERIALES_PESADOS, CICLO_RAPIDO, TICK_ECONOMIA, CICLO, TURNOS_MAX, CAPACIDAD, TICKS_CAIDO, TICKS_HERIDO, TICKS_HERIDO_ENFERMERIA, COSTO_ENFERMERIA, TICKS_LUTO, TICKS_ENCIERRO, COSTO_HUERTO, COSTO_TALLER, COSTO_ATAJO, PUNTOS_SALIDA, RACIONES_MAX, MARCAS_PARA_SALIR, FUERTES, crearCorredor, unidos, CORREDORES_MAX, COSTO_RECLUTA, casa, crearRng, esCiudad, enTablero, celda, pasable, BIBLIOTECA, DIFICULTAD_MAX, patronParaTamano, tamanoDe, marcasDe, elegirPatron, dificultadSugerida, pistasDePatron, pasoLinea, lineaDePatron, desplazarMapa, desplazarCoord, camino, distancias, celdaCiudadMasCercana, evaluarMapa, generarMapa, VISION, VISION_CIUDAD, nuevaPartida, UMBRAL_EXPLORADO, revelar, visibleAhora, mapaPlan, revelarTodo, velocidad, ARBOL, tiene, puedeInvestigar, investigar, fuerzaDe, ojoDe, ticksCaido, ticksHerido, costoEnvio, presagio, velocidadDe, activo, produccion, CONSUMO, construir, EVENTOS, ajustarBalance, reclutar, claveLinea, nombreLinea, comportamientoLinea, enviar, cambiarDestino, volver, usarAtajo, coord, avanzar, terminarTurno, ticksHastaGiro, ticksHastaRacion, estimarViaje, tiempoRestante, puntos };
 })();
 
 

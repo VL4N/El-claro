@@ -8,6 +8,15 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 24: el árbol queda
+
+**Decidido**
+
+- **El autor confirma el árbol de conocimiento: "sí me gusta el árbol".** Pasa a ser parte definitiva del juego.
+- **Se borra el código de la sala de mapas por hipótesis y de la mejora por corredor**, del motor, de las pruebas y de los estilos. Motivo: código sin uso es código que hay que mantener y que confunde al pasar a 3D. Queda en el historial de git.
+
+---
+
 ## 2026-12-10 · Sesión 23: el árbol de conocimiento reemplaza a la sala de mapas
 
 **Hecho**

@@ -24,6 +24,6 @@ La sala de mapas pedía armar una afirmación con dos menús y pagar por saber s
 
 Lo que queda de la fase 2 sin cambios: la niebla, el patrón oculto distinto en cada partida, el historial de giros y las marcas que dan pistas en palabras.
 
-## Qué pasa con el código anterior
+## Qué pasó con el código anterior
 
-Las funciones de hipótesis (`preguntar`, `sujetos`, `PREDICADOS`) y la mejora por corredor (`mejorar`) siguen en el motor con sus pruebas, pero la interfaz ya no las usa. Se pueden borrar cuando el árbol esté validado.
+Las funciones de hipótesis y la mejora por corredor se borraron del motor y de las pruebas cuando el autor confirmó el árbol. Están en el historial de git, en los commits anteriores a "Borrar la sala de mapas por hipótesis", por si alguna vez hace falta consultarlas.

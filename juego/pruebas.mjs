@@ -125,23 +125,6 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(s.corredores.length === M.CORREDORES_MAX, "respeta el máximo de corredores");
 }
 
-// 4e. sala de mapas
-{
-  let s = { ...M.nuevaPartida(3, M.BIBLIOTECA[0]), conocimiento: 2 };
-  s = M.consultarLinea(s, "fila", 1);
-  ok(s.lineasConocidas.f1 && s.lineasConocidas.f1.dir === 1 && s.conocimiento === 1, "consultar una fila móvil del norte");
-  s = M.consultarLinea(s, "fila", 7);
-  ok(s.lineasConocidas.f7 && s.lineasConocidas.f7.modo === "quieta" && s.conocimiento === 0, "la fila de la ciudad está quieta");
-  s = M.consultarLinea(s, "fila", 13);
-  ok(s.lineasConocidas.f13 === undefined, "sin conocimiento no se consulta");
-  s = M.consultarLinea({ ...s, conocimiento: 1 }, "fila", 7);
-  ok(s.conocimiento === 1, "una línea ya conocida no se cobra");
-  const marea = M.BIBLIOTECA.find((p) => p.nombre === "marea");
-  let s2 = { ...M.nuevaPartida(3, marea), conocimiento: 1 };
-  s2 = M.consultarLinea(s2, "fila", 1);
-  ok(s2.lineasConocidas.f1.modo === "alterna" && s2.lineasConocidas.f1.glifo === "⇄", "describe una fila que alterna");
-}
-
 // 4f. pistas e historial
 {
   let s = M.nuevaPartida(3, M.BIBLIOTECA[6]); // marea
@@ -171,30 +154,6 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   const nombres = new Set();
   for (let i = 0; i < 30; i++) nombres.add(M.elegirPatron(M.crearRng(i), 1).nombre);
   ok(nombres.size === 3, "en dificultad 1 aparecen los tres patrones fáciles");
-}
-
-// 4h. hipótesis
-{
-  const norteSur = M.BIBLIOTECA[0], cascada = M.BIBLIOTECA.find((p) => p.nombre === "cascada"), anillos = M.BIBLIOTECA.find((p) => p.nombre === "anillos");
-  let s = { ...M.nuevaPartida(3, norteSur), conocimiento: 5 };
-  s = M.preguntar(s, "norte", "positivo");
-  ok(s.hipotesis.length === 1 && s.hipotesis[0].respuesta === "sí" && s.conocimiento === 4, "norte a la derecha: sí");
-  ok(s.lineasConocidas.f1 && s.lineasConocidas.f3 && s.lineasConocidas.f5 && s.lineasConocidas.f1.dir === 1, "un sí completo marca las tres filas");
-  s = M.preguntar(s, "sur", "positivo");
-  ok(s.hipotesis[1].respuesta === "no" && !s.lineasConocidas.f9, "sur a la derecha: no, y no marca nada");
-  s = M.preguntar(s, "filasPares", "mueve");
-  ok(s.hipotesis[2].respuesta === "sí" && !s.lineasConocidas.f9, "'se mueven' no revela dirección");
-  s = M.preguntar(s, "norte", "positivo");
-  ok(s.hipotesis.length === 3 && s.conocimiento === 2, "repetir una hipótesis no cuesta ni se duplica");
-  s = M.preguntar(s, "fila", "quieta", 7);
-  ok(s.hipotesis[3].respuesta === "sí" && s.lineasConocidas.f7.modo === "quieta", "una sola fila también se puede preguntar");
-  let s2 = { ...M.nuevaPartida(3, cascada), conocimiento: 2 };
-  s2 = M.preguntar(s2, "filasPares", "mueve");
-  s2 = M.preguntar(s2, "columnasPares", "mueve");
-  ok(s2.hipotesis[0].respuesta === "no" && s2.hipotesis[1].respuesta === "sí", "cascada: filas no, columnas sí");
-  let s3 = { ...M.nuevaPartida(3, anillos), conocimiento: 1 };
-  s3 = M.preguntar(s3, "norte", "positivo");
-  ok(s3.hipotesis[0].respuesta === "en parte" && s3.hipotesis[0].aciertos === 2 && s3.hipotesis[0].total === 3, "anillos: en parte, 2 de 3");
 }
 
 // 5. atajo atraviesa una pared
@@ -326,12 +285,6 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   const otro = s.corredores.find((c) => c.fuerte === "fuerte");
   let b = M.enviar(s, otro.id, lejos, 6); for (let i = 0; i < 4; i++) b = M.avanzar(b);
   ok(cuenta(a) > cuenta(b), "el de buen ojo destapa más celdas que el fuerte en el mismo viaje");
-  // mejorar
-  let m = { ...s, conocimiento: 4 };
-  m = M.mejorar(m, otro.id, "ojo");
-  ok(m.corredores[otro.id].ojo === 2 && m.conocimiento === 2, "mejorar sube un atributo y cobra conocimiento");
-  m = M.mejorar(m, otro.id, "fuerza");
-  ok(m.corredores[otro.id].fuerza === 5 && m.conocimiento === 2, "no se mejora por encima del tope");
 }
 
 // 10. fase 3: caer, rescatar, morir, luto
@@ -433,11 +386,6 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
     for (const k of s.corredores) if (k.estado === "fuera") ok(s.mapa[k.y][k.x] !== "#" && k.x >= 0 && k.x < 19 && k.y >= 0 && k.y < 19, "corredor fuera del tablero grande o en pared");
   }
   ok(s.fin, "la partida en tablero grande termina");
-  ok(M.sujetos(19).find((x) => x.id === "norte").lineas.map((l) => l.indice).join() === "3,5,7", "los grupos de la sala de mapas se adaptan al tablero grande");
-  ok(/columnas A y S/.test(M.sujetos(19).find((x) => x.id === "borde").nombre), "el borde del tablero grande llega a la columna S");
-  let h = { ...M.nuevaPartida(3, M.BIBLIOTECA[0], 3), conocimiento: 1 };
-  h = M.preguntar(h, "norte", "positivo");
-  ok(h.mapa.length === 19 && h.hipotesis[0].respuesta === "sí" && h.lineasConocidas.f3, "hipótesis en tablero grande");
   // una partida de 15 después de una de 19 vuelve a medir 15
   const chico = M.nuevaPartida(3);
   ok(chico.mapa.length === 15 && M.esCiudad(7, 7) && !M.esCiudad(9, 9), "el tamaño no se contamina entre partidas");
