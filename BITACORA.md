@@ -8,6 +8,17 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 20: el destino es 3D
+
+**Decidido**
+
+- **El juego final es en 3D.** Lo recordó el autor: lo que se construye ahora es la parte de estrategia, y después se lleva a 3D. La referencia visual sigue siendo Age of Empires: cámara desde arriba, ciudad y unidades con volumen.
+- **El motor actual es la base de ese juego, no un borrador.** Toda la lógica (laberinto, giros, niebla, corredores, facciones) vive en `juego/motor.js` sin tocar la pantalla. Pasar a 3D es reemplazar la capa de dibujo, hoy un canvas 2D, por una escena 3D que lee el mismo estado.
+- **Orden de trabajo:** primero cerrar la estrategia con cuadrados (fases 3 y 4), después la capa 3D (fase 5). Motivo: cada regla que cambia en 2D cuesta minutos; en 3D costaría también modelos y animaciones.
+- **Propuesta técnica, a confirmar por el autor:** Three.js sobre la misma base web. Conserva el motor, las pruebas, la publicación y la instalación como aplicación. Godot queda como alternativa si se quiere un ejecutable nativo.
+
+---
+
 ## 2026-12-10 · Sesión 19: la dificultad aleja la salida
 
 **Hecho**

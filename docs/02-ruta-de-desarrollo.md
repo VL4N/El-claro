@@ -3,6 +3,10 @@
 > Cada fase termina con una **puerta de decisión**: una pregunta concreta que responde sí o no.
 > Si la respuesta es no, se ajusta o se corta antes de seguir. Nunca se pasa a la siguiente fase "por inercia".
 
+## Destino
+
+El juego final es en **3D**, con cámara desde arriba al estilo de un juego de estrategia clásico. Las fases 1 a 4 construyen y validan la estrategia con gráficos mínimos; la fase 5 pone la capa 3D encima del mismo motor.
+
 ## Resumen de fases
 
 | Fase | Nombre | Objetivo | Duración estimada | Puerta de decisión |
@@ -12,7 +16,7 @@
 | 2 | El laberinto se aprende | Niebla, regla oculta, salida por pistas, patrón y sala de mapas | en curso | ¿Un jugador nuevo descubre al menos una regla solo? |
 | 3 | Cada persona cuenta | Corredores con identidad y facciones | 3 a 4 semanas | ¿Perder un corredor cambia cómo juega la gente? |
 | 4 | El laberinto responde | Reacción al comportamiento | 2 semanas | ¿El jugador nota que el laberinto "lo castiga o premia"? |
-| 5 | Corte vertical | Una partida completa de inicio a fin, con arte provisional | 4 a 6 semanas | ¿Alguien que no eres tú quiere jugar otra vez? |
+| 5 | Corte vertical en 3D | Una partida completa de inicio a fin, con escena 3D y arte provisional | 4 a 6 semanas | ¿Alguien que no eres tú quiere jugar otra vez? |
 | 6 | Producción | Contenido, arte, sonido, balance | Según alcance | ¿Está listo para mostrarlo públicamente? |
 
 Las duraciones asumen una persona trabajando medio tiempo. Son estimaciones para ordenar, no compromisos.
