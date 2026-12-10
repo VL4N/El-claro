@@ -8,6 +8,21 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 18: guardado automático
+
+**Hecho**
+
+- El autor perdió una partida a medias al cambiar de conversación: la página se recargó y el juego no guardaba nada en curso.
+- Ahora la partida se guarda sola en el navegador en cada segundo de juego y en cada orden, y también al ocultar o cerrar la página. Al volver, se recupera en pausa donde estaba. Al ocultarse la página, el juego se pausa solo.
+
+**Decidido**
+
+- **Una partida de 8 minutos no puede depender de que la página siga abierta.** Se guarda el estado completo del motor, que es un objeto plano; al ser el motor puro, recuperar es simplemente volver a cargarlo.
+- **El guardado lleva la versión de reglas.** Una partida guardada con reglas viejas se descarta en vez de recuperarse rota.
+- **Publicar una versión nueva recarga la página de quien esté jugando.** Con el guardado ya no se pierde la partida, pero conviene no publicar mientras el autor juega.
+
+---
+
 ## 2026-12-10 · Sesión 17: primera partida del autor con la fase 3
 
 **Hecho**

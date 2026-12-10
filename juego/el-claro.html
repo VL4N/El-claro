@@ -214,7 +214,7 @@
 
 <section class="panel" id="tab-ayuda" hidden>
   <div class="leyenda">
-    <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora.</p>
+    <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora. La partida se guarda sola: si cierras o cambias de pantalla, se pausa y la retomas donde la dejaste.</p>
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada 6 segundos fuera gasta una, y sin raciones se pierde. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida: hay que descubrirlo. Las celdas a la vista que cambiaron se marcan, el mapa chico de la pestaña Mapas muestra cómo lo conocías antes de cada giro (con flechas para recorrer el historial), las marcas que lees cuentan algo del patrón en palabras, y en la sala de mapas puedes gastar conocimiento para poner a prueba una hipótesis ("las filas pares del norte van hacia la derecha"): el laberinto responde sí, no o en parte, y un sí deja esas líneas marcadas en los bordes. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
@@ -1329,7 +1329,37 @@ function entradaHistorial() {
 }
 
 // ---------- interfaz ----------
+// ---------- guardado automático de la partida en curso ----------
+const CLAVE_GUARDADO = "elclaro.enCurso";
+function guardarEnCurso() {
+  try {
+    if (!s || s.fin) { localStorage.removeItem(CLAVE_GUARDADO); return; }
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify({ version: VERSION_REGLAS, guardada: Date.now(), jugado: Date.now() - inicio, estado: s }));
+  } catch {}
+}
+function recuperarEnCurso() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || "null");
+    if (!g || g.version !== VERSION_REGLAS || !g.estado || g.estado.fin) return false;
+    const e = g.estado;
+    if (!e.mapa || !e.patron || !Array.isArray(e.corredores) || typeof e.salidasCiclo !== "number") return false;
+    s = e;
+    seleccion = null; pendiente = null; raciones = null; giroVisto = null;
+    inicio = Date.now() - (g.jugado || 0);
+    pausado = true; posPrevias = new Map(); fraccion = 1; ultimoTick = performance.now();
+    $("fin").style.display = "none";
+    s = { ...s, registro: [...s.registro, "Partida recuperada donde la dejaste. Está en pausa: pulsa Seguir."] };
+    render();
+    return true;
+  } catch { return false; }
+}
+// El visor de claude.ai avisa antes de recargar la página: se guarda también ahí.
+try { window.claude?.hot?.snapshot?.(() => { guardarEnCurso(); return {}; }); } catch {}
+addEventListener("pagehide", guardarEnCurso);
+document.addEventListener("visibilitychange", () => { if (document.hidden) { guardarEnCurso(); if (s && !s.fin && !pausado) { pausado = true; render(); } } });
+
 function render() {
+  guardarEnCurso();
   dibujar();
   actualizarReloj();
   $("btnPausa").textContent = pausado ? (s.turno === 1 ? "Jugar" : "Seguir") : "Pausa";
@@ -1570,7 +1600,7 @@ const _nueva = nueva;
 nueva = function (semilla) { finGuardado = false; _nueva(semilla); };
 
 const param = new URLSearchParams(location.search).get("semilla");
-nueva(param ? +param : undefined);
+if (param || !recuperarEnCurso()) nueva(param ? +param : undefined);
 
 try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => dibujar()); } catch {}
 </script>
