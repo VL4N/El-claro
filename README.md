@@ -34,6 +34,7 @@ El material de la fase está en [`fase-0/`](fase-0/):
 - [docs/03-biblioteca-de-reglas.md](docs/03-biblioteca-de-reglas.md): los doce patrones de giro del laberinto y cómo se aprenden.
 - [docs/04-personas-y-facciones.md](docs/04-personas-y-facciones.md): rasgos, estados, rescates, vínculos, la balanza de facciones y sus eventos.
 - [docs/05-el-laberinto-responde.md](docs/05-el-laberinto-responde.md): las tres reacciones del laberinto y los hallazgos que piden un rasgo.
+- [docs/06-arbol-de-conocimiento.md](docs/06-arbol-de-conocimiento.md): las nueve mejoras que se compran con conocimiento.
 
 ## Cómo seguir el avance
 

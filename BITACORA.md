@@ -8,6 +8,30 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 23: el árbol de conocimiento reemplaza a la sala de mapas
+
+**Hecho**
+
+- El autor dijo que las reacciones del laberinto en el momento del giro están bien así; que no vio ninguna P ni B; y que no usó el historial ni la sala de mapas. Propuso quitarlos o convertirlos en un árbol de mejoras "como en los videojuegos".
+- Árbol de conocimiento de nueve mejoras en tres ramas (Corredores, Cartografía, Ciudad), en una pestaña propia, con un punto de aviso cuando hay algo que se puede comprar. Detalle en `docs/06-arbol-de-conocimiento.md`.
+- Se quitó de la interfaz la sala de mapas por hipótesis y los botones de mejora por corredor.
+- Un escombro pesado aparece siempre a la vista desde la ciudad, y las marcas borrosas quedan más cerca.
+
+**Decidido**
+
+- **Una herramienta que nadie usa en quince partidas se transforma o se quita.** La sala de mapas era correcta en el papel y no servía en la práctica.
+- **Entender el laberinto se investiga, no se adivina.** La rama de Cartografía muestra en el tablero qué se movió, hacia dónde y qué va a cambiar. Motivo: en tiempo real, la información útil tiene que estar sobre el mapa.
+- **Mejoras para todos los corredores, no por corredor.** Motivo: un árbol es de la ciudad. Los rasgos individuales siguen dando la diferencia entre personas.
+- **Se levanta la exclusión del árbol de tecnología del primer documento**, con límite: es un árbol chico que reemplaza cosas. Uno grande sería una fase aparte.
+- **La puerta de la fase 4 queda pasada para el autor**, con las reacciones solo en el giro.
+- **Versión de reglas 5.**
+
+**Siguiente**
+
+- Que el autor juegue con el árbol. Pruebas con tres personas nuevas. Después, la escena 3D.
+
+---
+
 ## 2026-12-10 · Sesión 22: primera partida del autor con la fase 4
 
 **Hecho**

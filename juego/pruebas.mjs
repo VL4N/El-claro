@@ -411,7 +411,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
       ok(s.marcasNecesarias === marcas, `nivel ${d}: ${marcas} marcas`);
       let ks = 0, cerca = 0;
       let bs = 0, ps = 0;
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const ch = s.mapa[y][x]; if (ch === "K" || ch === "B") { if (ch === "K") ks++; else bs++; if (Math.abs(x - c) + Math.abs(y - c) < (n > 15 ? 7 : 5)) cerca++; } if (ch === "P") ps++; }
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const ch = s.mapa[y][x]; if (ch === "K" || ch === "B") { if (ch === "K") ks++; else bs++; if (Math.abs(x - c) + Math.abs(y - c) < (ch === "B" ? 4 : n > 15 ? 7 : 5)) cerca++; } if (ch === "P") ps++; }
       ok(ks === marcas && bs === 2 && cerca === 0, `nivel ${d}: ${marcas} marcas claras y 2 borrosas, todas lejos (K ${ks}, B ${bs}, cerca ${cerca})`);
       ok(ps === (n > 15 ? 3 : 2), `nivel ${d}: escombros pesados`);
       for (let y = c - 1; y <= c + 1; y++) for (let x = c - 1; x <= c + 1; x++) ok(s.mapa[y][x] === "C", `nivel ${d}: ciudad en el centro`);
@@ -508,6 +508,51 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
     const c0 = m.corredores[0];
     ok(c0.estado === "muerto" && m.mapa[c0.y][c0.x] === "#", "donde muere un corredor en un callejón aparece un muro");
   } else ok(true, "sin callejón en este mapa");
+}
+
+// 15. árbol de conocimiento
+{
+  let s = { ...M.nuevaPartida(3, M.BIBLIOTECA[6]), conocimiento: 20 };
+  ok(M.ARBOL.length === 9 && new Set(M.ARBOL.map((n) => n.rama)).size === 3, "nueve mejoras en tres ramas");
+  ok(!M.puedeInvestigar(s, "paso") && !M.puedeInvestigar(s, "presagio"), "las mejoras con requisito están bloqueadas");
+  ok(!M.puedeInvestigar({ ...s, conocimiento: 0 }, "despensa"), "sin conocimiento no se investiga");
+  const c0 = s.corredores.find((c) => c.fuerte === "ojo"), cr = s.corredores.find((c) => c.fuerte === "rapido"), cf = s.corredores.find((c) => c.fuerte === "fuerte");
+  s = M.investigar(s, "mochilas");
+  ok(s.conocimiento === 18 && M.fuerzaDe(s, c0) === 4 && M.fuerzaDe(s, cf) === 6, "mochilas: todos cargan 1 más");
+  s = M.investigar(s, "mochilas");
+  ok(s.conocimiento === 18, "no se compra dos veces");
+  s = M.investigar(s, "paso");
+  ok(M.velocidadDe(s, cr) === 3 && M.velocidadDe(s, cf) === 2, "paso firme: todos 1 más de velocidad");
+  ok(M.ojoDe(s, cf) === 1, "sin ojo entrenado, el fuerte ve 1");
+  const antes = s.conocido.join("").split("").filter((c) => c !== "?").length;
+  s = M.investigar(s, "ojo");
+  ok(M.ojoDe(s, cf) === 2, "ojo entrenado: todos vista 2");
+  s = M.investigar(s, "despensa");
+  ok(M.costoEnvio(s, 4) === 3 && M.costoEnvio(s, 1) === 1, "despensa: una ración menos, mínimo 1");
+  const d = M.distancias(s.mapa, { x: 7, y: 7 });
+  let lejos = null;
+  for (const [k, v] of d) if (v >= 4 && !M.esCiudad(k % 15, Math.floor(k / 15))) { lejos = { x: k % 15, y: Math.floor(k / 15) }; break; }
+  const comida = s.comida;
+  const env = M.enviar(s, cf.id, lejos, 4);
+  ok(env.comida === comida - 3 && env.corredores[cf.id].raciones === 4, "con despensa se paga 3 y se llevan 4");
+  s = M.investigar(s, "curanderos"); s = M.investigar(s, "vigias");
+  ok(M.ticksHerido(s) === 30 && M.ticksHerido({ ...s, enfermeria: true }) === 15 && M.ticksCaido(s) === 90, "curanderos y vigías");
+  s = M.investigar(s, "corrientes");
+  ok(Object.keys(s.lineasConocidas).length === 0, "corrientes pide registro");
+  s = M.investigar(s, "registro"); s = M.investigar(s, "corrientes");
+  ok(Object.keys(s.lineasConocidas).length === s.patron.lineas.length && s.lineasConocidas.f1.modo === "alterna", "corrientes revela todas las líneas del patrón con su ritmo");
+  s = M.investigar(s, "presagio");
+  ok(M.tiene(s, "presagio") && s.conocimiento === 2, "se investigaron las nueve con 18 de conocimiento");
+  const pre = M.presagio(M.revelarTodo(s));
+  const sig = M.desplazarMapa(s.mapa, s.patron, s.giro + 1);
+  ok(pre.length > 0 && pre.every((p) => sig[p.y][p.x] !== s.mapa[p.y][p.x]), "el presagio marca solo celdas que cambian");
+  for (let i = 0; i < M.CICLO; i++) s = M.avanzar(s);
+  ok(s.lineasMovidas.length === s.patron.lineas.length, "tras un giro se sabe qué líneas se movieron");
+  // el escombro pesado cercano se ve desde la ciudad
+  for (let semilla = 1; semilla <= 6; semilla++) {
+    const t = M.nuevaPartida(semilla);
+    ok(t.conocido.join("").includes("P"), `semilla ${semilla}: hay un escombro pesado a la vista al empezar`);
+  }
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

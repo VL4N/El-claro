@@ -168,7 +168,7 @@ Recortar es la única forma de terminar. Esto no entra hasta que el bucle base s
 
 - Combate de cualquier tipo.
 - Más de tres recursos.
-- Árbol de tecnología.
+- Árbol de tecnología grande. (Desde diciembre de 2026 hay un árbol de conocimiento chico, de nueve mejoras: ver `06-arbol-de-conocimiento.md`.)
 - Narrativa ramificada con diálogos.
 - Multijugador.
 - Arte final. Todo el prototipo se hace con cuadrados y texto.

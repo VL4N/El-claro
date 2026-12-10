@@ -48,7 +48,16 @@
   .recurso b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
   .recurso span { font-size: 11px; color: var(--suave); white-space: nowrap; }
   .pestanas { display: flex; gap: 4px; margin-top: 8px; border-bottom: 1px solid var(--borde); }
-  .pestanas button { border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--suave); padding: 8px 12px; font-size: 14px; }
+  .pestanas button { border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--suave); padding: 8px 9px; font-size: 14px; }
+  .pestanas button .punto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--acento); margin-left: 4px; vertical-align: middle; }
+  .rama { margin-bottom: 10px; }
+  .rama > b { display: block; font-size: 13px; margin-bottom: 4px; }
+  .nodo { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--borde); }
+  .nodo .txt { flex: 1; min-width: 0; font-size: 12px; color: var(--suave); }
+  .nodo .txt b { color: var(--tinta); font-size: 13px; }
+  .nodo button { flex: 0 0 auto; font-size: 12px; padding: 6px 8px; min-width: 76px; }
+  .nodo.hecha .txt b::after { content: " ✓"; color: var(--salida); }
+  .nodo.bloqueada { opacity: .55; }
   .pestanas button.activo { background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--borde); border-bottom-color: var(--tarjeta); margin-bottom: -1px; }
   .panel { background: var(--tarjeta); border: 1px solid var(--borde); border-top: 0; border-radius: 0 0 8px 8px; padding: 10px; max-height: 300px; overflow-y: auto; }
   .panel .nota { font-size: 12px; color: var(--suave); margin: 8px 0 0; }
@@ -162,6 +171,7 @@
 
 <nav class="pestanas" id="pestanas">
   <button data-tab="ciudad" class="activo">Ciudad</button>
+  <button data-tab="arbol" id="tabArbol">Árbol</button>
   <button data-tab="mapas">Mapas</button>
   <button data-tab="registro">Registro</button>
   <button data-tab="ayuda">Ayuda</button>
@@ -183,6 +193,11 @@
   </div>
 </section>
 
+<section class="panel" id="tab-arbol" hidden>
+  <p class="nota" style="margin:0 0 8px">El conocimiento de las marcas se gasta aquí. Tienes <b id="arbolConoc">0</b>.</p>
+  <div id="arbol"></div>
+</section>
+
 <section class="panel" id="tab-mapas" hidden>
   <div class="comparar">
     <canvas id="antes" width="180" height="180"></canvas>
@@ -195,19 +210,6 @@
     <b>Lo que dicen las marcas</b>
     <div id="pistas"><span class="nota">Todavía no leíste ninguna marca. Cada una cuenta algo del patrón del laberinto.</span></div>
   </div>
-  <div class="sala">
-    <b>Sala de mapas</b>
-    <span>Afirma algo sobre el laberinto y gasta 1 conocimiento: el laberinto responde sí, no o en parte. Un "sí" sobre el sentido o el ritmo marca esas líneas en los bordes del tablero.</span>
-    <div class="fila">
-      <select id="selSujeto"></select>
-    </div>
-    <div class="fila">
-      <select id="selPredicado"></select>
-      <button id="btnConsultar">Preguntar</button>
-    </div>
-    <div id="hipotesis" class="hipotesis"></div>
-    <div id="reglas" class="reglas"></div>
-  </div>
 </section>
 
 <section class="panel" id="tab-registro" hidden>
@@ -219,9 +221,10 @@
     <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora. La partida se guarda sola: si cierras o cambias de pantalla, se pausa y la retomas donde la dejaste.</p>
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada 6 segundos fuera gasta una, y sin raciones se pierde. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
-    <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida: hay que descubrirlo. Las celdas a la vista que cambiaron se marcan, el mapa chico de la pestaña Mapas muestra cómo lo conocías antes de cada giro (con flechas para recorrer el historial), las marcas que lees cuentan algo del patrón en palabras, y en la sala de mapas puedes gastar conocimiento para poner a prueba una hipótesis ("las filas pares del norte van hacia la derecha"): el laberinto responde sí, no o en parte, y un sí deja esas líneas marcadas en los bordes. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
+    <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
+    <p><b>El árbol.</b> El conocimiento de las marcas se gasta en la pestaña Árbol, en tres ramas. Corredores: cargar más, ver más, caminar más rápido. Cartografía: ver qué líneas se movieron, hacia dónde va cada una, y qué va a cambiar antes de que gire. Ciudad: expediciones más baratas, heridos que sanan antes, caídos que aguantan más. No alcanza para todo: hay que elegir. Un punto junto al nombre de la pestaña avisa cuando puedes comprar algo.</p>
     <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2. Al elegir destino, el juego te dice si el corredor elegido puede, y cuánto tardarían los otros. Con 4 materiales se construye un huerto; con 5, el taller (los corredores caminan el doble de rápido). La enfermería cuesta 4. Reclutar un corredor cuesta 3 materiales y 2 de comida, hasta 6.</p>
-    <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla y, si está en la ciudad, mejorar un atributo con 2 de conocimiento. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
+    <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
     <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
     <p><b>El laberinto responde.</b> Reacciona a cómo juegas, siempre igual. Si en todo un giro no sale nadie, se cierra: levanta un muro pegado a la ciudad. Si en un giro exploras mucho, se abre: cae un muro en algún lugar, pero el giro siguiente llega a los 45 segundos en vez de 60. Y si alguien muere dentro, se lo queda: donde cayó aparece un muro.</p>
     <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Las primeras partidas reciben patrones fáciles; cada victoria sube un nivel, hasta 5. Desde el nivel 3 el laberinto es más grande (19 por 19) y pide más marcas. Abajo se puede fijar a mano.</p>
@@ -253,7 +256,7 @@ import * as M from "./motor.js";
 const $ = (id) => document.getElementById(id);
 const cv = $("tablero"), ctx = cv.getContext("2d");
 let N = 15, TAM = cv.width / N;
-function medir() { N = s.mapa.length; TAM = cv.width / N; $("selSujeto").innerHTML = ""; }
+function medir() { N = s.mapa.length; TAM = cv.width / N; }
 
 let s = null, seleccion = null, pendiente = null, raciones = null, inicio = 0;
 let pausado = true, velocidadJuego = 1, ultimoTick = 0, posPrevias = new Map(), fraccion = 1;
@@ -261,7 +264,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 4; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 5; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -372,7 +375,19 @@ function dibujar() {
     ctx.fillRect(cv.width / 2 - w / 2, 6, w, cv.width / 30 + 16); ctx.globalAlpha = 1;
     ctx.fillStyle = css("--papel"); ctx.fillText(s.aviso.texto, cv.width / 2, 13);
   }
-  // filas confirmadas en la sala de mapas
+  // Registro de giros: qué líneas se movieron en el último giro
+  if (M.tiene(s, "registro")) for (const l of s.lineasMovidas) {
+    if (s.lineasConocidas[M.claveLinea(l.tipo, l.indice)]) continue;
+    const puntos = l.tipo === "fila" ? [[0, l.indice], [N - 1, l.indice]] : [[l.indice, 0], [l.indice, N - 1]];
+    for (const [x, y] of puntos) { ctx.fillStyle = css("--acento"); ctx.beginPath(); ctx.arc(x * TAM + TAM / 2, y * TAM + TAM / 2, TAM * .2, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // Presagio: celdas conocidas que cambiarán en el próximo giro
+  if (M.tiene(s, "presagio") && M.ticksHastaGiro(s) <= 10) {
+    ctx.strokeStyle = css("--acento"); ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+    for (const p of M.presagio(s)) ctx.strokeRect(p.x * TAM + 3, p.y * TAM + 3, TAM - 6, TAM - 6);
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  // líneas cuyo comportamiento se conoce
   for (const l of Object.values(s.lineasConocidas)) {
     const puntos = l.tipo === "fila" ? [[0, l.indice], [N - 1, l.indice]] : [[l.indice, 0], [l.indice, N - 1]];
     for (const [x, y] of puntos) {
@@ -467,7 +482,7 @@ function recuperarEnCurso() {
     if (!g || g.version !== VERSION_REGLAS || !g.estado || g.estado.fin) return false;
     const e = g.estado;
     if (!e.mapa || !e.patron || !Array.isArray(e.corredores) || typeof e.salidasCiclo !== "number") return false;
-    if (typeof e.llave !== "boolean" || !e.marcasNecesarias || typeof e.proximoGiro !== "number") return false;
+    if (typeof e.llave !== "boolean" || !e.marcasNecesarias || typeof e.proximoGiro !== "number" || !e.arbol || !Array.isArray(e.lineasMovidas)) return false;
     s = e;
     medir();
     seleccion = null; pendiente = null; raciones = null; giroVisto = null;
@@ -545,39 +560,25 @@ function render() {
   $("pistas").innerHTML = s.pistasLeidas.length
     ? s.pistasLeidas.map((t) => `<p>«${t}»</p>`).join("")
     : `<span class="nota">Todavía no leíste ninguna marca. Cada una cuenta algo del patrón del laberinto.</span>`;
-  const selS = $("selSujeto"), selP = $("selPredicado");
-  if (!selS.options.length) {
-    const g1 = document.createElement("optgroup"); g1.label = "Grupos";
-    for (const su of M.sujetos(N)) { const o = document.createElement("option"); o.value = su.id + ":"; o.textContent = su.nombre; g1.appendChild(o); }
-    const g2 = document.createElement("optgroup"); g2.label = "Una fila";
-    for (let y = 0; y < N; y++) { const o = document.createElement("option"); o.value = "fila:" + y; o.textContent = `la fila ${y + 1}`; g2.appendChild(o); }
-    const g3 = document.createElement("optgroup"); g3.label = "Una columna";
-    for (let x = 0; x < N; x++) { const o = document.createElement("option"); o.value = "columna:" + x; o.textContent = `la columna ${M.LETRAS[x]}`; g3.appendChild(o); }
-    selS.append(g1, g2, g3);
-    for (const pr of M.PREDICADOS) { const o = document.createElement("option"); o.value = pr.id; o.textContent = pr.nombre; selP.appendChild(o); }
-  }
-  const [sid, sidx] = selS.value.split(":");
-  const claveH = `${sid}:${sidx}:${selP.value}`;
-  const yaHecha = s.hipotesis.some((h) => h.clave === claveH);
-  const bc = $("btnConsultar");
-  bc.disabled = !!s.fin || yaHecha || s.conocimiento < M.COSTO_CONSULTA;
-  bc.textContent = yaHecha ? "Ya preguntada" : `Preguntar (${M.COSTO_CONSULTA} conoc.)`;
-  $("hipotesis").innerHTML = s.hipotesis.slice().reverse().map((h) => {
-    const cls = h.respuesta === "sí" ? "si" : h.respuesta === "no" ? "no" : "parte";
-    const det = h.respuesta === "en parte" ? ` (${h.aciertos} de ${h.total})` : "";
-    return `<p>«${h.texto}»: <span class="${cls}">${h.respuesta}${det}</span></p>`;
-  }).join("");
-  $("reglas").innerHTML = Object.values(s.lineasConocidas)
-    .sort((a, b) => (a.tipo === b.tipo ? a.indice - b.indice : a.tipo === "fila" ? -1 : 1))
-    .map((l) => `<span>${M.nombreLinea(l.tipo, l.indice)}: ${l.glifo} ${l.modo === "quieta" ? "quieta" : l.modo === "alterna" ? "va y vuelve" : l.modo === "cada2" ? "solo giros pares" : "cada giro"}</span>`).join("");
+  $("arbolConoc").textContent = s.conocimiento;
+  const ramas = [...new Set(M.ARBOL.map((n) => n.rama))];
+  $("arbol").innerHTML = ramas.map((r) => `<div class="rama"><b>${r}</b>` + M.ARBOL.filter((n) => n.rama === r).map((n) => {
+    const hecha = M.tiene(s, n.id), bloqueada = !hecha && n.requiere && !M.tiene(s, n.requiere);
+    const req = bloqueada ? ` Pide: ${M.ARBOL.find((x) => x.id === n.requiere).nombre}.` : "";
+    return `<div class="nodo ${hecha ? "hecha" : ""} ${bloqueada ? "bloqueada" : ""}"><div class="txt"><b>${n.nombre}</b><br>${n.texto}${req}</div>` +
+      (hecha ? "" : `<button data-nodo="${n.id}" ${M.puedeInvestigar(s, n.id) ? "" : "disabled"}>${n.costo} conoc.</button>`) + `</div>`;
+  }).join("") + `</div>`).join("");
+  for (const b of document.querySelectorAll("[data-nodo]")) b.onclick = () => { s = M.investigar(s, b.dataset.nodo); render(); };
+  const hayCompra = M.ARBOL.some((n) => M.puedeInvestigar(s, n.id));
+  $("tabArbol").innerHTML = "Árbol" + (hayCompra ? `<span class="punto"></span>` : "");
   $("corredores").innerHTML = s.corredores.map((k) => {
     const porta = s.corredores.find((q) => q.lleva === k.id);
     let estado = {
       ciudad: k.lutoHasta > s.turno ? `de luto · ${k.lutoHasta - s.turno} s` : "en la ciudad",
       fuera: `fuera · ${k.raciones} rac.`,
-      caido: `caído en ${M.coord(k)} · ${Math.max(0, M.TICKS_CAIDO - (s.turno - k.caidoEn))} s`,
+      caido: `caído en ${M.coord(k)} · ${Math.max(0, M.ticksCaido(s) - (s.turno - k.caidoEn))} s`,
       llevado: porta ? `lo trae ${porta.nombre}` : "rescatado",
-      herido: `herido · ${Math.max(0, (s.enfermeria ? M.TICKS_HERIDO_ENFERMERIA : M.TICKS_HERIDO) - (s.turno - k.heridoEn))} s`,
+      herido: `herido · ${Math.max(0, M.ticksHerido(s) - (s.turno - k.heridoEn))} s`,
       muerto: "muerto", ido: "se fue", perdido: "perdido", salio: "¡salió!",
     }[k.estado];
     if (k.estado === "fuera" && k.carga) estado += ` · ${k.carga} mat.`;
@@ -596,12 +597,12 @@ function render() {
 
   const a = $("acciones");
   const c = seleccion !== null ? s.corredores[seleccion] : null;
-  const ficha = c ? `<p class="ficha"><b>${c.nombre}</b>, ${M.FUERTES[c.fuerte].nombre}. ${c.historia.join(" ")} <b>Velocidad ${M.velocidadDe(s, c)}</b> · <b>carga ${c.fuerza}</b> · <b>vista ${c.ojo}</b></p>` : "";
+  const ficha = c ? `<p class="ficha"><b>${c.nombre}</b>, ${M.FUERTES[c.fuerte].nombre}. ${c.historia.join(" ")} <b>Velocidad ${M.velocidadDe(s, c)}</b> · <b>carga ${M.fuerzaDe(s, c)}</b> · <b>vista ${M.ojoDe(s, c)}</b></p>` : "";
   if (!c) {
     a.innerHTML = `<div class="fila"><span style="color:var(--suave)">Toca un corredor para darle órdenes.</span></div>`;
     $("pista").textContent = "";
   } else if (c.estado === "caido") {
-    a.innerHTML = ficha + `<div class="fila"><span style="color:var(--acento)">${c.nombre} está en el suelo en ${M.coord(c)}. Manda a otro corredor a esa celda para traerlo; si nadie llega en ${Math.max(0, M.TICKS_CAIDO - (s.turno - c.caidoEn))} s, muere.</span></div>`;
+    a.innerHTML = ficha + `<div class="fila"><span style="color:var(--acento)">${c.nombre} está en el suelo en ${M.coord(c)}. Manda a otro corredor a esa celda para traerlo; si nadie llega en ${Math.max(0, M.ticksCaido(s) - (s.turno - c.caidoEn))} s, muere.</span></div>`;
     $("pista").textContent = "";
   } else if (c.estado === "herido" || c.estado === "llevado") {
     a.innerHTML = ficha + `<div class="fila"><span style="color:var(--suave)">${c.estado === "herido" ? "Se está recuperando. Una enfermería acorta el tiempo a la mitad." : "Vuelve a cuestas de otro corredor."}</span></div>`;
@@ -624,28 +625,21 @@ function render() {
       const otros = s.corredores.filter((k) => k.id !== c.id && k.estado === "ciudad" && k.lutoHasta <= s.turno)
         .map((k) => { const e2 = M.estimarViaje(s, pendiente, 1, k); return e2 ? `${k.nombre} ${e2.ticks} s y ${e2.raciones} rac.` : null; }).filter(Boolean);
       const meta = s.conocido[pendiente.y][pendiente.x];
-      const pide = meta === "P" ? (c.fuerza >= M.FUERZA_PESADOS ? `Escombros pesados: ${c.nombre} puede con ellos.` : `Escombros pesados: ${c.nombre} no puede moverlos, hace falta carga ${M.FUERZA_PESADOS}.`)
-        : meta === "B" ? (c.ojo >= 2 ? `Marca borrosa: ${c.nombre} puede leerla.` : `Marca borrosa: ${c.nombre} no la va a leer, hace falta vista 2.`) : "";
+      const pide = meta === "P" ? (M.fuerzaDe(s, c) >= M.FUERZA_PESADOS ? `Escombros pesados: ${c.nombre} puede con ellos.` : `Escombros pesados: ${c.nombre} no puede moverlos, hace falta carga ${M.FUERZA_PESADOS}.`)
+        : meta === "B" ? (M.ojoDe(s, c) >= 2 ? `Marca borrosa: ${c.nombre} puede leerla.` : `Marca borrosa: ${c.nombre} no la va a leer, hace falta vista 2.`) : "";
       compara = `<p class="ficha" style="margin-top:6px">${pide ? `<b>${pide}</b> ` : ""}${c.nombre} tarda ${est.ticks} s.${otros.length ? " En su lugar: " + otros.join("; ") + "." : ""}</p>`;
     }
-    const faltaComida = s.comida < r;
-    const puedeMejorar = s.conocimiento >= M.COSTO_MEJORA;
+    const costo = M.costoEnvio(s, r);
+    const faltaComida = s.comida < costo;
     a.innerHTML = ficha + `<div class="fila">
       <div class="stepper"><button id="menos">−</button><span>${r} rac.</span><button id="mas">+</button></div>
       <button class="primario" id="btnEnviar" ${!pendiente || !est || faltaComida ? "disabled" : ""}>Enviar</button>
-      <span style="font-size:12px;color:${faltaComida ? "var(--acento)" : "var(--suave)"}">${faltaComida ? `faltan ${r - s.comida} de comida` : `cuesta ${r} comida`}${est && r < est.raciones ? " · justo, sin margen" : ""}</span>
+      <span style="font-size:12px;color:${faltaComida ? "var(--acento)" : "var(--suave)"}">${faltaComida ? `faltan ${costo - s.comida} de comida` : `cuesta ${costo} comida`}${est && r < est.raciones ? " · justo, sin margen" : ""}</span>
     </div>
-    ${compara}
-    <div class="fila" style="margin-top:6px">
-      <span style="font-size:12px;color:var(--suave)">Mejorar (${M.COSTO_MEJORA} conoc.):</span>
-      <button class="mini" data-mejora="velocidad" ${!puedeMejorar || c.velocidad >= 2 ? "disabled" : ""}>velocidad</button>
-      <button class="mini" data-mejora="fuerza" ${!puedeMejorar || c.fuerza >= 5 ? "disabled" : ""}>carga</button>
-      <button class="mini" data-mejora="ojo" ${!puedeMejorar || c.ojo >= 2 ? "disabled" : ""}>vista</button>
-    </div>`;
+    ${compara}`;
     $("menos").onclick = () => { raciones = Math.max(1, r - 1); render(); };
     $("mas").onclick = () => { raciones = Math.min(M.RACIONES_MAX, r + 1); render(); };
     $("btnEnviar").onclick = () => { const n = s.eventos.length; s = M.enviar(s, c.id, pendiente, r); pendiente = null; raciones = null; if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]); render(); };
-    for (const b of a.querySelectorAll("[data-mejora]")) b.onclick = () => { s = M.mejorar(s, c.id, b.dataset.mejora); render(); };
   } else {
     $("pista").textContent = c.destino
       ? `${c.nombre} va hacia ${M.coord(c.destino)}. Toca otra celda para cambiarlo.`
@@ -688,9 +682,6 @@ $("btnReclutar").onclick = () => { s = M.reclutar(s); render(); };
 $("btnLlave").onclick = () => { const n = s.eventos.length; s = M.construir(s, "llave"); if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]); render(); };
 $("btnEnfermeria").onclick = () => { s = M.construir(s, "enfermeria"); render(); };
 $("btnEventoOk").onclick = () => { $("evento").style.display = "none"; };
-$("btnConsultar").onclick = () => { const [sid, sidx] = $("selSujeto").value.split(":"); s = M.preguntar(s, sid, $("selPredicado").value, sidx === "" ? null : +sidx); render(); };
-$("selSujeto").onchange = () => render();
-$("selPredicado").onchange = () => render();
 $("selDificultad").onchange = () => { try { localStorage.setItem("elclaro.dificultad", $("selDificultad").value); } catch {} render(); };
 $("giroPrev").onclick = () => { const i = s.historial.indexOf(entradaHistorial()); giroVisto = Math.max(0, i - 1); render(); };
 $("giroNext").onclick = () => { const i = s.historial.indexOf(entradaHistorial()); giroVisto = i + 1 >= s.historial.length - 1 ? null : i + 1; render(); };
@@ -722,6 +713,7 @@ function guardarPartida() {
     lista.push({ version: VERSION_REGLAS, fecha: new Date().toISOString(), semilla: s.semilla, dificultad: s.patron.dificultad, patron: s.patron.nombre, resultado: s.fin.tipo, motivo: s.fin.motivo,
       ticks: s.turno, segundos: Math.round((Date.now() - inicio) / 1000), puntos: M.puntos(s),
       tablero: s.mapa.length, marcas: s.marcas, marcasNecesarias: s.marcasNecesarias, llave: s.llave,
+      arbol: Object.keys(s.arbol),
       huertos: s.huertos, taller: s.taller, enfermeria: s.enfermeria, perdidos: s.corredores.filter((k) => k.estado === "caido" || k.estado === "perdido").length,
       muertos: s.corredores.filter((k) => k.estado === "muerto").length, idos: s.corredores.filter((k) => k.estado === "ido").length, balance: s.balance, eventos: s.eventos.map((e) => e.id) });
     localStorage.setItem("elclaro.partidas", JSON.stringify(lista));

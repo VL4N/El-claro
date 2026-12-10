@@ -365,8 +365,9 @@ export function generarMapa(semilla, patronFijo = null, dificultad = null) {
     // las marcas quedan lejos de la ciudad: hay que salir de verdad para leerlas
     m = colocar(m, rng, "K", marcasNecesarias, (x, y) => dist(x, y) >= (grande ? 7 : 5));
     // hallazgos que piden un rasgo: escombros pesados (solo alguien fuerte) y marcas borrosas (solo buen ojo)
-    m = colocar(m, rng, "P", grande ? 3 : 2, (x, y) => dist(x, y) >= 4);
-    m = colocar(m, rng, "B", 2, (x, y) => dist(x, y) >= (grande ? 7 : 5));
+    m = colocar(m, rng, "P", 1, (x, y) => Math.max(Math.abs(x - CX), Math.abs(y - CX)) === 2);   // a la vista desde la ciudad
+    m = colocar(m, rng, "P", grande ? 2 : 1, (x, y) => dist(x, y) >= 4);
+    m = colocar(m, rng, "B", 2, (x, y) => dist(x, y) >= 4 && dist(x, y) <= (grande ? 8 : 7));
     if (evaluarMapa(m, patron).valido) return { mapa: m, patron, marcasNecesarias, intentos: intento + 1 };
   }
   return null;
@@ -403,7 +404,9 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     eventos: [], eventosDisparados: [], encierroHasta: 0, pendientes: [],
     corredores, salidaAlcanzada: false, salidaConocida: false,
     conocidoAnterior: null, cambiosGiro: [], cambiosEn: -100,
-    lineasConocidas: {},  // "f3" o "c5" -> lo que la sala de mapas confirmó
+    lineasConocidas: {},  // "f3" o "c5" -> líneas cuyo comportamiento ya se conoce
+    arbol: {},            // mejoras investigadas
+    lineasMovidas: [],    // líneas que se desplazaron en el último giro
     hipotesis: [],        // preguntas hechas en la sala de mapas, con su respuesta
     registro: [`El Claro despierta. Nadie sabe dónde está la salida: las marcas (K) del laberinto la señalan. Hacen falta ${gen.marcasNecesarias}. Y para cruzarla, una llave que se forja en la ciudad.`],
     fin: null,
@@ -493,7 +496,7 @@ export function revelar(s) {
     }
   };
   ver(CX, CX, 1 + VISION_CIUDAD);
-  for (const c of s.corredores) if (c.estado === "fuera") ver(c.x, c.y, c.ojo || VISION);
+  for (const c of s.corredores) if (c.estado === "fuera") ver(c.x, c.y, ojoDe(s, c));
   return { ...s, conocido: conocido.map((f) => f.join("")), vistoEn };
 }
 
@@ -502,7 +505,7 @@ export function visibleAhora(s) {
   const v = new Set();
   const marcar = (cx, cy, r) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (enTablero(x, y)) v.add(y * ANCHO + x); };
   marcar(CX, CX, 1 + VISION_CIUDAD);
-  for (const c of s.corredores) if (c.estado === "fuera") marcar(c.x, c.y, c.ojo || VISION);
+  for (const c of s.corredores) if (c.estado === "fuera") marcar(c.x, c.y, ojoDe(s, c));
   return v;
 }
 
@@ -517,7 +520,52 @@ export function revelarTodo(s) {
 const log = (s, texto) => ({ ...s, registro: [...s.registro, texto] });
 
 export function velocidad(s) { return s.taller ? 2 : 1; }
-export function velocidadDe(s, c) { return (c && c.velocidad ? c.velocidad : 1) + (s.taller ? 1 : 0); }
+// ---------- árbol de conocimiento ----------
+// El conocimiento de las marcas se gasta aquí. Tres ramas; algunas mejoras piden la anterior.
+export const ARBOL = [
+  { id: "mochilas", rama: "Corredores", nombre: "Mochilas", costo: 2, requiere: null, texto: "Todos cargan 1 material más. Quien llegue a carga 4 puede con los escombros pesados." },
+  { id: "ojo", rama: "Corredores", nombre: "Ojo entrenado", costo: 2, requiere: null, texto: "Todos tienen vista 2: destapan más laberinto y leen las marcas borrosas." },
+  { id: "paso", rama: "Corredores", nombre: "Paso firme", costo: 3, requiere: "mochilas", texto: "Todos caminan 1 celda más por segundo." },
+  { id: "registro", rama: "Cartografía", nombre: "Registro de giros", costo: 1, requiere: null, texto: "Tras cada giro, el borde del tablero marca qué filas y columnas se movieron." },
+  { id: "corrientes", rama: "Cartografía", nombre: "Lectura de corrientes", costo: 2, requiere: "registro", texto: "Flechas fijas en el borde: hacia dónde va cada línea y con qué ritmo." },
+  { id: "presagio", rama: "Cartografía", nombre: "Presagio", costo: 3, requiere: "corrientes", texto: "Diez segundos antes del giro, se marcan las celdas conocidas que van a cambiar." },
+  { id: "despensa", rama: "Ciudad", nombre: "Despensa", costo: 1, requiere: null, texto: "Cada expedición cuesta 1 de comida menos (mínimo 1)." },
+  { id: "curanderos", rama: "Ciudad", nombre: "Curanderos", costo: 2, requiere: null, texto: "Los heridos se recuperan en la mitad de tiempo." },
+  { id: "vigias", rama: "Ciudad", nombre: "Vigías", costo: 2, requiere: null, texto: "Un corredor caído aguanta 90 segundos en vez de 60." },
+];
+export const tiene = (s, id) => !!(s.arbol && s.arbol[id]);
+export function puedeInvestigar(s, id) {
+  const n = ARBOL.find((x) => x.id === id);
+  if (!n || s.fin || tiene(s, id)) return false;
+  if (n.requiere && !tiene(s, n.requiere)) return false;
+  return s.conocimiento >= n.costo;
+}
+export function investigar(s, id) {
+  if (!puedeInvestigar(s, id)) return s;
+  const n = ARBOL.find((x) => x.id === id);
+  s = { ...s, conocimiento: s.conocimiento - n.costo, arbol: { ...s.arbol, [id]: true } };
+  if (id === "corrientes") {
+    const lineasConocidas = { ...s.lineasConocidas };
+    for (const l of s.patron.lineas) lineasConocidas[claveLinea(l.tipo, l.indice)] = { tipo: l.tipo, indice: l.indice, ...comportamientoLinea(s.patron, l.tipo, l.indice) };
+    s = { ...s, lineasConocidas };
+  }
+  return revelar(log(s, `Se investiga ${n.nombre}. ${n.texto}`));
+}
+export const fuerzaDe = (s, c) => (c.fuerza || CAPACIDAD) + (tiene(s, "mochilas") ? 1 : 0);
+export const ojoDe = (s, c) => tiene(s, "ojo") ? 2 : (c.ojo || VISION);
+export const ticksCaido = (s) => tiene(s, "vigias") ? 90 : TICKS_CAIDO;
+export const ticksHerido = (s) => Math.round((s.enfermeria ? TICKS_HERIDO_ENFERMERIA : TICKS_HERIDO) / (tiene(s, "curanderos") ? 2 : 1));
+export const costoEnvio = (s, raciones) => tiene(s, "despensa") ? Math.max(1, raciones - 1) : raciones;
+// Celdas conocidas que cambiarán en el próximo giro (para el Presagio).
+export function presagio(s) {
+  fijarTamano(s.mapa.length);
+  const sig = desplazarMapa(s.mapa, s.patron, s.giro + 1);
+  const out = [];
+  for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) if (s.conocido[y][x] !== "?" && sig[y][x] !== s.mapa[y][x]) out.push({ x, y });
+  return out;
+}
+
+export function velocidadDe(s, c) { return (c && c.velocidad ? c.velocidad : 1) + (s.taller ? 1 : 0) + (tiene(s, "paso") ? 1 : 0); }
 export const activo = (c) => c.estado === "ciudad" || c.estado === "fuera" || c.estado === "herido" || c.estado === "caido" || c.estado === "llevado";
 export function produccion(s) { return 3 + 2 * s.huertos; }
 export const CONSUMO = 2;
@@ -731,11 +779,12 @@ export function enviar(s, id, destino, raciones) {
   const plan = mapaPlan(s);
   if (!pasable(plan, destino.x, destino.y) || celda(plan, destino.x, destino.y) === "C") return s;
   raciones = Math.max(1, Math.min(RACIONES_MAX, raciones | 0));
-  if (s.comida < raciones) return s;
+  const costo = costoEnvio(s, raciones);
+  if (s.comida < costo) return s;
   const salida = celdaCiudadMasCercana(plan, destino);
   if (!salida) return s;
   const corredores = s.corredores.map((k) => k.id === id ? { ...k, x: salida.x, y: salida.y, raciones, destino, estado: "fuera" } : k);
-  return log({ ...s, comida: s.comida - raciones, corredores, salidasCiclo: s.salidasCiclo + 1 },
+  return log({ ...s, comida: s.comida - costo, corredores, salidasCiclo: s.salidasCiclo + 1 },
     `${c.nombre} sale con ${raciones} ${raciones === 1 ? "ración" : "raciones"}.`);
 }
 
@@ -803,12 +852,12 @@ function moverCorredor(s, c) {
     x = p.x; y = p.y;
     if (ch === "M") {
       const n = 1 + (hash(s.semilla, s.turno, c.id, i) % 2);
-      const toma = Math.min(n, (c.fuerza || CAPACIDAD) - carga);
+      const toma = Math.min(n, fuerzaDe(s, c) - carga);
       carga += toma;
       mapa = ponerCelda(mapa, x, y, ".");
       registro.push(`${c.nombre} encuentra escombros en ${coord(p)}: ${toma} ${toma === 1 ? "material" : "materiales"}.${toma < n ? " No puede cargar más." : ""}`);
     } else if (ch === "P") {
-      const fuerza = c.fuerza || CAPACIDAD;
+      const fuerza = fuerzaDe(s, c);
       if (fuerza < FUERZA_PESADOS) registro.push(`${c.nombre} encuentra escombros pesados en ${coord(p)}, pero no puede moverlos. Hace falta alguien con carga ${FUERZA_PESADOS} o más.`);
       else if (fuerza - carga <= 0) registro.push(`${c.nombre} encuentra escombros pesados en ${coord(p)}, pero ya va cargado hasta el tope.`);
       else {
@@ -817,7 +866,7 @@ function moverCorredor(s, c) {
         mapa = ponerCelda(mapa, x, y, ".");
         registro.push(`${c.nombre} arranca los escombros pesados de ${coord(p)}: ${toma} materiales de una vez.`);
       }
-    } else if (ch === "B" && (c.ojo || 1) < 2) {
+    } else if (ch === "B" && ojoDe(s, c) < 2) {
       registro.push(`${c.nombre} ve una marca borrosa en ${coord(p)}, pero no logra leerla. Hace falta alguien con vista 2.`);
     } else if (ch === "K" || ch === "B") {
       conocimiento += 1; marcas += 1;
@@ -916,7 +965,7 @@ export function avanzar(s) {
   for (const pend of s.pendientes) {
     if (pend.tipo !== "herido") continue;
     const k = corredores.find((q) => q.id === pend.id);
-    if (k && k.estado === "llevado") { Object.assign(k, { estado: "herido", heridoEn: s.turno, ...casa(k.id), raciones: 0, carga: 0 }); s = log(s, `${k.nombre} llega a la enfermería. Se recupera en ${s.enfermeria ? TICKS_HERIDO_ENFERMERIA : TICKS_HERIDO} s.`); }
+    if (k && k.estado === "llevado") { Object.assign(k, { estado: "herido", heridoEn: s.turno, ...casa(k.id), raciones: 0, carga: 0 }); s = log(s, `${k.nombre} llega a la enfermería. Se recupera en ${ticksHerido(s)} s.`); }
   }
   s = { ...s, pendientes: [] };
   // 3. raciones
@@ -924,7 +973,7 @@ export function avanzar(s) {
     if (c.estado !== "fuera" || !economia) return c;
     const raciones = c.raciones - 1;
     if (raciones <= 0) {
-      s = log(s, `${c.nombre} se queda sin raciones en ${coord(c)} y cae. Alguien tiene ${TICKS_CAIDO} s para llegar hasta ${c.nombre === "Ira" ? "ella" : "él o ella"}.`);
+      s = log(s, `${c.nombre} se queda sin raciones en ${coord(c)} y cae. Alguien tiene ${ticksCaido(s)} s para llegar hasta ${c.nombre === "Ira" ? "ella" : "él o ella"}.`);
       return { ...c, raciones: 0, estado: "caido", caidoEn: s.turno, destino: null };
     }
     return { ...c, raciones };
@@ -937,7 +986,7 @@ export function avanzar(s) {
   }
   // 3b. caídos que nadie alcanzó, y heridos que se recuperan
   corredores = corredores.map((c) => {
-    if (c.estado === "caido" && s.turno - c.caidoEn >= TICKS_CAIDO) {
+    if (c.estado === "caido" && s.turno - c.caidoEn >= ticksCaido(s)) {
       s = log(s, `${c.nombre} muere en ${coord(c)}. Nadie llegó a tiempo.`);
       if (s.mapa[c.y][c.x] === "." && !corredores.some((q) => q.id !== c.id && (q.estado === "fuera" || q.estado === "caido") && q.x === c.x && q.y === c.y)) {
         const m = ponerCelda(s.mapa, c.x, c.y, "#");
@@ -951,7 +1000,7 @@ export function avanzar(s) {
       s = ajustarBalance(s, delta);
       return { ...c, estado: "muerto", destino: null };
     }
-    if (c.estado === "herido" && s.turno - c.heridoEn >= (s.enfermeria ? TICKS_HERIDO_ENFERMERIA : TICKS_HERIDO)) {
+    if (c.estado === "herido" && s.turno - c.heridoEn >= ticksHerido(s)) {
       s = log(s, `${c.nombre} se recupera y vuelve a la plaza.`);
       return { ...c, estado: "ciudad", heridoEn: null };
     }
@@ -962,6 +1011,7 @@ export function avanzar(s) {
   if (s.turno >= s.proximoGiro) {
     const giroNum = s.giro + 1;
     const mapa = desplazarMapa(s.mapa, s.patron, giroNum);
+    s = { ...s, lineasMovidas: s.patron.lineas.filter((l) => pasoLinea(l, giroNum) !== 0).map((l) => ({ tipo: l.tipo, indice: l.indice })) };
     corredores = s.corredores.map((c) => {
       if (c.estado !== "fuera" && c.estado !== "caido" && c.estado !== "llevado") return c;
       const p = desplazarCoord(c.x, c.y, s.patron, giroNum);
