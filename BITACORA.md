@@ -8,6 +8,22 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 22: primera partida del autor con la fase 4
+
+**Hecho**
+
+- El autor ganó en 5:18 de 8 minutos, nivel 1, patrón "corriente". Antes de estos cambios había ganado en 2:07.
+- Lo que contó: "se me complicó un poco, a decir verdad", "sí se me alargó la partida", el laberinto "cambia cada 60 segundos y no siempre es igual", y "reacciona al momento de que se acaba el tiempo", no mientras los corredores corren.
+
+**Decidido**
+
+- **El objetivo de duración se cumple.** La partida pasó de dos giros a cinco, que es cuando el patrón, el historial y la sala de mapas empiezan a importar.
+- **La puerta de la fase 4 pasa para el autor.** Describió al laberinto con verbos (cambia, reacciona) y notó cuándo lo hace. Falta confirmarlo con personas nuevas.
+- **Observación abierta:** las reacciones ocurren solo en el momento del giro. Queda por decidir con el autor si eso está bien o si alguna reacción debería ocurrir en el momento, mientras los corredores están fuera.
+- **Sin responder todavía:** si eligió o evitó a un corredor por su rasgo (puerta de la fase 3).
+
+---
+
 ## 2026-12-10 · Sesión 21: los rasgos pesan y el laberinto responde
 
 **Hecho**
