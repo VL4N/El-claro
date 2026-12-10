@@ -245,6 +245,11 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(!s.salidaAlcanzada && s.corredores[0].estado === "fuera", "sin marcas la salida no se puede cruzar");
   s = { ...s, marcas: M.MARCAS_PARA_SALIR, salidaConocida: true, corredores: s.corredores.map((c) => c.id === 0 ? { ...c, ...vecino, destino: sal } : c) };
   s = M.avanzar(s);
+  ok(!s.salidaAlcanzada && s.corredores[0].x === sal.x && s.corredores[0].y === sal.y && /llave/.test(s.registro.join(" ")), "sin llave llega a la salida pero no la cruza");
+  s = M.construir({ ...s, materiales: M.COSTO_LLAVE }, "llave");
+  ok(s.llave && s.materiales === 0, "la llave se forja con materiales");
+  s = { ...s, corredores: s.corredores.map((c) => c.id === 0 ? { ...c, ...vecino, destino: sal } : c) };
+  s = M.avanzar(s);
   ok(s.salidaAlcanzada && s.fin && s.fin.tipo === "victoria", "con las marcas leídas se cruza la salida");
 }
 
@@ -252,7 +257,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
 {
   let victorias = 0;
   for (let semilla = 1; semilla <= 20; semilla++) {
-    let s = { ...M.revelarTodo(M.nuevaPartida(semilla)), marcas: M.MARCAS_PARA_SALIR, salidaConocida: true };
+    let s = { ...M.revelarTodo(M.nuevaPartida(semilla)), marcas: M.MARCAS_PARA_SALIR, salidaConocida: true, llave: true };
     while (!s.fin) {
       s = M.revelarTodo(s); // el bot juega con información completa
       // buscar la salida en el mapa actual
@@ -391,6 +396,46 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   for (let i = 0; i < M.CICLO; i++) q = M.avanzar(q);
   ok(q.balance === -1 && q.salidasCiclo === 0, "un giro entero sin salir inclina hacia quedarse");
   ok(b.eventos[0].detalle && b.eventos[0].causa && b.eventos[0].afectado !== null, "el evento dice qué pasó, por qué y a quién");
+}
+
+// 12. dificultad: marcas necesarias, marcas lejos y tablero grande
+{
+  for (const [d, tam, marcas] of [[1, 15, 4], [2, 15, 4], [3, 19, 5], [4, 19, 5], [5, 19, 6]]) {
+    for (let semilla = 1; semilla <= 4; semilla++) {
+      const s = M.nuevaPartida(semilla * 17 + d, null, d);
+      const n = s.mapa.length, c = (n - 1) / 2;
+      ok(n === tam && s.mapa.every((f) => f.length === tam), `nivel ${d}: tablero de ${tam}`);
+      ok(s.marcasNecesarias === marcas, `nivel ${d}: ${marcas} marcas`);
+      let ks = 0, cerca = 0;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (s.mapa[y][x] === "K") { ks++; if (Math.abs(x - c) + Math.abs(y - c) < (n > 15 ? 7 : 5)) cerca++; }
+      ok(ks === marcas + 2 && cerca === 0, `nivel ${d}: ${marcas + 2} marcas, todas lejos (hay ${ks}, cerca ${cerca})`);
+      for (let y = c - 1; y <= c + 1; y++) for (let x = c - 1; x <= c + 1; x++) ok(s.mapa[y][x] === "C", `nivel ${d}: ciudad en el centro`);
+      ok(s.corredores.every((k) => M.esCiudad(k.x, k.y)), `nivel ${d}: corredores en la plaza`);
+      for (const l of s.patron.lineas) ok(l.indice >= 0 && l.indice < n && Math.abs(l.indice - c) > 1, `nivel ${d}: línea ${l.indice} fuera de la ciudad`);
+      ok(M.evaluarMapa(s.mapa, s.patron).valido, `nivel ${d}: mapa válido`);
+    }
+  }
+  // en el tablero grande todo sigue funcionando: jugar una partida al azar entera
+  const rng = M.crearRng(5);
+  let s = M.nuevaPartida(77, null, 4);
+  let guard = 0;
+  while (!s.fin && guard++ < 600) {
+    for (const k of s.corredores) {
+      if (k.estado === "ciudad" && rng() < 0.1) s = M.enviar(s, k.id, { x: Math.floor(rng() * 19), y: Math.floor(rng() * 19) }, 2 + Math.floor(rng() * 6));
+      else if (k.estado === "fuera" && !k.destino) s = M.volver(s, k.id);
+    }
+    s = M.avanzar(s);
+    for (const k of s.corredores) if (k.estado === "fuera") ok(s.mapa[k.y][k.x] !== "#" && k.x >= 0 && k.x < 19 && k.y >= 0 && k.y < 19, "corredor fuera del tablero grande o en pared");
+  }
+  ok(s.fin, "la partida en tablero grande termina");
+  ok(M.sujetos(19).find((x) => x.id === "norte").lineas.map((l) => l.indice).join() === "3,5,7", "los grupos de la sala de mapas se adaptan al tablero grande");
+  ok(/columnas A y S/.test(M.sujetos(19).find((x) => x.id === "borde").nombre), "el borde del tablero grande llega a la columna S");
+  let h = { ...M.nuevaPartida(3, M.BIBLIOTECA[0], 3), conocimiento: 1 };
+  h = M.preguntar(h, "norte", "positivo");
+  ok(h.mapa.length === 19 && h.hipotesis[0].respuesta === "sí" && h.lineasConocidas.f3, "hipótesis en tablero grande");
+  // una partida de 15 después de una de 19 vuelve a medir 15
+  const chico = M.nuevaPartida(3);
+  ok(chico.mapa.length === 15 && M.esCiudad(7, 7) && !M.esCiudad(9, 9), "el tamaño no se contamina entre partidas");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

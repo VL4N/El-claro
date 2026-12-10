@@ -8,6 +8,32 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-10 · Sesión 19: la dificultad aleja la salida
+
+**Hecho**
+
+- El autor ganó en 2:07 de 8 minutos, con 1 punto entre materiales y conocimiento, sin usar la sala de mapas ni el historial. "No se sintió muy difícil." Vio moverse la balanza y saltar un aviso, pero no afectó a nadie porque los tres corredores estaban fuera.
+- Aprobó tres cambios, ya implementados:
+  1. **Más marcas y más lejos.** Las marcas necesarias dependen del nivel (4, 4, 5, 5, 6) y todas quedan a 5 o más celdas de la ciudad (7 o más en el tablero grande). El mapa tiene siempre dos marcas de sobra.
+  2. **Tablero grande.** Desde el nivel 3 el laberinto mide 19 por 19. Los patrones conservan su distancia a la ciudad y el borde sigue siendo el borde; los grupos de la sala de mapas se nombran según el tamaño.
+  3. **La llave.** Cruzar la salida exige una llave que se forja en la ciudad con 6 materiales. Sin ella, el corredor llega y se queda en la puerta.
+- Las marcas ya no mueven la balanza; forjar la llave la inclina 2 hacia salir.
+- Corregido un error que borraba la partida guardada si la página abría con una pestaña recordada.
+
+**Decidido**
+
+- **La dificultad tiene que alejar la victoria, no solo cambiar el patrón.** Motivo: si se gana en dos giros, el patrón nunca llega a importar y la fase 2 queda de adorno.
+- **La llave ata la ciudad a la salida.** Motivo: los materiales eran opcionales. Ahora hacen falta al menos 6, lo que obliga a varios viajes de carga y da trabajo al corredor fuerte.
+- **El tamaño del tablero es un valor del módulo que cada función pública fija desde el mapa que recibe.** Motivo: era la forma de no reescribir todas las firmas. Hay una prueba que juega una partida de 19 y después una de 15 para asegurar que no se contamina.
+- **Versión de reglas 3.** Las victorias anteriores no cuentan para la dificultad automática: el autor vuelve a empezar en el nivel 1.
+
+**Siguiente**
+
+- Que el autor juegue el nivel 1 con marcas lejanas y llave, y un nivel 3 con el tablero grande.
+- Sigue pendiente que los rasgos de los corredores pesen al elegir.
+
+---
+
 ## 2026-12-10 · Sesión 18: guardado automático
 
 **Hecho**

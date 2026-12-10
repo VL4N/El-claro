@@ -172,13 +172,14 @@
     <button id="btnHuerto"></button>
     <button id="btnTaller"></button>
     <button id="btnEnfermeria"></button>
+    <button id="btnLlave"></button>
     <button id="btnReclutar"></button>
   </div>
   <p class="nota">La ciudad produce 3 de comida y consume 2 cada 6 segundos. Los materiales solo vienen del laberinto.</p>
   <div class="balanza">
     <div class="barra"><div class="aguja" id="aguja"></div></div>
     <div class="etiquetas"><span>Quedarse</span><span id="balanzaTexto"></span><span>Salir</span></div>
-    <p class="nota">Inclinan hacia salir: cada marca leída, recluta y rescate, y cuatro o más expediciones en un mismo giro. Inclinan hacia quedarse: cada huerto, la enfermería, cada muerte, y un giro entero sin que nadie salga. A ±5 y ±9 pasa algo.</p>
+    <p class="nota">Inclinan hacia salir: forjar la llave, cada recluta y rescate, y cuatro o más expediciones en un mismo giro. Inclinan hacia quedarse: cada huerto, la enfermería, cada muerte, y un giro entero sin que nadie salga. A ±5 y ±9 pasa algo.</p>
   </div>
 </section>
 
@@ -221,9 +222,9 @@
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida: hay que descubrirlo. Las celdas a la vista que cambiaron se marcan, el mapa chico de la pestaña Mapas muestra cómo lo conocías antes de cada giro (con flechas para recorrer el historial), las marcas que lees cuentan algo del patrón en palabras, y en la sala de mapas puedes gastar conocimiento para poner a prueba una hipótesis ("las filas pares del norte van hacia la derecha"): el laberinto responde sí, no o en parte, y un sí deja esas líneas marcadas en los bordes. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
     <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Con 4 materiales se construye un huerto; con 5, el taller (los corredores caminan el doble de rápido). La enfermería cuesta 4. Reclutar un corredor cuesta 3 materiales y 2 de comida, hasta 6.</p>
     <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla y, si está en la ciudad, mejorar un atributo con 2 de conocimiento. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
-    <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: marcas, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
-    <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Las primeras partidas reciben patrones fáciles; cada victoria sube un nivel, hasta 5. Abajo se puede fijar a mano.</p>
-    <p><b>La salida.</b> Nadie sabe dónde está. Al leer 4 marcas aparece en el mapa, y entonces hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
+    <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
+    <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Las primeras partidas reciben patrones fáciles; cada victoria sube un nivel, hasta 5. Desde el nivel 3 el laberinto es más grande (19 por 19) y pide más marcas. Abajo se puede fijar a mano.</p>
+    <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Para cruzarla hace falta además la llave, que se forja en la ciudad con 6 materiales. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
   </div>
   <div class="pie">
     <label>Dificultad del patrón: <select id="selDificultad"><option value="auto">Automática: sube con cada victoria</option><option value="1">1, fácil</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5, difícil</option></select></label>
@@ -250,7 +251,8 @@ import * as M from "./motor.js";
 
 const $ = (id) => document.getElementById(id);
 const cv = $("tablero"), ctx = cv.getContext("2d");
-const N = M.ANCHO, TAM = cv.width / N;
+let N = 15, TAM = cv.width / N;
+function medir() { N = s.mapa.length; TAM = cv.width / N; $("selSujeto").innerHTML = ""; }
 
 let s = null, seleccion = null, pendiente = null, raciones = null, inicio = 0;
 let pausado = true, velocidadJuego = 1, ultimoTick = 0, posPrevias = new Map(), fraccion = 1;
@@ -258,7 +260,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 2; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 3; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -271,6 +273,7 @@ function dificultadElegida() {
 function nueva(semilla) {
   const d = dificultadElegida();
   s = M.nuevaPartida(semilla, null, d.nivel);
+  medir();
   seleccion = null; pendiente = null; raciones = null; inicio = Date.now(); giroVisto = null;
   pausado = true; posPrevias = new Map(); fraccion = 1; ultimoTick = performance.now();
   $("fin").style.display = "none";
@@ -440,7 +443,8 @@ function entradaHistorial() {
 const CLAVE_GUARDADO = "elclaro.enCurso";
 function guardarEnCurso() {
   try {
-    if (!s || s.fin) { localStorage.removeItem(CLAVE_GUARDADO); return; }
+    if (!s) return;
+    if (s.fin) { localStorage.removeItem(CLAVE_GUARDADO); return; }
     localStorage.setItem(CLAVE_GUARDADO, JSON.stringify({ version: VERSION_REGLAS, guardada: Date.now(), jugado: Date.now() - inicio, estado: s }));
   } catch {}
 }
@@ -450,7 +454,9 @@ function recuperarEnCurso() {
     if (!g || g.version !== VERSION_REGLAS || !g.estado || g.estado.fin) return false;
     const e = g.estado;
     if (!e.mapa || !e.patron || !Array.isArray(e.corredores) || typeof e.salidasCiclo !== "number") return false;
+    if (typeof e.llave !== "boolean" || !e.marcasNecesarias) return false;
     s = e;
+    medir();
     seleccion = null; pendiente = null; raciones = null; giroVisto = null;
     inicio = Date.now() - (g.jugado || 0);
     pausado = true; posPrevias = new Map(); fraccion = 1; ultimoTick = performance.now();
@@ -458,7 +464,7 @@ function recuperarEnCurso() {
     s = { ...s, registro: [...s.registro, "Partida recuperada donde la dejaste. Está en pausa: pulsa Seguir."] };
     render();
     return true;
-  } catch { return false; }
+  } catch (err) { console.warn("No se pudo recuperar la partida guardada:", err); s = null; return false; }
 }
 // El visor de claude.ai avisa antes de recargar la página: se guarda también ahí.
 try { window.claude?.hot?.snapshot?.(() => { guardarEnCurso(); return {}; }); } catch {}
@@ -477,8 +483,10 @@ function render() {
   const abierta = s.salidaConocida;
   let sp = null;
   if (abierta) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (s.conocido[y][x] === "S") sp = { x, y };
-  se.textContent = abierta ? `Salida en ${sp ? M.coord(sp) : "?"}. Lleva un corredor hasta la S.` : `Salida desconocida: ${s.marcas} de ${M.MARCAS_PARA_SALIR} marcas leídas. Explora y busca las K.`;
-  se.className = "salida-estado" + (abierta ? " abierta" : "");
+  se.textContent = abierta
+    ? (s.llave ? `Salida en ${sp ? M.coord(sp) : "?"} y llave lista. Lleva un corredor hasta la S.` : `Salida en ${sp ? M.coord(sp) : "?"}, pero está cerrada: forja la llave en la pestaña Ciudad (${M.COSTO_LLAVE} materiales).`)
+    : `Salida desconocida: ${s.marcas} de ${s.marcasNecesarias} marcas leídas. ${s.llave ? "Llave lista." : `Llave sin forjar (${M.COSTO_LLAVE} materiales).`}`;
+  se.className = "salida-estado" + (abierta && s.llave ? " abierta" : "");
   $("comidaNota").textContent = `comida, +${M.produccion(s) - M.CONSUMO} cada ${M.TICK_ECONOMIA} s`;
   $("materiales").textContent = s.materiales;
   $("conocimiento").textContent = s.conocimiento;
@@ -502,6 +510,9 @@ function render() {
   $("aguja").style.left = `${(s.balance + 10) * 5}%`;
   $("agujaMini").style.left = `${(s.balance + 10) * 5}%`;
   $("balanzaTexto").textContent = s.balance === 0 ? "equilibrio" : s.balance > 0 ? `+${s.balance} hacia salir` : `${s.balance} hacia quedarse`;
+  const bl = $("btnLlave");
+  bl.textContent = s.llave ? "Llave forjada" : `Llave de la salida (${M.COSTO_LLAVE})`;
+  bl.disabled = !!s.fin || s.llave || s.materiales < M.COSTO_LLAVE;
   const br = $("btnReclutar");
   const vivos = s.corredores.filter((k) => k.estado !== "perdido" && k.estado !== "salio").length;
   br.textContent = `Reclutar corredor (${M.COSTO_RECLUTA.materiales} mat + ${M.COSTO_RECLUTA.comida} comida) · ${vivos} de ${M.CORREDORES_MAX}`;
@@ -513,7 +524,7 @@ function render() {
   $("giroNext").disabled = !h || idx >= s.historial.length - 1;
   if (h) {
     const filas = [...new Set(h.cambios.map((p) => p.y + 1))].sort((a, b) => a - b);
-    const cols = [...new Set(h.cambios.map((p) => "ABCDEFGHIJKLMNO"[p.x]))].sort();
+    const cols = [...new Set(h.cambios.map((p) => M.LETRAS[p.x]))].sort();
     $("antesNota").textContent = h.cambios.length
       ? `Antes del giro ${h.giro}. Cambiaron ${h.cambios.length} celdas a la vista: ${filas.length === 1 ? "fila" : "filas"} ${filas.join(", ")}; ${cols.length === 1 ? "columna" : "columnas"} ${cols.join(", ")}. Marcadas en naranja${idx === s.historial.length - 1 ? " en los dos mapas" : ""}.`
       : `Antes del giro ${h.giro}. No cambió nada de lo que estaba a la vista: lo que se mueve estaba en otra parte.`;
@@ -524,11 +535,11 @@ function render() {
   const selS = $("selSujeto"), selP = $("selPredicado");
   if (!selS.options.length) {
     const g1 = document.createElement("optgroup"); g1.label = "Grupos";
-    for (const su of M.SUJETOS) { const o = document.createElement("option"); o.value = su.id + ":"; o.textContent = su.nombre; g1.appendChild(o); }
+    for (const su of M.sujetos(N)) { const o = document.createElement("option"); o.value = su.id + ":"; o.textContent = su.nombre; g1.appendChild(o); }
     const g2 = document.createElement("optgroup"); g2.label = "Una fila";
     for (let y = 0; y < N; y++) { const o = document.createElement("option"); o.value = "fila:" + y; o.textContent = `la fila ${y + 1}`; g2.appendChild(o); }
     const g3 = document.createElement("optgroup"); g3.label = "Una columna";
-    for (let x = 0; x < N; x++) { const o = document.createElement("option"); o.value = "columna:" + x; o.textContent = `la columna ${"ABCDEFGHIJKLMNO"[x]}`; g3.appendChild(o); }
+    for (let x = 0; x < N; x++) { const o = document.createElement("option"); o.value = "columna:" + x; o.textContent = `la columna ${M.LETRAS[x]}`; g3.appendChild(o); }
     selS.append(g1, g2, g3);
     for (const pr of M.PREDICADOS) { const o = document.createElement("option"); o.value = pr.id; o.textContent = pr.nombre; selP.appendChild(o); }
   }
@@ -651,6 +662,7 @@ cv.addEventListener("click", (ev) => {
 
 $("btnHuerto").onclick = () => { const n = s.eventos.length; s = M.construir(s, "huerto"); if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]); render(); };
 $("btnReclutar").onclick = () => { s = M.reclutar(s); render(); };
+$("btnLlave").onclick = () => { const n = s.eventos.length; s = M.construir(s, "llave"); if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]); render(); };
 $("btnEnfermeria").onclick = () => { s = M.construir(s, "enfermeria"); render(); };
 $("btnEventoOk").onclick = () => { $("evento").style.display = "none"; };
 $("btnConsultar").onclick = () => { const [sid, sidx] = $("selSujeto").value.split(":"); s = M.preguntar(s, sid, $("selPredicado").value, sidx === "" ? null : +sidx); render(); };
@@ -663,7 +675,7 @@ for (const b of document.querySelectorAll("#pestanas button")) b.onclick = () =>
   for (const o of document.querySelectorAll("#pestanas button")) o.classList.toggle("activo", o === b);
   for (const p of document.querySelectorAll(".panel")) p.hidden = p.id !== "tab-" + b.dataset.tab;
   try { localStorage.setItem("elclaro.pestana", b.dataset.tab); } catch {}
-  render();
+  if (s) render();
 };
 try { const t = localStorage.getItem("elclaro.pestana"); if (t) document.querySelector(`#pestanas button[data-tab="${t}"]`)?.click(); } catch {}
 $("btnTaller").onclick = () => { s = M.construir(s, "taller"); render(); };
@@ -686,6 +698,7 @@ function guardarPartida() {
     const lista = leerPartidas();
     lista.push({ version: VERSION_REGLAS, fecha: new Date().toISOString(), semilla: s.semilla, dificultad: s.patron.dificultad, patron: s.patron.nombre, resultado: s.fin.tipo, motivo: s.fin.motivo,
       ticks: s.turno, segundos: Math.round((Date.now() - inicio) / 1000), puntos: M.puntos(s),
+      tablero: s.mapa.length, marcas: s.marcas, marcasNecesarias: s.marcasNecesarias, llave: s.llave,
       huertos: s.huertos, taller: s.taller, enfermeria: s.enfermeria, perdidos: s.corredores.filter((k) => k.estado === "caido" || k.estado === "perdido").length,
       muertos: s.corredores.filter((k) => k.estado === "muerto").length, idos: s.corredores.filter((k) => k.estado === "ido").length, balance: s.balance, eventos: s.eventos.map((e) => e.id) });
     localStorage.setItem("elclaro.partidas", JSON.stringify(lista));

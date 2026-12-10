@@ -1,8 +1,15 @@
 // Motor de El Claro, fase 1. Lógica pura: cada función recibe un estado y devuelve uno nuevo.
 // No toca el DOM. Se prueba con node y se usa desde index.html.
 
-export const ANCHO = 15;
-export const ALTO = 15;
+// El tablero es cuadrado. Su tamaño depende de la partida (15 o 19), así que es un valor del módulo
+// que cada función pública fija a partir del mapa que recibe.
+export let ANCHO = 15;
+export let ALTO = 15;
+let CX = 7;                        // centro del tablero: ahí está la ciudad
+export const LETRAS = "ABCDEFGHIJKLMNOPQRS";
+export function fijarTamano(n) { if (n && n !== ANCHO) { ANCHO = n; ALTO = n; CX = (n - 1) / 2; } }
+export const centro = () => CX;
+export const COSTO_LLAVE = 6;      // materiales para forjar la llave de la salida
 // El tiempo avanza en "ticks" (un segundo de juego a velocidad normal).
 export const TICK_ECONOMIA = 6;    // cada cuántos ticks la ciudad produce y consume, y los corredores gastan una ración
 export const CICLO = 60;           // cada cuántos ticks gira el laberinto (un minuto)
@@ -68,7 +75,7 @@ export function unidos(a, b) {
 export const CORREDORES_MAX = 6;
 export const COSTO_RECLUTA = { materiales: 3, comida: 2 };
 // lugar de cada corredor en la plaza cuando está en la ciudad
-export const casa = (id) => ({ x: 6 + (id % 3), y: 6 + Math.floor(id / 3) % 3 });
+export const casa = (id) => ({ x: CX - 1 + (id % 3), y: CX - 1 + Math.floor(id / 3) % 3 });
 // ---------- azar determinista ----------
 export function crearRng(semilla) {
   let a = semilla >>> 0;
@@ -81,7 +88,7 @@ export function crearRng(semilla) {
 }
 
 // ---------- celdas ----------
-export const esCiudad = (x, y) => x >= 6 && x <= 8 && y >= 6 && y <= 8;
+export const esCiudad = (x, y) => Math.abs(x - CX) <= 1 && Math.abs(y - CX) <= 1;
 export const enTablero = (x, y) => x >= 0 && x < ANCHO && y >= 0 && y < ALTO;
 export const celda = (mapa, x, y) => mapa[y][x];
 export const pasable = (mapa, x, y) => enTablero(x, y) && mapa[y][x] !== "#";
@@ -131,6 +138,16 @@ export const BIBLIOTECA = [
 
 export const DIFICULTAD_MAX = 5;
 
+// La biblioteca está escrita para un tablero de 15. En uno más grande las líneas conservan su
+// distancia a la ciudad, y el borde sigue siendo el borde.
+export function patronParaTamano(patron, n) {
+  const c = (n - 1) / 2;
+  const idx = (i) => i === 0 ? 0 : i === 14 ? n - 1 : i - 7 + c;
+  return { ...patron, lineas: patron.lineas.map((l) => ({ ...l, indice: idx(l.indice) })) };
+}
+export const tamanoDe = (dificultad) => dificultad && dificultad >= 3 ? 19 : 15;
+export const marcasDe = (dificultad) => [4, 4, 5, 5, 6][Math.max(1, Math.min(5, dificultad || 1)) - 1];
+
 // Elige un patrón al azar. Con `dificultad` (1 a 5) elige solo entre los de ese nivel;
 // en el nivel máximo mezcla los dos niveles más altos para que no se repita siempre el mismo.
 export function elegirPatron(rng, dificultad = null) {
@@ -179,6 +196,7 @@ function rotarTexto(fila, paso) {
 
 // ---------- cambio del laberinto ----------
 export function desplazarMapa(mapa, patron, giro) {
+  fijarTamano(mapa.length);
   let m = mapa.slice();
   for (const l of patron.lineas) {
     const paso = pasoLinea(l, giro);
@@ -206,6 +224,7 @@ export function desplazarCoord(x, y, patron, giro) {
 // ---------- caminos ----------
 // BFS con hasta `paredes` celdas de pared permitidas. Devuelve lista de pasos (sin el origen) o null.
 export function camino(mapa, desde, hasta, paredes = 0) {
+  fijarTamano(mapa.length);
   const clave = (x, y, p) => (y * ANCHO + x) * 2 + p;
   const previo = new Map();
   const cola = [[desde.x, desde.y, 0]];
@@ -238,6 +257,7 @@ export function camino(mapa, desde, hasta, paredes = 0) {
 }
 
 export function distancias(mapa, desde) {
+  fijarTamano(mapa.length);
   const dist = new Map();
   const cola = [desde];
   dist.set(desde.y * ANCHO + desde.x, 0);
@@ -291,13 +311,14 @@ function colocar(mapa, rng, ch, cantidad, filtro) {
 }
 
 export function evaluarMapa(mapa, patron) {
+  fijarTamano(mapa.length);
   const estados = [];
   let m = mapa;
   for (let i = 0; i <= Math.floor(TURNOS_MAX / CICLO); i++) {
     estados.push(m);
     m = desplazarMapa(m, patron, i + 1);
   }
-  const origen = { x: 7, y: 7 };
+  const origen = { x: CX, y: CX };
   const resumen = estados.map((e) => {
     const dist = distancias(e, origen);
     let salida = null;
@@ -312,7 +333,7 @@ export function evaluarMapa(mapa, patron) {
   });
   const salidaAbierta = resumen.map((r) => r.salida !== null);
   const ventanas = salidaAbierta.slice(1).filter(Boolean).length;
-  const distanciasOk = resumen.every((r) => r.salida === null || (r.salida >= 10 && r.salida <= 16));
+  const distanciasOk = resumen.every((r) => r.salida === null || (r.salida >= (mapa.length > 15 ? 13 : 10) && r.salida <= (mapa.length > 15 ? 24 : 16)));
   const ciudadOk = resumen.every((r) => r.alcanzables >= r.abiertas * 0.6);
   const nh = resumen[0].hallazgos.length;
   const hallazgosOk = Array.from({ length: nh }, (_, i) => resumen.filter((r) => r.hallazgos[i]).length >= Math.ceil(resumen.length / 2)).every(Boolean);
@@ -323,8 +344,12 @@ export function evaluarMapa(mapa, patron) {
 
 export function generarMapa(semilla, patronFijo = null, dificultad = null) {
   const rng = crearRng(semilla);
-  const patron = patronFijo || elegirPatron(rng, dificultad);
-  for (let intento = 0; intento < 3000; intento++) {
+  const n = tamanoDe(dificultad);
+  fijarTamano(n);
+  const patron = patronParaTamano(patronFijo || elegirPatron(rng, dificultad), n);
+  const marcasNecesarias = marcasDe(dificultad);
+  const grande = n > 15;
+  for (let intento = 0; intento < 6000; intento++) {
     let m = mapaAleatorio(rng);
     // la salida va en un borde, lejos del centro
     const lado = Math.floor(rng() * 4);
@@ -332,10 +357,11 @@ export function generarMapa(semilla, patronFijo = null, dificultad = null) {
     const [sx, sy] = [[k, 0], [k, ALTO - 1], [0, k], [ANCHO - 1, k]][lado];
     if (m[sy][sx] === "#") m = ponerCelda(m, sx, sy, ".");
     m = ponerCelda(m, sx, sy, "S");
-    const lejos = (x, y) => Math.abs(x - 7) + Math.abs(y - 7) >= 3;
-    m = colocar(m, rng, "M", 10, lejos);
-    m = colocar(m, rng, "K", 6, lejos);
-    if (evaluarMapa(m, patron).valido) return { mapa: m, patron, intentos: intento + 1 };
+    const dist = (x, y) => Math.abs(x - CX) + Math.abs(y - CX);
+    m = colocar(m, rng, "M", grande ? 16 : 10, (x, y) => dist(x, y) >= 3);
+    // las marcas quedan lejos de la ciudad: hay que salir de verdad para leerlas
+    m = colocar(m, rng, "K", marcasNecesarias + 2, (x, y) => dist(x, y) >= (grande ? 7 : 5));
+    if (evaluarMapa(m, patron).valido) return { mapa: m, patron, marcasNecesarias, intentos: intento + 1 };
   }
   return null;
 }
@@ -347,6 +373,7 @@ export const VISION_CIUDAD = 1;     // anillo visible alrededor de la ciudad
 export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, dificultad = null) {
   const gen = generarMapa(semilla, patronFijo, dificultad);
   if (!gen) throw new Error("No se pudo generar un mapa válido con la semilla " + semilla);
+  fijarTamano(gen.mapa.length);
   const conocido = Array.from({ length: ALTO }, () => "?".repeat(ANCHO));
   const vistoEn = Array.from({ length: ALTO }, () => new Array(ANCHO).fill(-1));
   const rngGente = crearRng(semilla + 99);
@@ -359,7 +386,8 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     pistas: pistasDePatron(gen.patron, crearRng(semilla + 7)), pistasLeidas: [],
     historial: [],        // un registro por giro: { giro, antes, despues, cambios }
     comida: 14, materiales: 0, conocimiento: 0, hambre: 0, marcas: 0,
-    huertos: 0, taller: false, enfermeria: false,
+    huertos: 0, taller: false, enfermeria: false, llave: false,
+    marcasNecesarias: gen.marcasNecesarias, nivel: dificultad || gen.patron.dificultad,
     balance: 0,           // facciones: -10 (quedarse) a +10 (salir)
     salidasCiclo: 0,      // expediciones enviadas desde el último giro
     eventos: [], eventosDisparados: [], encierroHasta: 0, pendientes: [],
@@ -367,7 +395,7 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     conocidoAnterior: null, cambiosGiro: [], cambiosEn: -100,
     lineasConocidas: {},  // "f3" o "c5" -> lo que la sala de mapas confirmó
     hipotesis: [],        // preguntas hechas en la sala de mapas, con su respuesta
-    registro: [`El Claro despierta. Nadie sabe dónde está la salida: las marcas (K) del laberinto la señalan. Hacen falta ${MARCAS_PARA_SALIR}.`],
+    registro: [`El Claro despierta. Nadie sabe dónde está la salida: las marcas (K) del laberinto la señalan. Hacen falta ${gen.marcasNecesarias}. Y para cruzarla, una llave que se forja en la ciudad.`],
     fin: null,
   };
   return revelar(s);
@@ -376,6 +404,7 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
 // ---------- niebla ----------
 // Lo que el jugador sabe del laberinto. '?' es desconocido. La salida solo aparece cuando se leyeron las marcas.
 export function revelar(s) {
+  fijarTamano(s.mapa.length);
   const conocido = s.conocido.map((f) => f.split(""));
   const vistoEn = s.vistoEn.map((f) => f.slice());
   const ver = (cx, cy, r) => {
@@ -386,21 +415,22 @@ export function revelar(s) {
       conocido[y][x] = ch; vistoEn[y][x] = s.giro;
     }
   };
-  ver(7, 7, 1 + VISION_CIUDAD);
+  ver(CX, CX, 1 + VISION_CIUDAD);
   for (const c of s.corredores) if (c.estado === "fuera") ver(c.x, c.y, c.ojo || VISION);
   return { ...s, conocido: conocido.map((f) => f.join("")), vistoEn };
 }
 
 export function visibleAhora(s) {
+  fijarTamano(s.mapa.length);
   const v = new Set();
   const marcar = (cx, cy, r) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (enTablero(x, y)) v.add(y * ANCHO + x); };
-  marcar(7, 7, 1 + VISION_CIUDAD);
+  marcar(CX, CX, 1 + VISION_CIUDAD);
   for (const c of s.corredores) if (c.estado === "fuera") marcar(c.x, c.y, c.ojo || VISION);
   return v;
 }
 
 // Mapa para planificar rutas: lo desconocido se supone transitable.
-export function mapaPlan(s) { return s.conocido.map((f) => f.replace(/\?/g, ".")); }
+export function mapaPlan(s) { fijarTamano(s.mapa.length); return s.conocido.map((f) => f.replace(/\?/g, ".")); }
 
 // Para pruebas y depuración: destapa todo el mapa.
 export function revelarTodo(s) {
@@ -427,6 +457,11 @@ export function construir(s, que) {
     if (s.taller || s.materiales < COSTO_TALLER) return s;
     return log({ ...s, materiales: s.materiales - COSTO_TALLER, taller: true },
       `Se construye el taller. Los corredores caminan una celda más por segundo. Los viajes duran menos y necesitan menos raciones.`);
+  }
+  if (que === "llave") {
+    if (s.llave || s.materiales < COSTO_LLAVE) return s;
+    return ajustarBalance(log({ ...s, materiales: s.materiales - COSTO_LLAVE, llave: true },
+      `Se forja la llave de la salida. Cualquier corredor puede cruzarla cuando sepan dónde está.`), 2);
   }
   if (que === "enfermeria") {
     if (s.enfermeria || s.materiales < COSTO_ENFERMERIA) return s;
@@ -462,7 +497,7 @@ function dispararEvento(s, id) {
     const c = enCasa[Math.floor(hash(s.semilla, s.turno, 1) % enCasa.length)];
     const plan = mapaPlan(s);
     const lejos = [];
-    for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) if (s.conocido[y][x] === "?" && Math.abs(x - 7) + Math.abs(y - 7) >= 5) lejos.push({ x, y });
+    for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) if (s.conocido[y][x] === "?" && Math.abs(x - CX) + Math.abs(y - CX) >= 5) lejos.push({ x, y });
     const destino = lejos.length ? lejos[hash(s.semilla, s.turno, 2) % lejos.length] : null;
     const salida = destino && celdaCiudadMasCercana(plan, destino);
     if (salida) {
@@ -481,7 +516,7 @@ function dispararEvento(s, id) {
   if (id === "miedo") { const antes = s.comida; s = { ...s, comida: Math.max(0, s.comida - 3) }; detalle = `La comida baja de ${antes} a ${s.comida}.`; }
   if (id === "encierro") { s = { ...s, encierroHasta: s.turno + TICKS_ENCIERRO }; detalle = `Nadie puede salir durante ${TICKS_ENCIERRO} segundos. Los que ya están fuera siguen.`; }
   const causa = ev.umbral > 0
-    ? "Pasó porque la balanza se inclinó mucho hacia salir (marcas leídas, reclutas, rescates, muchas expediciones)."
+    ? "Pasó porque la balanza se inclinó mucho hacia salir (la llave, reclutas, rescates, muchas expediciones)."
     : "Pasó porque la balanza se inclinó mucho hacia quedarse (huertos, enfermería, muertes, giros enteros sin que nadie salga).";
   s = { ...s, eventos: [...s.eventos, { id, turno: s.turno, titulo: ev.titulo, texto: ev.texto, detalle, causa, afectado }] };
   return log(s, `${ev.titulo}: ${ev.texto} ${detalle}`);
@@ -514,7 +549,7 @@ export function reclutar(s) {
 // ---------- sala de mapas ----------
 export const COSTO_CONSULTA = 1;
 export const claveLinea = (tipo, indice) => (tipo === "fila" ? "f" : "c") + indice;
-export const nombreLinea = (tipo, indice) => tipo === "fila" ? `fila ${indice + 1}` : `columna ${"ABCDEFGHIJKLMNO"[indice]}`;
+export const nombreLinea = (tipo, indice) => tipo === "fila" ? `fila ${indice + 1}` : `columna ${LETRAS[indice]}`;
 
 // Describe lo que hace una línea: { glifo, texto, dir, modo }
 export function comportamientoLinea(patron, tipo, indice) {
@@ -530,21 +565,28 @@ export function comportamientoLinea(patron, tipo, indice) {
 
 // ---------- hipótesis ----------
 // El jugador afirma algo sobre un grupo de líneas y el laberinto responde "sí", "no" o "en parte".
-const Fs = (...is) => is.map((i) => ({ tipo: "fila", indice: i }));
-const Cs = (...is) => is.map((i) => ({ tipo: "columna", indice: i }));
-export const SUJETOS = [
-  { id: "norte", nombre: "las filas pares del norte (2, 4, 6)", lineas: Fs(1, 3, 5) },
-  { id: "sur", nombre: "las filas pares del sur (10, 12, 14)", lineas: Fs(9, 11, 13) },
-  { id: "filasPares", nombre: "todas las filas pares", lineas: Fs(1, 3, 5, 9, 11, 13) },
-  { id: "cercanas", nombre: "las filas pegadas a la ciudad (6 y 10)", lineas: Fs(5, 9) },
-  { id: "lejanas", nombre: "las filas más lejanas (2 y 14)", lineas: Fs(1, 13) },
-  { id: "oeste", nombre: "las columnas pares del oeste (B, D, F)", lineas: Cs(1, 3, 5) },
-  { id: "este", nombre: "las columnas pares del este (J, L, N)", lineas: Cs(9, 11, 13) },
-  { id: "columnasPares", nombre: "todas las columnas pares", lineas: Cs(1, 3, 5, 9, 11, 13) },
-  { id: "borde", nombre: "el borde (filas 1 y 15, columnas A y O)", lineas: [...Fs(0, 14), ...Cs(0, 14)] },
-  { id: "filasImpares", nombre: "las filas impares (3, 5, 11, 13)", lineas: Fs(2, 4, 10, 12) },
-  { id: "columnasImpares", nombre: "las columnas impares (C, E, K, M)", lineas: Cs(2, 4, 10, 12) },
-];
+export function sujetos(n = ANCHO) {
+  const c = (n - 1) / 2;
+  const fs = (...ds) => ds.map((d) => ({ tipo: "fila", indice: d === "a" ? 0 : d === "z" ? n - 1 : c + d }));
+  const cs = (...ds) => ds.map((d) => ({ tipo: "columna", indice: d === "a" ? 0 : d === "z" ? n - 1 : c + d }));
+  const nf = (ls) => ls.map((l) => l.indice + 1).join(", ");
+  const nc = (ls) => ls.map((l) => LETRAS[l.indice]).join(", ");
+  const g = (id, texto, lineas) => ({ id, nombre: texto(lineas), lineas });
+  return [
+    g("norte", (l) => `las filas pares del norte (${nf(l)})`, fs(-6, -4, -2)),
+    g("sur", (l) => `las filas pares del sur (${nf(l)})`, fs(2, 4, 6)),
+    g("filasPares", () => "todas las filas pares", fs(-6, -4, -2, 2, 4, 6)),
+    g("cercanas", (l) => `las filas pegadas a la ciudad (${nf(l)})`, fs(-2, 2)),
+    g("lejanas", (l) => `las filas más lejanas (${nf(l)})`, fs(-6, 6)),
+    g("oeste", (l) => `las columnas pares del oeste (${nc(l)})`, cs(-6, -4, -2)),
+    g("este", (l) => `las columnas pares del este (${nc(l)})`, cs(2, 4, 6)),
+    g("columnasPares", () => "todas las columnas pares", cs(-6, -4, -2, 2, 4, 6)),
+    { id: "borde", nombre: `el borde (filas 1 y ${n}, columnas A y ${LETRAS[n - 1]})`, lineas: [...fs("a", "z"), ...cs("a", "z")] },
+    g("filasImpares", (l) => `las filas impares (${nf(l)})`, fs(-5, -3, 3, 5)),
+    g("columnasImpares", (l) => `las columnas impares (${nc(l)})`, cs(-5, -3, 3, 5)),
+  ];
+}
+export const SUJETOS = sujetos(15);
 export const PREDICADOS = [
   { id: "mueve", nombre: "se mueven", prueba: (l) => !!l },
   { id: "quieta", nombre: "no se mueven", prueba: (l) => !l },
@@ -558,7 +600,7 @@ const PREDICADOS_COMPLETOS = new Set(["quieta", "positivo", "negativo", "alterna
 
 export function sujetoDe(id, indice) {
   if (id === "fila" || id === "columna") return { id, nombre: "la " + nombreLinea(id, indice), lineas: [{ tipo: id, indice }] };
-  return SUJETOS.find((x) => x.id === id) || null;
+  return sujetos(ANCHO).find((x) => x.id === id) || null;
 }
 
 export function evaluarHipotesis(patron, sujeto, predicado) {
@@ -570,6 +612,7 @@ export function evaluarHipotesis(patron, sujeto, predicado) {
 
 export function preguntar(s, sujetoId, predicadoId, indice = null) {
   if (s.fin) return s;
+  fijarTamano(s.mapa.length);
   const sujeto = sujetoDe(sujetoId, indice);
   const predicado = PREDICADOS.find((p) => p.id === predicadoId);
   if (!sujeto || !predicado) return s;
@@ -603,6 +646,7 @@ export function consultarLinea(s, tipo, indice) {
 }
 
 export function enviar(s, id, destino, raciones) {
+  fijarTamano(s.mapa.length);
   if (s.fin) return s;
   const c = s.corredores[id];
   if (c.estado !== "ciudad") return s;
@@ -629,7 +673,7 @@ export function volver(s, id) {
   const c = s.corredores[id];
   if (c.estado !== "fuera") return s;
   if (celda(s.mapa, c.x, c.y) === "C") return entrar(s, c);
-  const objetivo = celdaCiudadMasCercana(mapaPlan(s), c) || { x: 7, y: 7 };
+  const objetivo = celdaCiudadMasCercana(mapaPlan(s), c) || { x: CX, y: CX };
   return cambiarDestino(s, id, { x: objetivo.x, y: objetivo.y });
 }
 
@@ -691,7 +735,7 @@ function moverCorredor(s, c) {
       mapa = ponerCelda(mapa, x, y, ".");
       const pista = s.pistas[pistasLeidas.length];
       if (pista) { pistasLeidas = [...pistasLeidas, pista]; registro.push(`La marca de ${coord(p)} dice: «${pista}».`); }
-      const faltan = MARCAS_PARA_SALIR - marcas;
+      const faltan = s.marcasNecesarias - marcas;
       marcaLeida = true;
       if (faltan > 0) registro.push(`${c.nombre} lee una marca en ${coord(p)}: +1 conocimiento. Faltan ${faltan} para saber dónde está la salida.`);
       else if (!salidaConocida) {
@@ -700,6 +744,10 @@ function moverCorredor(s, c) {
         for (let yy = 0; yy < ALTO; yy++) for (let xx = 0; xx < ANCHO; xx++) if (s.mapa[yy][xx] === "S") sp = { x: xx, y: yy };
         registro.push(`${c.nombre} lee la última marca en ${coord(p)}. Juntas, señalan la salida: está en ${coord(sp)}.`);
       } else registro.push(`${c.nombre} lee una marca en ${coord(p)}: +1 conocimiento.`);
+    } else if (ch === "S" && salidaConocida && !s.llave) {
+      registro.push(`${c.nombre} llega a la salida en ${coord(p)}, pero está cerrada. Hace falta la llave: se forja en la ciudad con ${COSTO_LLAVE} materiales.`);
+      destino = null;
+      break;
     } else if (ch === "S" && salidaConocida) {
       salidaAlcanzada = true;
       registro.push(`${c.nombre} cruza la salida en ${coord(p)}.`);
@@ -724,7 +772,6 @@ function moverCorredor(s, c) {
     if (lleva !== null) { rescate = lleva; lleva = null; }
   }
   let sOut = { ...s, mapa, comida, materiales, conocimiento, marcas, registro, salidaAlcanzada, salidaConocida, pistasLeidas };
-  if (marcaLeida) sOut = ajustarBalance(sOut, 1);
   if (rescate !== null) sOut = { ...sOut, pendientes: [...sOut.pendientes, { tipo: "herido", id: rescate }] };
   if (salidaConocida && !s.salidaConocida) {
     // la salida aparece en el mapa conocido
@@ -741,9 +788,10 @@ function hash(...nums) {
   return (h >>> 0) % 1000;
 }
 
-export const coord = (p) => "ABCDEFGHIJKLMNO"[p.x] + (p.y + 1);
+export const coord = (p) => LETRAS[p.x] + (p.y + 1);
 
 export function avanzar(s) {
+  fijarTamano(s.mapa.length);
   if (s.fin) return s;
   const economia = s.turno % TICK_ECONOMIA === 0;
   // 1. ciudad
@@ -861,6 +909,7 @@ export const ticksHastaRacion = (s) => TICK_ECONOMIA - ((s.turno - 1) % TICK_ECO
 // Estima un viaje de ida y vuelta desde la ciudad hasta `destino` con el laberinto como está ahora.
 // Devuelve null si no hay camino. `margen` suma raciones por si el laberinto gira en el camino.
 export function estimarViaje(s, destino, margen = 1, c = null) {
+  fijarTamano(s.mapa.length);
   const plan = mapaPlan(s);
   const salida = celdaCiudadMasCercana(plan, destino);
   if (!salida) return null;
@@ -878,6 +927,7 @@ export function estimarViaje(s, destino, margen = 1, c = null) {
 
 // Ticks que le quedan a un corredor fuera antes de perderse, y si le alcanza para volver.
 export function tiempoRestante(s, c) {
+  fijarTamano(s.mapa.length);
   if (c.estado !== "fuera") return null;
   const ticks = (c.raciones - 1) * TICK_ECONOMIA + ticksHastaRacion(s);
   const casa = celdaCiudadMasCercana(mapaPlan(s), c);

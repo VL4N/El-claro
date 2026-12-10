@@ -43,7 +43,7 @@ En la ciudad hay quienes quieren salir y quienes quieren quedarse. Se representa
 | Cuatro o más expediciones en un mismo giro | +1 |
 | Un giro entero sin que nadie salga | −1 |
 | Reclutar | +1 |
-| Leer una marca | +1 |
+| Forjar la llave de la salida | +2 |
 | Rescatar a un caído (levantarlo) | +1 |
 | Construir un huerto | −1 |
 | Construir la enfermería | −1 |
