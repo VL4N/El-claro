@@ -15,7 +15,11 @@ Primera escena en tres dimensiones. Es una segunda forma de dibujar la misma par
 | Salida | Un arco. Gris sin la llave, verde con ella |
 | Corredor | Figura de cuerpo y cabeza, cada una de su color, el mismo que en la vista de cuadrados y en su tarjeta. El fuerte es además más ancho y el rápido más fino. El elegido lleva un aro en el suelo. El caído, tumbado |
 | Etiquetas | Sobre cada hallazgo flota un disco con su letra y color, los mismos que en la vista de cuadrados: M, P, K, B, S. Borde grueso en P y B. Siempre mira a la cámara y se ve aunque haya un muro delante |
-| Destino y ruta | Un aro en el suelo y una línea hasta él |
+| Destino y ruta | Un aro en el suelo y una línea hasta él para el elegido. Los demás corredores que están fuera llevan su ruta en su propio color |
+| Rejilla y coordenadas | Lo no explorado tiene las celdas marcadas, y los bordes llevan letras y números, los mismos que nombra el registro |
+| Inicial del corredor | Un disco con su inicial y su color sobre cada figura |
+| Mapa pequeño | Abajo a la izquierda, todo el laberinto conocido en cuadrados, con los corredores y el recuadro de lo que mira la cámara. Tocar lleva ahí |
+| Avisos | Cuenta atrás en los últimos 5 segundos antes del giro, y cuántas celdas cambiaron después |
 | Celdas que cambiaron en el giro | Un marco naranja unos segundos |
 | Cartografía | Conos en el borde que apuntan hacia donde va cada línea; esferas para las que van y vuelven |
 
@@ -27,7 +31,7 @@ Cámara de estrategia clásica, como la de Age of Empires: mira en diagonal desd
 - Pellizcar o la rueda acercan y alejan.
 - Un toque sin arrastrar elige la celda bajo el dedo, igual que en la vista de cuadrados.
 
-- Los botones de la esquina acercan, alejan, vuelven a la ciudad y hacen que la cámara siga al corredor elegido.
+- Los botones de la esquina acercan, alejan, vuelven a la ciudad, hacen que la cámara siga al corredor elegido, y el último cambia a mirar desde arriba: la cuadrícula de siempre, con volumen.
 - Tocar la figura de un corredor lo elige. Con ratón, la celda bajo el cursor se resalta.
 - Los muros miden media celda de alto para tapar poco, y un toque sobre la tapa de un muro cuenta como ese muro, no como la celda de atrás.
 - En pantallas de 900 píxeles o más, el mapa ocupa la izquierda en grande y los paneles quedan a la derecha.

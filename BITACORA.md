@@ -26,6 +26,23 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 35: que el 3D diga tanto como los cuadrados
+
+**Hecho**
+
+- El autor precisó qué le costaba en 3D: entender el mapa, seguir lo que pasa, y que le resulta más cómodo en cuadrados.
+- Para entender el mapa: rejilla sobre lo no explorado, letras y números en los bordes, un mapa pequeño de todo el laberinto en una esquina, y un botón para mirar desde arriba.
+- Para seguir lo que pasa: inicial de cada corredor flotando sobre su figura, rutas de todos los que están fuera en su color, cuenta atrás antes del giro y aviso de cuántas celdas cambiaron.
+
+**Decidido**
+
+- **La vista 3D no puede dar menos información que la de cuadrados.** Era el problema de fondo: la maqueta quitaba las letras, las coordenadas y la visión de conjunto. Cada cosa que la cuadrícula decía de un vistazo ahora tiene su equivalente.
+- **Mirar desde arriba es una opción, no un reemplazo.** Es la cuadrícula conocida con volumen. Quien la prefiera la deja fija; se recuerda.
+- **El mapa pequeño usa los cuadrados a propósito.** La vista de conjunto es lo que la cuadrícula hace mejor; en 3D queda como apoyo.
+- **"Más cómodo en cuadrados" es una respuesta válida para una maqueta.** La vista de cuadrados se mantiene como vista completa, no como algo a retirar. El 3D tiene que ganarse el lugar cuando tenga modelos reconocibles.
+
+---
+
 ## 2026-12-11 · Sesión 34: jugabilidad en 3D
 
 **Hecho**
