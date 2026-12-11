@@ -367,6 +367,11 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const ch = s.mapa[y][x]; if (ch === "K" || ch === "B") { if (ch === "K") ks++; else bs++; if (Math.abs(x - c) + Math.abs(y - c) < (ch === "B" ? 4 : n > 15 ? 7 : 5)) cerca++; } if (ch === "P") ps++; }
       ok(ks === marcas && bs === 2 && cerca === 0, `nivel ${d}: ${marcas} marcas claras y 2 borrosas, todas lejos (K ${ks}, B ${bs}, cerca ${cerca})`);
       ok(ps === (n > 15 ? 3 : 2), `nivel ${d}: escombros pesados`);
+      const cuad = { "1,-1": 0, "-1,1": 0, "-1,-1": 0, "1,1": 0 };
+      let minK = 99;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (s.mapa[y][x] === "K") { cuad[Math.sign(x - c) + "," + Math.sign(y - c)]++; minK = Math.min(minK, Math.abs(x - c) + Math.abs(y - c)); }
+      ok(Object.values(cuad).every((v) => v >= 1) && Math.max(...Object.values(cuad)) <= 2, `nivel ${d}: marcas repartidas en los cuatro cuadrantes (${JSON.stringify(cuad)})`);
+      ok(minK >= M.distanciaMarcas(n, d), `nivel ${d}: la marca más cercana está a ${minK}, mínimo ${M.distanciaMarcas(n, d)}`);
       for (let y = c - 1; y <= c + 1; y++) for (let x = c - 1; x <= c + 1; x++) ok(s.mapa[y][x] === "C", `nivel ${d}: ciudad en el centro`);
       ok(s.corredores.every((k) => M.esCiudad(k.x, k.y)), `nivel ${d}: corredores en la plaza`);
       for (const l of s.patron.lineas) ok(l.indice >= 0 && l.indice < n && Math.abs(l.indice - c) > 1, `nivel ${d}: línea ${l.indice} fuera de la ciudad`);

@@ -22,5 +22,21 @@
   "resultado": "victoria",
   "tiempo": "4:38",
   "puntos": 10
+ },
+ {
+  "fecha": "2026-12-11",
+  "nivel": 4,
+  "patron": "respiración",
+  "resultado": "victoria",
+  "tiempo": "2:50",
+  "puntos": 19
+ },
+ {
+  "fecha": "2026-12-11",
+  "nivel": 5,
+  "patron": "respiración",
+  "resultado": "victoria",
+  "tiempo": "3:20",
+  "puntos": 14
  }
 ]

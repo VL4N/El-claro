@@ -150,6 +150,9 @@ export function patronParaTamano(patron, n) {
   const idx = (i) => i === 0 ? 0 : i === 14 ? n - 1 : i - 7 + c;
   return { ...patron, lineas: patron.lineas.map((l) => ({ ...l, indice: idx(l.indice) })) };
 }
+const CUADRANTES = [[1, -1], [-1, 1], [-1, -1], [1, 1]];
+// A cuántas celdas de la ciudad, como mínimo, quedan las marcas claras. Crece con el nivel en el tablero grande.
+export const distanciaMarcas = (n, dificultad) => n > 15 ? 4 + Math.max(3, Math.min(5, dificultad || 3)) : 5;
 export const tamanoDe = (dificultad) => dificultad && dificultad >= 3 ? 19 : 15;
 export const marcasDe = (dificultad) => [4, 4, 5, 5, 6][Math.max(1, Math.min(5, dificultad || 1)) - 1];
 
@@ -367,7 +370,12 @@ export function generarMapa(semilla, patronFijo = null, dificultad = null) {
     const dist = (x, y) => Math.abs(x - CX) + Math.abs(y - CX);
     m = colocar(m, rng, "M", grande ? 16 : 10, (x, y) => dist(x, y) >= 3);
     // las marcas quedan lejos de la ciudad: hay que salir de verdad para leerlas
-    m = colocar(m, rng, "K", marcasNecesarias, (x, y) => dist(x, y) >= (grande ? 7 : 5));
+    // y repartidas: una por cuadrante, en ronda, para que no se lean todas saliendo en una sola dirección
+    const lejosMarca = distanciaMarcas(n, dificultad);
+    for (let i = 0; i < marcasNecesarias; i++) {
+      const [qx, qy] = CUADRANTES[i % 4];
+      m = colocar(m, rng, "K", 1, (x, y) => dist(x, y) >= lejosMarca && Math.sign(x - CX) === qx && Math.sign(y - CX) === qy);
+    }
     // hallazgos que piden un rasgo: escombros pesados (solo alguien fuerte) y marcas borrosas (solo buen ojo)
     m = colocar(m, rng, "P", 1, (x, y) => Math.max(Math.abs(x - CX), Math.abs(y - CX)) === 2);   // a la vista desde la ciudad
     m = colocar(m, rng, "P", grande ? 2 : 1, (x, y) => dist(x, y) >= 4);

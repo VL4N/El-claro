@@ -26,6 +26,24 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 38: el nivel 5 en 3:20
+
+**Hecho**
+
+- El autor ganó el nivel 5 en 3:20, con la llave de 10 y seis marcas. Sigue corto para el nivel más difícil: tres giros.
+- Las marcas claras ahora se reparten una por cuadrante, en ronda, y en el tablero grande quedan más lejos según el nivel: 7 celdas en el 3, 8 en el 4, 9 en el 5.
+
+**Decidido**
+
+- **Repartir las marcas es lo que alarga la partida sin trucos.** Con seis marcas posibles en un mismo lado, tres corredores las barrían en una salida. Con una por cuadrante hay que ir en cuatro direcciones, cruzando líneas que giran distinto.
+- **No se toca todavía el tiempo total ni la comida.** Un cambio por vez, para saber cuál hizo efecto.
+
+**Siguiente**
+
+- Que el autor repita el nivel 5. Objetivo: que dure más de cinco minutos y obligue a usar la rama de Cartografía.
+
+---
+
 ## 2026-12-11 · Sesión 37: dos publicaciones fallidas
 
 **Hecho**

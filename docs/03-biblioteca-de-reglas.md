@@ -60,7 +60,7 @@ En automático, las primeras partidas usan patrones de dificultad 1 y cada victo
 | 4 | 19 por 19 | 5 | 2 | 8 |
 | 5 | 19 por 19 | 6 | 2 | 10 |
 
-Las marcas quedan siempre lejos de la ciudad. En el tablero grande las líneas de cada patrón conservan su distancia a la ciudad, así que el anillo exterior solo se mueve en el patrón "borde". Cruzar la salida exige la llave, que se forja en la ciudad con los materiales de la tabla. Cada dos giros brotan escombros nuevos (2 en el tablero chico, 3 en el grande), sin pasar nunca de los que había al empezar.
+Las marcas claras se reparten una por cuadrante y quedan lejos de la ciudad: al menos 5 celdas en el tablero chico, y 7, 8 y 9 en los niveles 3, 4 y 5. En el tablero grande las líneas de cada patrón conservan su distancia a la ciudad, así que el anillo exterior solo se mueve en el patrón "borde". Cruzar la salida exige la llave, que se forja en la ciudad con los materiales de la tabla. Cada dos giros brotan escombros nuevos (2 en el tablero chico, 3 en el grande), sin pasar nunca de los que había al empezar.
 
 ## Pendiente para esta fase
 
