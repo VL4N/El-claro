@@ -1,7 +1,7 @@
 // El Claro: trabajador de servicio. Guarda el juego para que abra sin conexión
 // y busca la versión nueva cuando hay red.
-const CACHE = "el-claro-v1";
-const ARCHIVOS = ["./", "./index.html", "./motor.js", "./manifest.webmanifest",
+const CACHE = "el-claro-v2";
+const ARCHIVOS = ["./", "./index.html", "./motor.js", "./three.min.js", "./manifest.webmanifest",
   "./icono-192.png", "./icono-512.png", "./icono-512-maskable.png"];
 
 self.addEventListener("install", (e) => {

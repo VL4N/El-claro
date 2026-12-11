@@ -35,6 +35,7 @@ El material de la fase está en [`fase-0/`](fase-0/):
 - [docs/04-personas-y-facciones.md](docs/04-personas-y-facciones.md): rasgos, estados, rescates, vínculos, la balanza de facciones y sus eventos.
 - [docs/05-el-laberinto-responde.md](docs/05-el-laberinto-responde.md): las tres reacciones del laberinto y los hallazgos que piden un rasgo.
 - [docs/06-arbol-de-conocimiento.md](docs/06-arbol-de-conocimiento.md): las nueve mejoras que se compran con conocimiento.
+- [docs/07-vista-3d.md](docs/07-vista-3d.md): la primera escena 3D, qué muestra, cómo está hecha y qué falta.
 
 ## Cómo seguir el avance
 

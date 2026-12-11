@@ -14,6 +14,9 @@ cuerpo = re.sub(r"^export ", "", motor, flags=re.M)
 modulo = "const M = (() => {\n" + cuerpo + "\nreturn { " + ", ".join(nombres) + " };\n})();\n"
 html = html.replace('import * as M from "./motor.js";', modulo)
 html = html.replace('<script type="module">', "<script>")
+# en un solo archivo no hay three.min.js al lado: la vista 3D lo pide a una CDN, con la misma versión
+html = html.replace('const URL_THREE = "three.min.js";', 'const URL_THREE = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";')
+assert "cdnjs.cloudflare.com/ajax/libs/three.js/r128" in html
 # sin trabajador de servicio ni manifest: en un solo archivo no aplican
 html = re.sub(r"// Aplicación instalable.*?\} catch \{\}\n", "", html, flags=re.S)
 html = re.sub(r'<link rel="manifest"[^>]*>\n', "", html)

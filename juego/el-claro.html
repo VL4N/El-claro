@@ -36,11 +36,11 @@
   body { padding-block: 12px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 520px; margin: 0 auto; }
   header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
   .tiempo { display: flex; align-items: center; gap: 6px; }
-  .tiempo button { padding: 6px 10px; font-size: 13px; }
+  .tiempo button { padding: 6px 8px; font-size: 13px; }
   .tiempo button.activo { background: var(--tinta); color: var(--papel); }
-  #reloj { font-size: 13px; color: var(--suave); min-width: 120px; text-align: right; }
-  #btnPausa { min-width: 72px; }
-  h1 { font-size: 22px; margin: 0; }
+  #reloj { font-size: 12px; color: var(--suave); text-align: right; white-space: nowrap; }
+  #btnPausa { min-width: 62px; }
+  h1 { font-size: 20px; margin: 0; white-space: nowrap; }
   #turno { font-size: 14px; color: var(--suave); }
   .recursos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
   .recurso { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 4px 8px; }
@@ -65,6 +65,10 @@
   canvas { display: block; width: 100%; touch-action: manipulation; border: 1px solid var(--borde); border-radius: 6px; background: var(--corredor); }
   .salida-estado { font-size: 12px; margin: 0 0 6px; padding: 4px 10px; border-radius: 8px; background: var(--tarjeta); border: 1px solid var(--borde); }
   .salida-estado.abierta { border-color: var(--salida); color: var(--salida); font-weight: bold; }
+  #escena { display: none; position: relative; width: 100%; aspect-ratio: 1; border: 1px solid var(--borde); border-radius: 6px; overflow: hidden; background: var(--papel); }
+  #escena canvas { border: 0; border-radius: 0; height: 100%; }
+  #aviso3d { display: none; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); background: var(--tinta); color: var(--papel); font-size: 13px; font-weight: bold; padding: 5px 10px; border-radius: 4px; white-space: nowrap; max-width: 96%; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .ayuda3d { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--suave); pointer-events: none; }
   .pista { font-size: 13px; color: var(--suave); margin: 6px 0 10px; min-height: 18px; }
   .corredores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tarjeta { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
@@ -147,6 +151,7 @@
     <span id="reloj"></span>
     <button id="btnPausa" class="primario">Jugar</button>
     <button id="btnVel" title="velocidad">×1</button>
+    <button id="btnVista" title="cambiar entre la vista de cuadrados y la vista 3D">3D</button>
   </div>
 </header>
 
@@ -163,6 +168,7 @@
 </div>
 <div class="salida-estado" id="salidaEstado"></div>
 <canvas id="tablero" width="600" height="600"></canvas>
+<div id="escena"><div id="aviso3d"></div><div class="ayuda3d">Arrastra para girar · pellizca o usa la rueda para acercar · toca una celda para elegirla</div></div>
 <div class="pista" id="pista"></div>
 
 <div class="corredores" id="corredores"></div>
@@ -218,6 +224,7 @@
 <section class="panel" id="tab-ayuda" hidden>
   <div class="leyenda">
     <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora. La partida se guarda sola: si cierras o cambias de pantalla, se pausa y la retomas donde la dejaste.</p>
+    <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D, arrastra para girar la cámara, pellizca o usa la rueda para acercar, y toca una celda para elegirla.</p>
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada ración le dura 6 segundos desde que sale, y sin raciones cae. Si vuelve con raciones enteras de sobra, gira la ruleta de la despensa: una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad, y una de cada cuatro ninguna. Llevar de más es una apuesta. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
@@ -1395,7 +1402,8 @@ function actualizarReloj() {
 }
 
 // ---------- dibujo ----------
-function dibujar() {
+function dibujar() { if (vista3D && E) cuadro3D(); else dibujar2D(); }
+function dibujar2D() {
   ctx.clearRect(0, 0, cv.width, cv.height);
   const visibles = M.visibleAhora(s);
   const antes = false;
@@ -1569,7 +1577,224 @@ try { window.claude?.hot?.snapshot?.(() => { guardarEnCurso(); return {}; }); } 
 addEventListener("pagehide", guardarEnCurso);
 document.addEventListener("visibilitychange", () => { if (document.hidden) { guardarEnCurso(); if (s && !s.fin && !pausado) { pausado = true; render(); } } });
 
+// ---------- vista 3D ----------
+// La misma partida, dibujada con volumen. Lee el estado del motor igual que la vista de cuadrados.
+let vista3D = false, E = null, sucia3D = true;
+const URL_THREE = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+function cargarThree() {
+  return new Promise((ok, mal) => {
+    if (window.THREE) return ok();
+    const sc = document.createElement("script");
+    sc.src = URL_THREE; sc.onload = () => ok(); sc.onerror = () => mal(new Error("No se pudo cargar la vista 3D"));
+    document.head.appendChild(sc);
+  });
+}
+const col = (v) => new THREE.Color(css(v));
+function crearEscena() {
+  const cont = $("escena");
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  cont.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8072, 0.62));
+  const sol = new THREE.DirectionalLight(0xfff1d8, 0.48); sol.position.set(-8, 16, 10); scene.add(sol);
+  const caja = new THREE.BoxGeometry(1, 1, 1);
+  const blanco = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const MAXC = 19 * 19;
+  const suelo = new THREE.InstancedMesh(caja, blanco, MAXC), muros = new THREE.InstancedMesh(caja, blanco, MAXC);
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x000000 }));   // el tablero entero, bajo la niebla
+  base.rotation.x = -Math.PI / 2;
+  const cosas = new THREE.Group(), gente = new THREE.Group();
+  scene.add(base, suelo, muros, cosas, gente);
+  E = { cont, renderer, scene, camera, suelo, muros, base, cosas, gente, corredores: new Map(), caja,
+    az: 0.55, pol: 0.82, dist: 0, n: 0,
+    geo: { cil: new THREE.CylinderGeometry(0.2, 0.24, 0.5, 12), esf: new THREE.SphereGeometry(0.19, 12, 10), cono: new THREE.ConeGeometry(0.5, 0.4, 4),
+      flecha: new THREE.ConeGeometry(0.22, 0.5, 8), aro: new THREE.TorusGeometry(0.36, 0.05, 6, 20), bola: new THREE.SphereGeometry(0.16, 10, 8) } };
+  // cámara: arrastrar gira, pellizcar o la rueda acercan, un toque elige celda
+  const el = renderer.domElement, pts = new Map();
+  let movido = false, pinch0 = 0, dist0 = 0;
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  el.style.touchAction = "none";
+  el.addEventListener("pointerdown", (e) => {
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (pts.size === 1) movido = false;
+    if (pts.size === 2) { movido = true; const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; dist0 = E.dist; }
+  });
+  el.addEventListener("pointermove", (e) => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 1) {
+      if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 8) movido = true;
+      if (movido) { E.az -= dx * 0.008; E.pol = lim(E.pol - dy * 0.006, 0.2, 1.3); }
+    } else if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      E.dist = lim(dist0 * pinch0 / (Math.hypot(a.x - b.x, a.y - b.y) || 1), E.n * 0.45, E.n * 2.4);
+    }
+    cuadro3D();
+  });
+  const soltar = (e) => {
+    const p = pts.get(e.pointerId);
+    if (p && pts.size === 1 && !movido && e.type === "pointerup") tocar3D(e);
+    pts.delete(e.pointerId);
+  };
+  el.addEventListener("pointerup", soltar); el.addEventListener("pointercancel", soltar);
+  el.addEventListener("wheel", (e) => { e.preventDefault(); E.dist = lim(E.dist * (e.deltaY > 0 ? 1.1 : 0.9), E.n * 0.45, E.n * 2.4); cuadro3D(); }, { passive: false });
+  addEventListener("resize", () => { if (vista3D) { ajustar3D(); cuadro3D(); } });
+}
+function ajustar3D() {
+  const w = Math.max(50, E.cont.clientWidth);
+  E.renderer.setSize(w, w, false);
+  E.camera.aspect = 1; E.camera.updateProjectionMatrix();
+}
+function tocar3D(e) {
+  const r = E.renderer.domElement.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, E.camera);
+  const v = new THREE.Vector3();
+  if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v)) return;
+  tocarCelda(Math.floor(v.x), Math.floor(v.z));
+}
+function pieza(geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+  return m;
+}
+function reconstruir3D() {
+  const n = N;
+  if (E.n !== n) { E.n = n; E.dist = n * 1.22; E.base.scale.set(n, n, 1); }
+  const cNiebla = col("--niebla"), cPared = col("--pared"), cPiso = col("--corredor"), cCiudad = col("--ciudad"), cTinta = col("--tinta"),
+    cAcento = col("--acento"), cEsc = col("--escombros"), cMarca = col("--marca"), cSalida = col("--salida"), cPapel = col("--papel"), cSuave = col("--suave");
+  E.scene.background = cPapel;
+  E.base.material.color = cNiebla.clone().multiplyScalar(0.86); E.base.position.set(n / 2, -0.04, n / 2);
+  const visibles = M.visibleAhora(s), d = new THREE.Object3D();
+  let is = 0, im = 0;
+  for (const g of [E.cosas]) while (g.children.length) g.remove(g.children[0]);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const ch = s.conocido[y][x];
+    if (ch === "?") continue;
+    const visible = visibles.has(y * n + x), viejo = !visible && s.vistoEn[y][x] < s.giro;
+    const f = visible ? 0 : viejo ? 0.5 : 0.2;   // cuánto se apaga hacia la niebla
+    const cx = x + 0.5, cz = y + 0.5;
+    if (ch === "#") {
+      d.position.set(cx, 0.45, cz); d.scale.set(1, 0.9, 1); d.updateMatrix();
+      E.muros.setMatrixAt(im, d.matrix); E.muros.setColorAt(im, cPared.clone().lerp(cNiebla, f)); im++;
+      continue;
+    }
+    d.position.set(cx, 0, cz); d.scale.set(0.96, 0.06, 0.96); d.updateMatrix();
+    E.suelo.setMatrixAt(is, d.matrix); E.suelo.setColorAt(is, (ch === "C" ? cCiudad : cPiso).clone().lerp(cNiebla, f)); is++;
+    const apagar = (c) => c.clone().lerp(cNiebla, f);
+    if (ch === "M") {
+      E.cosas.add(pieza(E.caja, apagar(cEsc), cx - 0.15, 0.13, cz + 0.1, 0.3, 0.22, 0.3), pieza(E.caja, apagar(cEsc), cx + 0.16, 0.1, cz - 0.12, 0.24, 0.16, 0.26), pieza(E.caja, apagar(cEsc), cx + 0.05, 0.08, cz + 0.2, 0.18, 0.12, 0.18));
+    } else if (ch === "P") {
+      const b = pieza(E.caja, apagar(cEsc.clone().multiplyScalar(0.6)), cx, 0.3, cz, 0.62, 0.55, 0.62); b.rotation.y = 0.5;
+      E.cosas.add(b);
+    } else if (ch === "K" || ch === "B") {
+      const l = pieza(E.caja, apagar(ch === "K" ? cMarca : cMarca.clone().lerp(cPiso, 0.55)), cx, 0.42, cz, 0.5, 0.8, 0.14);
+      if (ch === "B") l.rotation.z = 0.22;
+      E.cosas.add(l);
+    } else if (ch === "S") {
+      const c = s.llave ? cSalida : cSuave;
+      E.cosas.add(pieza(E.caja, c, cx - 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx + 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx, 1.16, cz, 0.9, 0.16, 0.2));
+    }
+  }
+  E.suelo.count = is; E.muros.count = im;
+  for (const m of [E.suelo, E.muros]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  // la ciudad: tres casas en la fila sur de la plaza
+  const c0 = (n - 1) / 2;
+  for (let i = -1; i <= 1; i++) {
+    const cx = c0 + i + 0.5, cz = c0 + 1 + 0.5;
+    const techo = pieza(E.geo.cono, cAcento, cx, 0.72, cz); techo.rotation.y = Math.PI / 4;
+    E.cosas.add(pieza(E.caja, cPapel, cx, 0.28, cz, 0.62, 0.5, 0.62), techo);
+  }
+  // corredores caídos, celdas que cambiaron, destino y ruta, líneas conocidas
+  for (const k of s.corredores) if (k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
+    const t = pieza(E.geo.cil, cAcento, k.x + 0.5, 0.2, k.y + 0.5); t.rotation.z = Math.PI / 2; E.cosas.add(t);
+  }
+  if (s.turno - s.cambiosEn < 6) for (const p of s.cambiosGiro) {
+    const b = new THREE.LineSegments(new THREE.EdgesGeometry(E.caja), new THREE.LineBasicMaterial({ color: cAcento }));
+    b.position.set(p.x + 0.5, 0.5, p.y + 0.5); b.scale.set(1.02, 1.05, 1.02); E.cosas.add(b);
+  }
+  const c = seleccion !== null ? s.corredores[seleccion] : null;
+  const destino = pendiente || (c && c.destino);
+  if (c && destino && (c.estado === "fuera" || c.estado === "ciudad")) {
+    const aro = pieza(E.geo.aro, cAcento, destino.x + 0.5, 0.12, destino.y + 0.5); aro.rotation.x = Math.PI / 2; E.cosas.add(aro);
+    const plan = M.mapaPlan(s), aCiudad = plan[destino.y][destino.x] === "C";
+    const ruta = M.camino(aCiudad ? plan : M.sinCiudad(plan), c, destino, c.atajo ? 1 : 0);
+    if (ruta) {
+      const pts = [new THREE.Vector3(c.x + 0.5, 0.14, c.y + 0.5), ...ruta.map((p) => new THREE.Vector3(p.x + 0.5, 0.14, p.y + 0.5))];
+      E.cosas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: cAcento })));
+    }
+  }
+  for (const l of Object.values(s.lineasConocidas)) {
+    if (l.modo === "quieta") continue;
+    for (const lado of [-0.7, n + 0.7]) {
+      const fila = l.tipo === "fila";
+      const px = fila ? lado : l.indice + 0.5, pz = fila ? l.indice + 0.5 : lado;
+      let m;
+      if (l.modo === "alterna") m = pieza(E.geo.bola, cTinta, px, 0.3, pz);
+      else { m = pieza(E.geo.flecha, l.modo === "cada2" ? cSuave : cTinta, px, 0.3, pz); if (fila) m.rotation.z = l.dir > 0 ? -Math.PI / 2 : Math.PI / 2; else m.rotation.x = l.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+      E.cosas.add(m);
+    }
+  }
+  if (M.tiene(s, "registro")) for (const l of s.lineasMovidas) {
+    if (s.lineasConocidas[M.claveLinea(l.tipo, l.indice)]) continue;
+    for (const lado of [-0.7, n + 0.7]) E.cosas.add(pieza(E.geo.bola, cAcento, l.tipo === "fila" ? lado : l.indice + 0.5, 0.25, l.tipo === "fila" ? l.indice + 0.5 : lado, 0.8, 0.8, 0.8));
+  }
+  if (M.tiene(s, "presagio") && M.ticksHastaGiro(s) <= 10) for (const p of M.presagio(s)) {
+    const b = new THREE.LineSegments(new THREE.EdgesGeometry(E.caja), new THREE.LineDashedMaterial({ color: cAcento, dashSize: 0.15, gapSize: 0.1 }));
+    b.computeLineDistances(); b.position.set(p.x + 0.5, 0.5, p.y + 0.5); E.cosas.add(b);
+  }
+  // corredores en pie
+  for (const k of s.corredores) {
+    let g = E.corredores.get(k.id);
+    if (!g) {
+      g = new THREE.Group();
+      g.add(pieza(E.geo.cil, cTinta, 0, 0.28, 0), pieza(E.geo.esf, cTinta, 0, 0.68, 0));
+      E.gente.add(g); E.corredores.set(k.id, g);
+    }
+    g.visible = k.estado === "ciudad" || k.estado === "fuera";
+    const color = seleccion === k.id ? cAcento : cTinta;
+    g.children[0].material.color.copy(color); g.children[1].material.color.copy(seleccion === k.id ? cAcento : cPapel.clone().lerp(cTinta, 0.25));
+    const esc = k.fuerte === "fuerte" ? 1.25 : k.fuerte === "rapido" ? 0.85 : 1;
+    g.scale.set(esc, k.fuerte === "rapido" ? 1.1 : 1, esc);
+  }
+  for (const [id, g] of E.corredores) if (!s.corredores[id]) { E.gente.remove(g); E.corredores.delete(id); }
+  const av = $("aviso3d");
+  if (s.aviso && s.turno - s.aviso.turno < 10) { av.textContent = s.aviso.texto; av.style.display = "block"; } else av.style.display = "none";
+  dibujarAntes();
+  sucia3D = false;
+}
+function cuadro3D() {
+  if (!E || !s) return;
+  if (sucia3D) reconstruir3D();
+  for (const k of s.corredores) {
+    const g = E.corredores.get(k.id); if (!g || !g.visible) continue;
+    const p = posDibujo(k); g.position.set(p.x + 0.5, 0, p.y + 0.5);
+  }
+  const t = E.n / 2, sp = Math.sin(E.pol);
+  E.camera.position.set(t + E.dist * sp * Math.sin(E.az), E.dist * Math.cos(E.pol), t + E.dist * sp * Math.cos(E.az));
+  E.camera.lookAt(t, 0, t);
+  E.renderer.render(E.scene, E.camera);
+}
+async function ponerVista(en3D) {
+  if (en3D) {
+    try { await cargarThree(); if (!E) crearEscena(); }
+    catch (err) { $("pista").textContent = "La vista 3D no está disponible en este dispositivo."; en3D = false; }
+  }
+  vista3D = en3D;
+  cv.style.display = en3D ? "none" : "block";
+  $("escena").style.display = en3D ? "block" : "none";
+  $("btnVista").textContent = en3D ? "2D" : "3D";
+  try { localStorage.setItem("elclaro.vista", en3D ? "3d" : "2d"); } catch {}
+  if (en3D) ajustar3D();
+  sucia3D = true;
+  if (s) render();
+}
+
 function render() {
+  sucia3D = true;
   guardarEnCurso();
   dibujar();
   actualizarReloj();
@@ -1729,11 +1954,8 @@ function seleccionar(id) {
   render();
 }
 
-cv.addEventListener("click", (ev) => {
-  const r = cv.getBoundingClientRect();
-  const x = Math.floor((ev.clientX - r.left) / r.width * N);
-  const y = Math.floor((ev.clientY - r.top) / r.height * N);
-  if (!M.enTablero(x, y) || s.fin) return;
+function tocarCelda(x, y) {
+  if (!s || !M.enTablero(x, y) || s.fin) return;
   const sobre = s.corredores.find((k) => k.x === x && k.y === y && (k.estado === "ciudad" || k.estado === "fuera"));
   if (sobre && seleccion === null) return seleccionar(sobre.id);
   const c = seleccion !== null ? s.corredores[seleccion] : null;
@@ -1742,7 +1964,13 @@ cv.addEventListener("click", (ev) => {
   if (c.estado === "ciudad") { pendiente = { x, y }; raciones = null; }
   else if (c.estado === "fuera") s = M.cambiarDestino(s, c.id, { x, y });
   render();
+}
+cv.addEventListener("click", (ev) => {
+  const r = cv.getBoundingClientRect();
+  tocarCelda(Math.floor((ev.clientX - r.left) / r.width * N), Math.floor((ev.clientY - r.top) / r.height * N));
 });
+$("btnVista").onclick = () => ponerVista(!vista3D);
+try { if (localStorage.getItem("elclaro.vista") === "3d") ponerVista(true); } catch {}
 
 $("btnHuerto").onclick = () => { const n = s.eventos.length; s = M.construir(s, "huerto"); if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]); render(); };
 $("btnReclutar").onclick = () => { s = M.reclutar(s); render(); };

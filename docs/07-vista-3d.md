@@ -1,0 +1,40 @@
+# Vista 3D
+
+Primera escena en tres dimensiones. Es una segunda forma de dibujar la misma partida: no cambia ninguna regla. El botón 3D de la cabecera alterna entre esta vista y la de cuadrados, y la elección se recuerda.
+
+## Qué hay en la escena
+
+| Elemento | Cómo se ve |
+|---|---|
+| Laberinto sin explorar | Un terreno liso del tamaño del tablero |
+| Pasillo conocido | Losa clara. Se apaga si se vio antes del último giro |
+| Muro | Bloque oscuro de casi una celda de alto |
+| Ciudad | Plaza dorada de 3 por 3 con tres casas en la fila sur |
+| Escombros | Tres piedras pequeñas. Los pesados, un bloque grande y oscuro |
+| Marca | Una losa azul de pie. La borrosa, más pálida e inclinada |
+| Salida | Un arco. Gris sin la llave, verde con ella |
+| Corredor | Figura de cuerpo y cabeza. El fuerte es más ancho, el rápido más fino. El elegido, en naranja. El caído, tumbado |
+| Destino y ruta | Un aro en el suelo y una línea hasta él |
+| Celdas que cambiaron en el giro | Un marco naranja unos segundos |
+| Cartografía | Conos en el borde que apuntan hacia donde va cada línea; esferas para las que van y vuelven |
+
+## Cámara y manejo
+
+- Arrastrar gira y cambia la inclinación.
+- Pellizcar o la rueda acercan y alejan.
+- Un toque sin arrastrar elige la celda bajo el dedo, igual que en la vista de cuadrados.
+
+## Cómo está hecha
+
+- **Three.js r128**, incluido en el repositorio como `juego/three.min.js` (licencia MIT en `juego/three.LICENSE.txt`). Se carga solo cuando se activa la vista 3D. La versión de un solo archivo lo pide a una CDN.
+- El código está en `juego/index.html`, en la sección "vista 3D". Lee el estado del motor (`s.conocido`, `s.corredores`, etc.) y no escribe en él: todas las órdenes pasan por `tocarCelda`, la misma función que usa la vista 2D.
+- Suelo y muros son dos mallas instanciadas que se rehacen cuando cambia el estado, una vez por segundo de juego. Entre medio solo se mueven los corredores, interpolados.
+- Los colores salen de las mismas variables de tema que la vista 2D, así que sigue el modo claro y oscuro.
+
+## Qué falta
+
+- Sombras, terreno con relieve y animación al caminar.
+- Que los muros se vean moverse durante el giro, en vez de saltar.
+- Edificios distintos para huerto, taller y enfermería.
+- Reemplazar las formas hechas por código por modelos de Blender.
+- Decidir si el acabado final se hace aquí o en Unreal.

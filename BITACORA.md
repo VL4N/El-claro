@@ -26,6 +26,29 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 30: primera escena 3D
+
+**Hecho**
+
+- El autor preguntó si convenía Blender o Unreal, y dijo que quiere algo parecido a Manor Lords.
+- Primera escena 3D en `juego/`, con Three.js, sobre el mismo motor: muros con volumen, ciudad con casas, corredores, hallazgos, niebla como terreno liso, cámara que gira y se acerca, toque para elegir celda. Botón para alternar con la vista de cuadrados. Detalle en `docs/07-vista-3d.md`.
+- Probada en un navegador con WebGL por software, en tablero de 15 y de 19.
+
+**Decidido**
+
+- **Blender y Unreal no compiten:** Blender hace los modelos, Unreal ejecuta el juego. Blender sirve en cualquier camino.
+- **El aspecto de Manor Lords es territorio de Unreal.** Se le dijo al autor con sus costos: reescribir el motor, que el asistente no puede ejecutarlo desde la nube, y una computadora potente. El autor eligió el orden propuesto: primero una escena 3D sencilla en web, después modelos de Blender, y el salto a Unreal como paso posterior si lo quiere.
+- **Para manejar Blender o Unreal hace falta una sesión de Claude Code en la computadora del autor.** Esta sesión corre en la nube; se consultaron las carpetas de su equipo y ninguna está disponible para sesiones en la nube.
+- **Three.js va dentro del repositorio**, no desde una CDN. Motivo: funciona sin conexión con la aplicación instalada y se puede probar aquí.
+- **La vista 3D solo lee el estado.** Las órdenes pasan por la misma función que la vista 2D. Motivo: una sola fuente de verdad; si mañana la escena se rehace en otro motor, las reglas no se tocan.
+
+**Siguiente**
+
+- Que el autor la mire y diga qué cambiaría de la cámara y del aspecto.
+- Sigue pendiente jugar los niveles 4 y 5 con los cambios de balance, y las pruebas con personas nuevas.
+
+---
+
 ## 2026-12-11 · Sesión 29: llave más cara y escombros que brotan
 
 **Decidido**
