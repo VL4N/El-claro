@@ -26,6 +26,15 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 36: el Registro de giros muestra flechas
+
+**Decidido**
+
+- **Registro de giros dibuja flechas, no puntos.** El autor: "me pones los puntos pero no me entero". Un punto decía que la línea se movió; la flecha dice hacia dónde. Además el registro lo escribe: "fila 2 →, fila 10 ←".
+- **Diferencia con Lectura de corrientes:** el Registro muestra lo que pasó en el último giro, en naranja. Corrientes muestra la regla de cada línea, fija y en oscuro, incluido si va y vuelve o si solo se mueve a veces. La primera es mirar atrás; la segunda, saber qué viene.
+
+---
+
 ## 2026-12-11 · Sesión 35: que el 3D diga tanto como los cuadrados
 
 **Hecho**

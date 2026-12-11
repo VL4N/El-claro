@@ -495,7 +495,8 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   const sig = M.desplazarMapa(s.mapa, s.patron, s.giro + 1);
   ok(pre.length > 0 && pre.every((p) => sig[p.y][p.x] !== s.mapa[p.y][p.x]), "el presagio marca solo celdas que cambian");
   for (let i = 0; i < M.CICLO; i++) s = M.avanzar(s);
-  ok(s.lineasMovidas.length === s.patron.lineas.length, "tras un giro se sabe qué líneas se movieron");
+  ok(s.lineasMovidas.length === s.patron.lineas.length && s.lineasMovidas.every((l) => l.paso === 1 || l.paso === -1), "tras un giro se sabe qué líneas se movieron y hacia dónde");
+  ok(/Registro de giros: .*(→|←)/.test(s.registro.join(" ")), "con la mejora, el registro lo cuenta con flechas");
   // el escombro pesado cercano se ve desde la ciudad
   for (let semilla = 1; semilla <= 6; semilla++) {
     const t = M.nuevaPartida(semilla);

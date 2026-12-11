@@ -9,8 +9,8 @@ El conocimiento que dan las marcas se gasta en un árbol de nueve mejoras en tre
 | Corredores | Mochilas | 2 | | Todos cargan 1 material más. Con carga 4 se pueden mover escombros pesados. |
 | Corredores | Ojo entrenado | 2 | | Todos tienen vista 2: destapan más laberinto y leen marcas borrosas. |
 | Corredores | Paso firme | 3 | Mochilas | Todos caminan 1 celda más por segundo. |
-| Cartografía | Registro de giros | 1 | | Tras cada giro, el borde del tablero marca qué filas y columnas se movieron. |
-| Cartografía | Lectura de corrientes | 2 | Registro de giros | Flechas fijas en el borde: sentido y ritmo de cada línea del patrón. |
+| Cartografía | Registro de giros | 1 | | Tras cada giro, flechas naranjas en el borde muestran qué filas y columnas se movieron y hacia dónde. El registro lo dice también en palabras. |
+| Cartografía | Lectura de corrientes | 2 | Registro de giros | Las flechas quedan fijas y dicen la regla de cada línea: siempre igual, va y vuelve, o solo a veces. |
 | Cartografía | Presagio | 3 | Lectura de corrientes | Diez segundos antes del giro, se marcan las celdas conocidas que van a cambiar. |
 | Ciudad | Despensa | 1 | | Cada expedición cuesta 1 de comida menos (mínimo 1). |
 | Ciudad | Curanderos | 2 | | Los heridos se recuperan en la mitad de tiempo. Se suma a la enfermería. |

@@ -567,8 +567,8 @@ export const ARBOL = [
   { id: "mochilas", rama: "Corredores", nombre: "Mochilas", costo: 2, requiere: null, texto: "Todos cargan 1 material más. Quien llegue a carga 4 puede con los escombros pesados." },
   { id: "ojo", rama: "Corredores", nombre: "Ojo entrenado", costo: 2, requiere: null, texto: "Todos tienen vista 2: destapan más laberinto y leen las marcas borrosas." },
   { id: "paso", rama: "Corredores", nombre: "Paso firme", costo: 3, requiere: "mochilas", texto: "Todos caminan 1 celda más por segundo." },
-  { id: "registro", rama: "Cartografía", nombre: "Registro de giros", costo: 1, requiere: null, texto: "Tras cada giro, el borde del tablero marca qué filas y columnas se movieron." },
-  { id: "corrientes", rama: "Cartografía", nombre: "Lectura de corrientes", costo: 2, requiere: "registro", texto: "Flechas fijas en el borde: hacia dónde va cada línea y con qué ritmo." },
+  { id: "registro", rama: "Cartografía", nombre: "Registro de giros", costo: 1, requiere: null, texto: "Tras cada giro, flechas en el borde del tablero muestran qué filas y columnas se movieron y hacia dónde." },
+  { id: "corrientes", rama: "Cartografía", nombre: "Lectura de corrientes", costo: 2, requiere: "registro", texto: "Las flechas quedan fijas y dicen la regla de cada línea: si va siempre igual, si va y vuelve, o si solo se mueve a veces." },
   { id: "presagio", rama: "Cartografía", nombre: "Presagio", costo: 3, requiere: "corrientes", texto: "Diez segundos antes del giro, se marcan las celdas conocidas que van a cambiar." },
   { id: "despensa", rama: "Ciudad", nombre: "Despensa", costo: 1, requiere: null, texto: "Cada expedición cuesta 1 de comida menos (mínimo 1)." },
   { id: "curanderos", rama: "Ciudad", nombre: "Curanderos", costo: 2, requiere: null, texto: "Los heridos se recuperan en la mitad de tiempo." },
@@ -969,7 +969,7 @@ export function avanzar(s) {
   if (s.turno >= s.proximoGiro) {
     const giroNum = s.giro + 1;
     const mapa = desplazarMapa(s.mapa, s.patron, giroNum);
-    s = { ...s, lineasMovidas: s.patron.lineas.filter((l) => pasoLinea(l, giroNum) !== 0).map((l) => ({ tipo: l.tipo, indice: l.indice })) };
+    s = { ...s, lineasMovidas: s.patron.lineas.filter((l) => pasoLinea(l, giroNum) !== 0).map((l) => ({ tipo: l.tipo, indice: l.indice, paso: pasoLinea(l, giroNum) })) };
     corredores = s.corredores.map((c) => {
       if (c.estado !== "fuera" && c.estado !== "caido" && c.estado !== "llevado") return c;
       const p = desplazarCoord(c.x, c.y, s.patron, giroNum);
@@ -983,6 +983,10 @@ export function avanzar(s) {
       const x = k % ANCHO, y = Math.floor(k / ANCHO);
       if (anterior[y][x] !== "?" && anterior[y][x] !== s.conocido[y][x]) cambios.push({ x, y });
     }
+    if (tiene(s, "registro") && s.lineasMovidas.length) {
+      const fl = (l) => l.tipo === "fila" ? (l.paso > 0 ? "→" : "←") : (l.paso > 0 ? "↓" : "↑");
+      s = log(s, "Registro de giros: " + s.lineasMovidas.map((l) => `${nombreLinea(l.tipo, l.indice)} ${fl(l)}`).join(", ") + ".");
+    } else if (tiene(s, "registro")) s = log(s, "Registro de giros: en este giro no se movió ninguna línea.");
     const salidas = s.salidasCiclo;
     s = { ...s, salidasCiclo: 0 };
     if (salidas === 0) s = ajustarBalance(log(s, "Nadie salió en todo este giro. Los que quieren quedarse ganan voz."), -1);
