@@ -8,6 +8,22 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 25: menú de inicio
+
+**Hecho**
+
+- Propuesta del autor: elegir la dificultad en un menú de inicio en vez de un selector escondido en la ayuda.
+- Menú de inicio con el nombre del juego, los cinco niveles con nombre y descripción (Aprendiz, Explorador, Cartógrafo, Veterano, Leyenda), el nivel recomendado marcado, y un botón para continuar la partida en curso si la hay. "Nueva partida" y "Otra partida" llevan al menú.
+- Se quitó el selector de dificultad de la pestaña Ayuda.
+
+**Decidido**
+
+- **El jugador elige el nivel; el juego solo recomienda.** La recomendación sigue subiendo con cada victoria. Motivo: decidir por el jugador era cómodo para probar, pero es lo primero que cualquier juego deja elegir.
+- **Abrir el juego siempre muestra el menú**, y si había una partida guardada ofrece continuarla. Un enlace con semilla entra directo, sin menú, para las pruebas y para compartir un mapa concreto.
+- **Estado de la estrategia:** lo programable está terminado. Sin confirmar por el autor: que elegir corredor importe, que los eventos de facciones se entiendan, y los niveles 3 a 5. Sin hacer: pruebas con personas nuevas. No bloquean el inicio de la escena 3D.
+
+---
+
 ## 2026-12-10 · Sesión 24: el árbol queda
 
 **Decidido**
