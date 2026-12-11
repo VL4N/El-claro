@@ -26,6 +26,16 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 32: un color por corredor
+
+**Decidido**
+
+- **Cada corredor tiene un color propio**, el mismo en la figura 3D, en la ficha de la vista de cuadrados y en su tarjeta (borde izquierdo y punto junto al nombre). Pedido del autor: distinguirlos solo por el tamaño del cuerpo lo confundía.
+- **El elegido ya no cambia de color.** Antes se pintaba de naranja y perdía su identidad. Ahora lleva un aro en el suelo en 3D, un anillo en 2D y un marco en la tarjeta, todos de su propio color.
+- El tamaño del cuerpo según el rasgo se mantiene como segunda señal.
+
+---
+
 ## 2026-12-11 · Sesión 31: cámara fija, como Age of Empires
 
 **Decidido**

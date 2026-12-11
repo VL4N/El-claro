@@ -72,7 +72,9 @@
   .pista { font-size: 13px; color: var(--suave); margin: 6px 0 10px; min-height: 18px; }
   .corredores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tarjeta { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
-  .tarjeta.sel { border-color: var(--acento); }
+  .tarjeta { border-left: 6px solid var(--yo, var(--borde)); }
+  .tarjeta.sel { border-color: var(--yo, var(--acento)); box-shadow: 0 0 0 2px var(--yo, var(--acento)); }
+  .punto-c { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--yo, var(--tinta)); margin-right: 5px; vertical-align: 1px; }
   .tarjeta b { display: block; font-size: 15px; }
   .tarjeta.perdido, .tarjeta.salio, .tarjeta.muerto, .tarjeta.ido { opacity: .5; }
   .tarjeta.caido { border-color: var(--acento); }
@@ -1315,6 +1317,9 @@ return { ANCHO, ALTO, LETRAS, fijarTamano, centro, COSTO_LLAVE, costoLlaveDe, co
 
 const $ = (id) => document.getElementById(id);
 const cv = $("tablero"), ctx = cv.getContext("2d");
+// Un color por corredor, el mismo en la vista 3D, en la de cuadrados y en su tarjeta.
+const COLORES = ["#2f6fb3", "#c2452d", "#3d8f4f", "#8a4fb0", "#1a9a9a", "#d1589b", "#7a5a3a", "#5b6470", "#b7791f"];
+const colorDe = (k) => COLORES[k.id % COLORES.length];
 let N = 15, TAM = cv.width / N;
 function medir() { N = s.mapa.length; TAM = cv.width / N; }
 
@@ -1498,8 +1503,8 @@ function dibujar2D() {
       const cx = k.x * TAM + TAM / 2, cy = k.y * TAM + TAM / 2;
       ctx.globalAlpha = visibles.has(k.y * N + k.x) ? 1 : .6;
       ctx.beginPath(); ctx.arc(cx, cy, TAM * .32, 0, Math.PI * 2);
-      ctx.strokeStyle = css("--acento"); ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1;
-      ctx.fillStyle = css("--acento"); ctx.font = `bold ${TAM * .4}px Georgia`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.strokeStyle = colorDe(k); ctx.lineWidth = 3; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+      ctx.fillStyle = colorDe(k); ctx.font = `bold ${TAM * .4}px Georgia`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(k.nombre[0], cx, cy + 1);
       ctx.globalAlpha = 1;
       continue;
@@ -1508,9 +1513,10 @@ function dibujar2D() {
     const pd = posDibujo(k);
     const cx = pd.x * TAM + TAM / 2, cy = pd.y * TAM + TAM / 2;
     ctx.beginPath(); ctx.arc(cx, cy, TAM * .36, 0, Math.PI * 2);
-    ctx.fillStyle = seleccion === k.id ? css("--acento") : css("--tinta");
+    ctx.fillStyle = colorDe(k);
     ctx.fill();
-    ctx.fillStyle = css("--papel"); ctx.font = `bold ${TAM * .45}px Georgia`;
+    if (seleccion === k.id) { ctx.beginPath(); ctx.arc(cx, cy, TAM * .46, 0, Math.PI * 2); ctx.strokeStyle = css("--tinta"); ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1; }
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${TAM * .45}px Georgia`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(k.nombre[0], cx, cy + 1);
   }
@@ -1720,7 +1726,7 @@ function reconstruir3D() {
   }
   // corredores caídos, celdas que cambiaron, destino y ruta, líneas conocidas
   for (const k of s.corredores) if (k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
-    const t = pieza(E.geo.cil, cAcento, k.x + 0.5, 0.2, k.y + 0.5); t.rotation.z = Math.PI / 2; E.cosas.add(t);
+    const t = pieza(E.geo.cil, new THREE.Color(colorDe(k)), k.x + 0.5, 0.2, k.y + 0.5); t.rotation.z = Math.PI / 2; E.cosas.add(t);
   }
   if (s.turno - s.cambiosEn < 6) for (const p of s.cambiosGiro) {
     const b = new THREE.LineSegments(new THREE.EdgesGeometry(E.caja), new THREE.LineBasicMaterial({ color: cAcento }));
@@ -1761,12 +1767,14 @@ function reconstruir3D() {
     let g = E.corredores.get(k.id);
     if (!g) {
       g = new THREE.Group();
-      g.add(pieza(E.geo.cil, cTinta, 0, 0.28, 0), pieza(E.geo.esf, cTinta, 0, 0.68, 0));
+      const aro = pieza(E.geo.aro, cTinta, 0, 0.07, 0, 1.15, 1.15, 1); aro.rotation.x = Math.PI / 2;
+      g.add(pieza(E.geo.cil, cTinta, 0, 0.28, 0), pieza(E.geo.esf, cTinta, 0, 0.68, 0), aro);
       E.gente.add(g); E.corredores.set(k.id, g);
     }
     g.visible = k.estado === "ciudad" || k.estado === "fuera";
-    const color = seleccion === k.id ? cAcento : cTinta;
-    g.children[0].material.color.copy(color); g.children[1].material.color.copy(seleccion === k.id ? cAcento : cPapel.clone().lerp(cTinta, 0.25));
+    const color = new THREE.Color(colorDe(k));
+    g.children[0].material.color.copy(color); g.children[1].material.color.copy(color.clone().lerp(new THREE.Color(0xffffff), 0.55));
+    g.children[2].material.color.copy(color); g.children[2].visible = seleccion === k.id;
     const esc = k.fuerte === "fuerte" ? 1.25 : k.fuerte === "rapido" ? 0.85 : 1;
     g.scale.set(esc, k.fuerte === "rapido" ? 1.1 : 1, esc);
   }
@@ -1894,7 +1902,7 @@ function render() {
     }
     if (k.estado === "caido") extra = `<span class="aviso">manda a alguien a buscarlo</span>`;
     const rasgo = M.FUERTES[k.fuerte] ? M.FUERTES[k.fuerte].nombre : "";
-    return `<div class="tarjeta ${k.estado} ${seleccion === k.id ? "sel" : ""}" data-id="${k.id}"><b>${k.nombre} <small>${rasgo}</small></b>${estado}${extra}</div>`;
+    return `<div class="tarjeta ${k.estado} ${seleccion === k.id ? "sel" : ""}" data-id="${k.id}" style="--yo:${colorDe(k)}"><b><i class="punto-c"></i>${k.nombre} <small>${rasgo}</small></b>${estado}${extra}</div>`;
   }).join("");
   for (const el of document.querySelectorAll(".tarjeta")) el.onclick = () => seleccionar(+el.dataset.id);
 

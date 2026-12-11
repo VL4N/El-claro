@@ -13,7 +13,7 @@ Primera escena en tres dimensiones. Es una segunda forma de dibujar la misma par
 | Escombros | Tres piedras pequeñas. Los pesados, un bloque grande y oscuro |
 | Marca | Una losa azul de pie. La borrosa, más pálida e inclinada |
 | Salida | Un arco. Gris sin la llave, verde con ella |
-| Corredor | Figura de cuerpo y cabeza. El fuerte es más ancho, el rápido más fino. El elegido, en naranja. El caído, tumbado |
+| Corredor | Figura de cuerpo y cabeza, cada una de su color, el mismo que en la vista de cuadrados y en su tarjeta. El fuerte es además más ancho y el rápido más fino. El elegido lleva un aro en el suelo. El caído, tumbado |
 | Destino y ruta | Un aro en el suelo y una línea hasta él |
 | Celdas que cambiaron en el giro | Un marco naranja unos segundos |
 | Cartografía | Conos en el borde que apuntan hacia donde va cada línea; esferas para las que van y vuelven |
