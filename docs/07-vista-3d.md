@@ -20,9 +20,13 @@ Primera escena en tres dimensiones. Es una segunda forma de dibujar la misma par
 
 ## Cámara y manejo
 
-- Arrastrar gira y cambia la inclinación.
+Cámara de estrategia clásica, como la de Age of Empires: mira en diagonal desde arriba, con ángulo fijo y sin perspectiva. No gira.
+
+- Arrastrar desplaza el mapa.
 - Pellizcar o la rueda acercan y alejan.
 - Un toque sin arrastrar elige la celda bajo el dedo, igual que en la vista de cuadrados.
+
+La primera versión tenía cámara libre que giraba. El autor la probó y se perdía con tanto giro, así que se fijó el ángulo.
 
 ## Cómo está hecha
 

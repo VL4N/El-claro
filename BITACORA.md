@@ -26,6 +26,16 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 31: cámara fija, como Age of Empires
+
+**Decidido**
+
+- **La cámara 3D no gira.** El autor probó la cámara libre: "me pierdo con tanto giro, me gustaría que sea más como la perspectiva que tiene el Age of Empires". Ahora mira en diagonal desde arriba con ángulo fijo y proyección sin perspectiva; arrastrar desplaza el mapa y la rueda o el pellizco acercan.
+- **Empieza cerca, centrada en la ciudad.** Motivo: así empieza un juego de estrategia; el mapa entero se ve alejando.
+- La página funciona igual en computadora y en celular; el diseño en una columna angosta es lo único pensado para móvil. Queda ofrecido un diseño ancho para monitores.
+
+---
+
 ## 2026-12-11 · Sesión 30: primera escena 3D
 
 **Hecho**

@@ -169,7 +169,7 @@
 </div>
 <div class="salida-estado" id="salidaEstado"></div>
 <canvas id="tablero" width="600" height="600"></canvas>
-<div id="escena"><div id="aviso3d"></div><div class="ayuda3d">Arrastra para girar · pellizca o usa la rueda para acercar · toca una celda para elegirla</div></div>
+<div id="escena"><div id="aviso3d"></div><div class="ayuda3d">Arrastra para moverte · pellizca o rueda para acercar · toca para elegir</div></div>
 <div class="pista" id="pista"></div>
 
 <div class="corredores" id="corredores"></div>
@@ -225,7 +225,7 @@
 <section class="panel" id="tab-ayuda" hidden>
   <div class="leyenda">
     <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora. La partida se guarda sola: si cierras o cambias de pantalla, se pausa y la retomas donde la dejaste.</p>
-    <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D, arrastra para girar la cámara, pellizca o usa la rueda para acercar, y toca una celda para elegirla.</p>
+    <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D la cámara mira en diagonal desde arriba, con ángulo fijo: arrastra para moverte por el mapa, pellizca o usa la rueda para acercar, y toca una celda para elegirla.</p>
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada ración le dura 6 segundos desde que sale, y sin raciones cae. Si vuelve con raciones enteras de sobra, gira la ruleta de la despensa: una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad, y una de cada cuatro ninguna. Llevar de más es una apuesta. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
@@ -548,7 +548,8 @@ function crearEscena() {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   cont.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+  // Cámara de estrategia clásica: ángulo fijo en diagonal, sin perspectiva. No gira; se desplaza y se acerca.
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8072, 0.62));
   const sol = new THREE.DirectionalLight(0xfff1d8, 0.48); sol.position.set(-8, 16, 10); scene.add(sol);
   const caja = new THREE.BoxGeometry(1, 1, 1);
@@ -560,7 +561,7 @@ function crearEscena() {
   const cosas = new THREE.Group(), gente = new THREE.Group();
   scene.add(base, suelo, muros, cosas, gente);
   E = { cont, renderer, scene, camera, suelo, muros, base, cosas, gente, corredores: new Map(), caja,
-    az: 0.55, pol: 0.82, dist: 0, n: 0,
+    az: Math.PI / 4, pol: 1.0, tam: 0, cx: 0, cz: 0, n: 0,
     geo: { cil: new THREE.CylinderGeometry(0.2, 0.24, 0.5, 12), esf: new THREE.SphereGeometry(0.19, 12, 10), cono: new THREE.ConeGeometry(0.5, 0.4, 4),
       flecha: new THREE.ConeGeometry(0.22, 0.5, 8), aro: new THREE.TorusGeometry(0.36, 0.05, 6, 20), bola: new THREE.SphereGeometry(0.16, 10, 8) } };
   // cámara: arrastrar gira, pellizcar o la rueda acercan, un toque elige celda
@@ -572,17 +573,26 @@ function crearEscena() {
     try { el.setPointerCapture(e.pointerId); } catch {}
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
     if (pts.size === 1) movido = false;
-    if (pts.size === 2) { movido = true; const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; dist0 = E.dist; }
+    if (pts.size === 2) { movido = true; const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; dist0 = E.tam; }
   });
+  // arrastrar desplaza el mapa bajo el dedo
+  const desplazar = (dx, dy) => {
+    const upp = 2 * E.tam / Math.max(50, el.clientHeight);           // unidades de mundo por píxel
+    const rx = Math.cos(E.az), rz = -Math.sin(E.az);                   // "derecha" de la pantalla sobre el suelo
+    const fx = -Math.sin(E.az), fz = -Math.cos(E.az);                  // "arriba" de la pantalla sobre el suelo
+    const k = upp / Math.cos(E.pol);                                    // el suelo se ve achatado hacia el fondo
+    E.cx = lim(E.cx - dx * upp * rx + dy * k * fx, 0, E.n);
+    E.cz = lim(E.cz - dx * upp * rz + dy * k * fz, 0, E.n);
+  };
   el.addEventListener("pointermove", (e) => {
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (pts.size === 1) {
       if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 8) movido = true;
-      if (movido) { E.az -= dx * 0.008; E.pol = lim(E.pol - dy * 0.006, 0.2, 1.3); }
+      if (movido) desplazar(dx, dy);
     } else if (pts.size === 2) {
       const [a, b] = [...pts.values()];
-      E.dist = lim(dist0 * pinch0 / (Math.hypot(a.x - b.x, a.y - b.y) || 1), E.n * 0.45, E.n * 2.4);
+      E.tam = lim(dist0 * pinch0 / (Math.hypot(a.x - b.x, a.y - b.y) || 1), 3, E.n * 0.8);
     }
     cuadro3D();
   });
@@ -592,13 +602,13 @@ function crearEscena() {
     pts.delete(e.pointerId);
   };
   el.addEventListener("pointerup", soltar); el.addEventListener("pointercancel", soltar);
-  el.addEventListener("wheel", (e) => { e.preventDefault(); E.dist = lim(E.dist * (e.deltaY > 0 ? 1.1 : 0.9), E.n * 0.45, E.n * 2.4); cuadro3D(); }, { passive: false });
+  el.addEventListener("wheel", (e) => { e.preventDefault(); E.tam = lim(E.tam * (e.deltaY > 0 ? 1.1 : 0.9), 3, E.n * 0.8); cuadro3D(); }, { passive: false });
   addEventListener("resize", () => { if (vista3D) { ajustar3D(); cuadro3D(); } });
 }
 function ajustar3D() {
   const w = Math.max(50, E.cont.clientWidth);
   E.renderer.setSize(w, w, false);
-  E.camera.aspect = 1; E.camera.updateProjectionMatrix();
+
 }
 function tocar3D(e) {
   const r = E.renderer.domElement.getBoundingClientRect();
@@ -615,7 +625,7 @@ function pieza(geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
 }
 function reconstruir3D() {
   const n = N;
-  if (E.n !== n) { E.n = n; E.dist = n * 1.22; E.base.scale.set(n, n, 1); }
+  if (E.n !== n) { E.n = n; E.tam = 6.5; E.cx = n / 2; E.cz = n / 2; E.base.scale.set(n, n, 1); }
   const cNiebla = col("--niebla"), cPared = col("--pared"), cPiso = col("--corredor"), cCiudad = col("--ciudad"), cTinta = col("--tinta"),
     cAcento = col("--acento"), cEsc = col("--escombros"), cMarca = col("--marca"), cSalida = col("--salida"), cPapel = col("--papel"), cSuave = col("--suave");
   E.scene.background = cPapel;
@@ -725,9 +735,10 @@ function cuadro3D() {
     const g = E.corredores.get(k.id); if (!g || !g.visible) continue;
     const p = posDibujo(k); g.position.set(p.x + 0.5, 0, p.y + 0.5);
   }
-  const t = E.n / 2, sp = Math.sin(E.pol);
-  E.camera.position.set(t + E.dist * sp * Math.sin(E.az), E.dist * Math.cos(E.pol), t + E.dist * sp * Math.cos(E.az));
-  E.camera.lookAt(t, 0, t);
+  const sp = Math.sin(E.pol), lejos = 120;
+  E.camera.left = -E.tam; E.camera.right = E.tam; E.camera.top = E.tam; E.camera.bottom = -E.tam; E.camera.updateProjectionMatrix();
+  E.camera.position.set(E.cx + lejos * sp * Math.sin(E.az), lejos * Math.cos(E.pol), E.cz + lejos * sp * Math.cos(E.az));
+  E.camera.lookAt(E.cx, 0, E.cz);
   E.renderer.render(E.scene, E.camera);
 }
 async function ponerVista(en3D) {
