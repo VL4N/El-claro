@@ -26,6 +26,29 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 34: jugabilidad en 3D
+
+**Hecho**
+
+- El autor dijo que la vista 3D se le hace "un poco difícil" de jugar, sin precisar qué. Se corrigieron los estorbos conocidos:
+  - Muros de media celda de alto, para que no tapen lo que hay detrás.
+  - Elegir celda con precisión: un toque sobre la tapa de un muro es ese muro.
+  - Tocar la figura de un corredor lo elige, en las dos vistas.
+  - Botones sobre la escena: acercar, alejar, volver a la ciudad y seguir al corredor elegido.
+  - Con ratón, la celda bajo el cursor se resalta.
+  - Diseño para pantalla ancha: mapa grande a la izquierda, paneles a la derecha.
+
+**Decidido**
+
+- **Arreglar primero lo evidente y preguntar después.** No se sabe aún qué parte le resultaba difícil; estas mejoras valen igual y acotan la pregunta.
+- **El diseño ancho solo cambia la disposición.** En celular todo sigue en una columna.
+
+**Siguiente**
+
+- Que el autor diga qué sigue costando: elegir celdas, ver el mapa, o entender qué pasa.
+
+---
+
 ## 2026-12-11 · Sesión 33: letras sobre los hallazgos en 3D
 
 **Decidido**

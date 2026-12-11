@@ -70,6 +70,17 @@
   #escena canvas { border: 0; border-radius: 0; height: 100%; }
   #aviso3d { display: none; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); background: var(--tinta); color: var(--papel); font-size: 13px; font-weight: bold; padding: 5px 10px; border-radius: 4px; white-space: nowrap; max-width: 96%; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .ayuda3d { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--suave); pointer-events: none; }
+  .controles3d { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .controles3d button { width: 36px; height: 36px; padding: 0; font-size: 18px; line-height: 1; background: var(--tarjeta); opacity: .92; }
+  .controles3d button.activo { background: var(--tinta); color: var(--papel); }
+  @media (min-width: 900px) {
+    body { max-width: 1180px; }
+    .juego { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr; column-gap: 22px; align-items: start; }
+    .blq-mapa { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 10px; max-width: min(100%, calc(100vh - 110px)); justify-self: center; width: 100%; }
+    .blq-arriba { grid-column: 2; grid-row: 1; }
+    .blq-abajo { grid-column: 2; grid-row: 2; }
+    .panel { max-height: 46vh; }
+  }
   .pista { font-size: 13px; color: var(--suave); margin: 6px 0 10px; min-height: 18px; }
   .corredores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tarjeta { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
@@ -158,6 +169,8 @@
   </div>
 </header>
 
+<main class="juego">
+<div class="blq-arriba">
 <div class="recursos">
   <div class="recurso"><b id="comida">0</b><span id="comidaNota">comida</span></div>
   <div class="recurso"><b id="materiales">0</b><span>materiales</span></div>
@@ -170,9 +183,15 @@
   <span>Salir</span>
 </div>
 <div class="salida-estado" id="salidaEstado"></div>
+</div>
+<div class="blq-mapa">
 <canvas id="tablero" width="600" height="600"></canvas>
-<div id="escena"><div id="aviso3d"></div><div class="ayuda3d">Arrastra para moverte · pellizca o rueda para acercar · toca para elegir</div></div>
+<div id="escena"><div id="aviso3d"></div><div class="ayuda3d">Arrastra para moverte · pellizca o rueda para acercar · toca para elegir</div>
+  <div class="controles3d"><button id="zMas" title="acercar">+</button><button id="zMenos" title="alejar">−</button><button id="zCasa" title="centrar en la ciudad">⌂</button><button id="zSeguir" title="seguir al corredor elegido">◎</button></div>
+</div>
 <div class="pista" id="pista"></div>
+</div>
+<div class="blq-abajo">
 
 <div class="corredores" id="corredores"></div>
 <div class="acciones" id="acciones"></div>
@@ -228,7 +247,7 @@
   <div class="leyenda">
     <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora. La partida se guarda sola: si cierras o cambias de pantalla, se pausa y la retomas donde la dejaste.</p>
     <p><b>Letras.</b> En las dos vistas los hallazgos llevan la misma letra y el mismo color: M escombros, P escombros pesados, K marca, B marca borrosa, S salida. Las de borde grueso, P y B, piden a un corredor concreto.</p>
-    <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D la cámara mira en diagonal desde arriba, con ángulo fijo: arrastra para moverte por el mapa, pellizca o usa la rueda para acercar, y toca una celda para elegirla.</p>
+    <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D la cámara mira en diagonal desde arriba, con ángulo fijo: arrastra para moverte por el mapa, pellizca o usa la rueda para acercar, y toca una celda para elegirla. Los botones de la esquina acercan, alejan, vuelven a la ciudad y hacen que la cámara siga al corredor elegido. Tocar a un corredor en el mapa lo elige.</p>
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada ración le dura 6 segundos desde que sale, y sin raciones cae. Si vuelve con raciones enteras de sobra, gira la ruleta de la despensa: una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad, y una de cada cuatro ninguna. Llevar de más es una apuesta. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
@@ -242,6 +261,9 @@
   </div>
   <div class="pie">Prototipo de la fase 2: el laberinto se aprende. Semilla <span id="semilla"></span>, nivel <span id="dificultadActual"></span>. <a href="#" id="btnNueva">Nueva partida y elegir dificultad</a> · <a href="#" id="btnCopiar">Copiar registro de partidas</a></div>
 </section>
+
+</div>
+</main>
 
 <div id="evento"><div class="caja">
   <h2 id="eventoTitulo"></h2>
@@ -596,13 +618,25 @@ function crearEscena() {
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (pts.size === 1) {
       if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 8) movido = true;
-      if (movido) desplazar(dx, dy);
+      if (movido) { desplazar(dx, dy); if (E.seguir) { E.seguir = false; $("zSeguir").classList.remove("activo"); } }
     } else if (pts.size === 2) {
       const [a, b] = [...pts.values()];
       E.tam = lim(dist0 * pinch0 / (Math.hypot(a.x - b.x, a.y - b.y) || 1), 3, E.n * 0.8);
     }
     cuadro3D();
   });
+  el.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || pts.size) return;
+    const p = celdaBajo(e), antes = E.sobre;
+    E.sobre = p;
+    if ((p && (!antes || antes.x !== p.x || antes.y !== p.y)) || (!p && antes)) { sucia3D = true; cuadro3D(); }
+  });
+  el.addEventListener("pointerleave", () => { if (E.sobre) { E.sobre = null; sucia3D = true; cuadro3D(); } });
+  const zoom = (f) => { E.tam = lim(E.tam * f, 3, E.n * 0.8); cuadro3D(); };
+  $("zMas").onclick = () => zoom(0.8);
+  $("zMenos").onclick = () => zoom(1.25);
+  $("zCasa").onclick = () => { E.seguir = false; E.cx = E.n / 2; E.cz = E.n / 2; $("zSeguir").classList.remove("activo"); cuadro3D(); };
+  $("zSeguir").onclick = () => { E.seguir = !E.seguir; $("zSeguir").classList.toggle("activo", E.seguir); cuadro3D(); };
   const soltar = (e) => {
     const p = pts.get(e.pointerId);
     if (p && pts.size === 1 && !movido && e.type === "pointerup") tocar3D(e);
@@ -617,13 +651,34 @@ function ajustar3D() {
   E.renderer.setSize(w, w, false);
 
 }
-function tocar3D(e) {
+const ALTO_MURO = 0.5;
+function celdaBajo(e) {
   const r = E.renderer.domElement.getBoundingClientRect();
   const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, E.camera);
   const v = new THREE.Vector3();
-  if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v)) return;
-  tocarCelda(Math.floor(v.x), Math.floor(v.z));
+  // si el dedo cae sobre la tapa de un muro conocido, es ese muro y no la celda que queda detrás
+  if (rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -ALTO_MURO), v)) {
+    const x = Math.floor(v.x), y = Math.floor(v.z);
+    if (M.enTablero(x, y) && s.conocido[y][x] === "#") return { x, y };
+  }
+  if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v)) return null;
+  const x = Math.floor(v.x), y = Math.floor(v.z);
+  return M.enTablero(x, y) ? { x, y } : null;
+}
+function tocar3D(e) {
+  // primero las figuras: tocar el cuerpo de un corredor lo elige, aunque el dedo caiga "detrás" de su celda
+  const r = E.renderer.domElement.getBoundingClientRect();
+  let mejor = null;
+  for (const k of s.corredores) {
+    if (k.estado !== "ciudad" && k.estado !== "fuera") continue;
+    const p = posDibujo(k), v = new THREE.Vector3(p.x + 0.5, 0.4, p.y + 0.5).project(E.camera);
+    const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY);
+    const radio = Math.max(16, r.height / (2 * E.tam) * 0.45);
+    if (d <= radio && (!mejor || d < mejor.d)) mejor = { k, d };
+  }
+  if (mejor && mejor.k.id !== seleccion) return seleccionar(mejor.k.id);
+  const p = celdaBajo(e); if (p) tocarCelda(p.x, p.y);
 }
 function pieza(geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
@@ -664,7 +719,7 @@ function reconstruir3D() {
     const f = visible ? 0 : viejo ? 0.5 : 0.2;   // cuánto se apaga hacia la niebla
     const cx = x + 0.5, cz = y + 0.5;
     if (ch === "#") {
-      d.position.set(cx, 0.45, cz); d.scale.set(1, 0.9, 1); d.updateMatrix();
+      d.position.set(cx, ALTO_MURO / 2, cz); d.scale.set(1, ALTO_MURO, 1); d.updateMatrix();
       E.muros.setMatrixAt(im, d.matrix); E.muros.setColorAt(im, cPared.clone().lerp(cNiebla, f)); im++;
       continue;
     }
@@ -706,6 +761,10 @@ function reconstruir3D() {
   if (s.turno - s.cambiosEn < 6) for (const p of s.cambiosGiro) {
     const b = new THREE.LineSegments(new THREE.EdgesGeometry(E.caja), new THREE.LineBasicMaterial({ color: cAcento }));
     b.position.set(p.x + 0.5, 0.5, p.y + 0.5); b.scale.set(1.02, 1.05, 1.02); E.cosas.add(b);
+  }
+  if (E.sobre && s.conocido[E.sobre.y][E.sobre.x] !== "#") {   // celda bajo el cursor
+    const m = new THREE.Mesh(E.caja, new THREE.MeshBasicMaterial({ color: cAcento, transparent: true, opacity: 0.28 }));
+    m.position.set(E.sobre.x + 0.5, 0.05, E.sobre.y + 0.5); m.scale.set(0.96, 0.04, 0.96); E.cosas.add(m);
   }
   const c = seleccion !== null ? s.corredores[seleccion] : null;
   const destino = pendiente || (c && c.destino);
@@ -765,6 +824,10 @@ function cuadro3D() {
   for (const k of s.corredores) {
     const g = E.corredores.get(k.id); if (!g || !g.visible) continue;
     const p = posDibujo(k); g.position.set(p.x + 0.5, 0, p.y + 0.5);
+  }
+  if (E.seguir && seleccion !== null) {
+    const k = s.corredores[seleccion];
+    if (k && (k.estado === "fuera" || k.estado === "ciudad")) { const p = posDibujo(k); E.cx += (p.x + 0.5 - E.cx) * 0.15; E.cz += (p.y + 0.5 - E.cz) * 0.15; }
   }
   const sp = Math.sin(E.pol), lejos = 120;
   E.camera.left = -E.tam; E.camera.right = E.tam; E.camera.top = E.tam; E.camera.bottom = -E.tam; E.camera.updateProjectionMatrix();
@@ -951,7 +1014,7 @@ function seleccionar(id) {
 function tocarCelda(x, y) {
   if (!s || !M.enTablero(x, y) || s.fin) return;
   const sobre = s.corredores.find((k) => k.x === x && k.y === y && (k.estado === "ciudad" || k.estado === "fuera"));
-  if (sobre && seleccion === null) return seleccionar(sobre.id);
+  if (sobre && sobre.id !== seleccion) return seleccionar(sobre.id);   // tocar a un corredor siempre lo elige
   const c = seleccion !== null ? s.corredores[seleccion] : null;
   if (!c) { if (sobre) seleccionar(sobre.id); return; }
   if (s.conocido[y][x] === "#" || M.esCiudad(x, y)) return;

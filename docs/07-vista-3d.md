@@ -27,6 +27,11 @@ Cámara de estrategia clásica, como la de Age of Empires: mira en diagonal desd
 - Pellizcar o la rueda acercan y alejan.
 - Un toque sin arrastrar elige la celda bajo el dedo, igual que en la vista de cuadrados.
 
+- Los botones de la esquina acercan, alejan, vuelven a la ciudad y hacen que la cámara siga al corredor elegido.
+- Tocar la figura de un corredor lo elige. Con ratón, la celda bajo el cursor se resalta.
+- Los muros miden media celda de alto para tapar poco, y un toque sobre la tapa de un muro cuenta como ese muro, no como la celda de atrás.
+- En pantallas de 900 píxeles o más, el mapa ocupa la izquierda en grande y los paneles quedan a la derecha.
+
 La primera versión tenía cámara libre que giraba. El autor la probó y se perdía con tanto giro, así que se fijó el ángulo.
 
 ## Cómo está hecha
