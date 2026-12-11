@@ -26,6 +26,19 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 37: dos publicaciones fallidas
+
+**Hecho**
+
+- El autor avisó que no veía los cambios. Las dos últimas publicaciones en GitHub Pages habían fallado en el paso de despliegue ("no se encontró el paquete github-pages"), con las pruebas en verde. El sitio público se quedó dos cambios atrás mientras la página privada de claude.ai sí estaba al día.
+- Se relanzó la publicación y salió bien. El flujo ahora reintenta el despliegue una vez tras 30 segundos, y ya no cancela una publicación en curso cuando llega otra.
+
+**Decidido**
+
+- **Comprobar el resultado de la publicación después de cada subida**, no darla por hecha. El asistente dijo "publicado en las dos direcciones" dos veces sin haberlo verificado en una de ellas.
+
+---
+
 ## 2026-12-11 · Sesión 36: el Registro de giros muestra flechas
 
 **Decidido**
