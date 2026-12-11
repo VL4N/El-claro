@@ -26,6 +26,17 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 29: llave más cara y escombros que brotan
+
+**Decidido**
+
+- **La llave cuesta más en los niveles altos:** 6 en los niveles 1 y 2, 8 en el 3 y el 4, 10 en el 5. Motivo: el nivel 4 se ganó en 2:50 con recursos de sobra.
+- **Cada dos giros brotan escombros nuevos:** 2 en el tablero chico, 3 en el grande, lejos de la ciudad. Condición que puso el autor para encarecer la llave: "si hacemos eso, debemos que cada uno o dos cambios del mapa aparezcan nuevos recursos". Motivo: con una llave cara y un mapa que se vacía, una partida podía quedar sin forma de ganarse.
+- **Tope: nunca hay más escombros que al empezar** (10 en el chico, 16 en el grande). Motivo: que esperar a que broten no sea mejor que salir a buscar.
+- **Los brotes no se anuncian con coordenadas.** El registro dice que aparecieron, no dónde: hay que explorar para encontrarlos, y pueden caer en una zona ya vista, que el mapa recuerda como vacía.
+
+---
+
 ## 2026-12-11 · Sesión 28: la ruleta de la despensa
 
 **Hecho**

@@ -9,7 +9,10 @@ let CX = 7;                        // centro del tablero: ahí está la ciudad
 export const LETRAS = "ABCDEFGHIJKLMNOPQRS";
 export function fijarTamano(n) { if (n && n !== ANCHO) { ANCHO = n; ALTO = n; CX = (n - 1) / 2; } }
 export const centro = () => CX;
-export const COSTO_LLAVE = 6;      // materiales para forjar la llave de la salida
+export const COSTO_LLAVE = 6;      // materiales para forjar la llave de la salida en los niveles 1 y 2
+export const costoLlaveDe = (nivel) => [6, 6, 8, 8, 10][Math.max(1, Math.min(5, nivel || 1)) - 1];
+export const costoLlave = (s) => s.costoLlave || COSTO_LLAVE;
+export const CADA_CUANTOS_GIROS_BROTA = 2;   // cada cuántos giros aparecen escombros nuevos
 export const FUERZA_PESADOS = 4;   // carga mínima para mover escombros pesados
 export const MATERIALES_PESADOS = 4;
 export const CICLO_RAPIDO = 45;    // giro adelantado cuando el laberinto "se abre"
@@ -400,6 +403,7 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     comida: 14, materiales: 0, conocimiento: 0, hambre: 0, marcas: 0,
     huertos: 0, taller: false, enfermeria: false, llave: false,
     marcasNecesarias: gen.marcasNecesarias, nivel: dificultad || gen.patron.dificultad,
+    costoLlave: costoLlaveDe(dificultad || gen.patron.dificultad),
     balance: 0,           // facciones: -10 (quedarse) a +10 (salir)
     salidasCiclo: 0,      // expediciones enviadas desde el último giro
     eventos: [], eventosDisparados: [], encierroHasta: 0, pendientes: [],
@@ -457,6 +461,27 @@ function marcarConocido(s, p, ch) {
   const fila = s.conocido[p.y].split(""); fila[p.x] = ch;
   const conocido = s.conocido.slice(); conocido[p.y] = fila.join("");
   return { ...s, conocido };
+}
+
+// Cada dos giros el laberinto deja escombros nuevos: 2 en el tablero chico, 3 en el grande.
+// Nunca hay más escombros que al empezar, ni brotan pegados a la ciudad ni bajo un corredor.
+export const escombrosMaximos = (n) => n > 15 ? 16 : 10;
+function brotar(s) {
+  if (s.giro % CADA_CUANTOS_GIROS_BROTA !== 0) return s;
+  const n = s.mapa.length;
+  let hay = s.mapa.join("").split("").filter((ch) => ch === "M").length;
+  const cand = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+    if (s.mapa[y][x] === "." && Math.abs(x - CX) + Math.abs(y - CX) >= 3 && !ocupada(s, x, y)) cand.push({ x, y });
+  let mapa = s.mapa, nuevos = 0;
+  const quiere = n > 15 ? 3 : 2;
+  for (let i = 0; i < quiere && hay < escombrosMaximos(n) && cand.length; i++) {
+    const k = hash(s.semilla, s.giro, 31 + i) % cand.length;
+    const p = cand.splice(k, 1)[0];
+    mapa = ponerCelda(mapa, p.x, p.y, "M"); hay++; nuevos++;
+  }
+  if (!nuevos) return s;
+  return log({ ...s, mapa }, `Con el giro, el laberinto deja ${nuevos} ${nuevos === 1 ? "montón de escombros nuevo" : "montones de escombros nuevos"} en alguna parte.`);
 }
 
 function reaccionar(s, salidas) {
@@ -600,8 +625,8 @@ export function construir(s, que) {
       `Se construye el taller. Los corredores caminan una celda más por segundo. Los viajes duran menos y necesitan menos raciones.`);
   }
   if (que === "llave") {
-    if (s.llave || s.materiales < COSTO_LLAVE) return s;
-    return ajustarBalance(log({ ...s, materiales: s.materiales - COSTO_LLAVE, llave: true },
+    if (s.llave || s.materiales < costoLlave(s)) return s;
+    return ajustarBalance(log({ ...s, materiales: s.materiales - costoLlave(s), llave: true },
       `Se forja la llave de la salida. Cualquier corredor puede cruzarla cuando sepan dónde está.`), 2);
   }
   if (que === "enfermeria") {
@@ -809,7 +834,7 @@ function moverCorredor(s, c) {
         registro.push(`${c.nombre} lee la última marca en ${coord(p)}. Juntas, señalan la salida: está en ${coord(sp)}.`);
       } else registro.push(`${c.nombre} lee una marca en ${coord(p)}: +1 conocimiento.`);
     } else if (ch === "S" && salidaConocida && !s.llave) {
-      registro.push(`${c.nombre} llega a la salida en ${coord(p)}, pero está cerrada. Hace falta la llave: se forja en la ciudad con ${COSTO_LLAVE} materiales.`);
+      registro.push(`${c.nombre} llega a la salida en ${coord(p)}, pero está cerrada. Hace falta la llave: se forja en la ciudad con ${costoLlave(s)} materiales.`);
       destino = null;
       break;
     } else if (ch === "S" && salidaConocida) {
@@ -968,7 +993,7 @@ export function avanzar(s) {
       const filas = [...new Set(cambios.map((p) => p.y + 1))].sort((a, b) => a - b);
       s = log(s, `A la vista cambiaron ${cambios.length} celdas, en ${filas.length === 1 ? "la fila" : "las filas"} ${filas.join(", ")}. Compara con el mapa de antes del giro.`);
     }
-    s = revelar(reaccionar(s, salidas));
+    s = revelar(reaccionar(brotar(s), salidas));
   }
   // 5. fin
   if (s.salidaAlcanzada) {

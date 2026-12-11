@@ -52,15 +52,15 @@ En automático, las primeras partidas usan patrones de dificultad 1 y cada victo
 
 ## Qué más cambia con el nivel
 
-| Nivel | Tablero | Marcas necesarias | Marcas en el mapa |
-|---|---|---|---|
-| 1 | 15 por 15 | 4 | 6 |
-| 2 | 15 por 15 | 4 | 6 |
-| 3 | 19 por 19 | 5 | 7 |
-| 4 | 19 por 19 | 5 | 7 |
-| 5 | 19 por 19 | 6 | 8 |
+| Nivel | Tablero | Marcas claras | Marcas borrosas | Llave |
+|---|---|---|---|---|
+| 1 | 15 por 15 | 4 | 2 | 6 |
+| 2 | 15 por 15 | 4 | 2 | 6 |
+| 3 | 19 por 19 | 5 | 2 | 8 |
+| 4 | 19 por 19 | 5 | 2 | 8 |
+| 5 | 19 por 19 | 6 | 2 | 10 |
 
-Las marcas quedan siempre lejos de la ciudad. En el tablero grande las líneas de cada patrón conservan su distancia a la ciudad, así que el anillo exterior solo se mueve en el patrón "borde". Además, en todos los niveles, cruzar la salida exige la llave, que se forja en la ciudad con 6 materiales.
+Las marcas quedan siempre lejos de la ciudad. En el tablero grande las líneas de cada patrón conservan su distancia a la ciudad, así que el anillo exterior solo se mueve en el patrón "borde". Cruzar la salida exige la llave, que se forja en la ciudad con los materiales de la tabla. Cada dos giros brotan escombros nuevos (2 en el tablero chico, 3 en el grande), sin pasar nunca de los que había al empezar.
 
 ## Pendiente para esta fase
 

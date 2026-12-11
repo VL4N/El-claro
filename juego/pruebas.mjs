@@ -208,7 +208,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   s = { ...s, marcas: M.MARCAS_PARA_SALIR, salidaConocida: true, corredores: s.corredores.map((c) => c.id === 0 ? { ...c, ...vecino, destino: sal } : c) };
   s = M.avanzar(s);
   ok(!s.salidaAlcanzada && s.corredores[0].x === sal.x && s.corredores[0].y === sal.y && /llave/.test(s.registro.join(" ")), "sin llave llega a la salida pero no la cruza");
-  s = M.construir({ ...s, materiales: M.COSTO_LLAVE }, "llave");
+  s = M.construir({ ...s, materiales: M.costoLlave(s) }, "llave");
   ok(s.llave && s.materiales === 0, "la llave se forja con materiales");
   s = { ...s, corredores: s.corredores.map((c) => c.id === 0 ? { ...c, ...vecino, destino: sal } : c) };
   s = M.avanzar(s);
@@ -565,6 +565,39 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   // con Despensa no se puede fabricar comida saliendo y entrando
   let f = { ...M.nuevaPartida(21), arbol: { despensa: true } };
   ok(M.racionesDevueltas(f, 4) === 3 && M.costoEnvio(f, 4) === 3, "con Despensa se devuelve una menos: no se gana comida");
+}
+
+// 17. llave más cara en niveles altos y escombros que brotan
+{
+  for (const [nivel, costo] of [[1, 6], [2, 6], [3, 8], [4, 8], [5, 10]]) {
+    let s = M.nuevaPartida(40 + nivel, null, nivel);
+    ok(M.costoLlave(s) === costo, `nivel ${nivel}: la llave cuesta ${costo}`);
+    ok(M.construir({ ...s, materiales: costo - 1 }, "llave").llave === false, `nivel ${nivel}: con ${costo - 1} no alcanza`);
+    const f = M.construir({ ...s, materiales: costo }, "llave");
+    ok(f.llave && f.materiales === 0, `nivel ${nivel}: con ${costo} se forja`);
+  }
+  for (const nivel of [1, 4]) {
+    let s = M.nuevaPartida(50 + nivel, null, nivel);
+    const n = s.mapa.length, c = (n - 1) / 2;
+    const cuenta = (st) => st.mapa.join("").split("").filter((ch) => ch === "M").length;
+    // se vacían casi todos los escombros, como si ya se hubieran recogido
+    let quitados = 0;
+    s = { ...s, mapa: s.mapa.map((f) => f.replace(/M/g, () => (quitados++ < 8 ? "." : "M"))) };
+    const antes = cuenta(s);
+    const d = M.distancias(s.mapa, { x: c, y: c });
+    let lejos = null;
+    for (const [k, v] of d) { const x = k % n, y = Math.floor(k / n); if (v >= 3 && !M.esCiudad(x, y)) { lejos = { x, y }; break; } }
+    let brotes = 0;
+    for (let g = 1; g <= 4; g++) {
+      s = M.enviar(s, 0, lejos, 2);                       // que no cuente como giro sin salidas
+      const giro = s.giro; const m0 = cuenta(s);
+      while (s.giro === giro && !s.fin) s = M.avanzar(s);
+      if (cuenta(s) > m0) { brotes++; ok(s.giro % 2 === 0, `nivel ${nivel}: los escombros brotan en giros pares (giro ${s.giro})`); }
+      ok(cuenta(s) <= M.escombrosMaximos(n), `nivel ${nivel}: nunca hay más escombros que al empezar`);
+    }
+    ok(brotes === 2 && cuenta(s) > antes - 2, `nivel ${nivel}: en cuatro giros brotaron dos veces (${brotes})`);
+    for (let y = c - 1; y <= c + 1; y++) for (let x = c - 1; x <= c + 1; x++) ok(s.mapa[y][x] === "C", `nivel ${nivel}: la ciudad sigue intacta`);
+  }
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

@@ -228,7 +228,7 @@
     <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
     <p><b>El laberinto responde.</b> Reacciona a cómo juegas, siempre igual. Si en todo un giro no sale nadie, se cierra: levanta un muro pegado a la ciudad. Si en un giro exploras mucho, se abre: cae un muro en algún lugar, pero el giro siguiente llega a los 45 segundos en vez de 60. Y si alguien muere dentro, se lo queda: donde cayó aparece un muro.</p>
     <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Se elige en el menú de inicio, del 1 al 5. El juego recomienda un nivel que sube con cada victoria, pero puedes elegir cualquiera. Desde el nivel 3 el laberinto es más grande (19 por 19) y pide más marcas. Abajo se puede fijar a mano.</p>
-    <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Hay justo esas marcas claras y dos borrosas de reserva. Para cruzarla hace falta además la llave, que se forja en la ciudad con 6 materiales. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
+    <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Hay justo esas marcas claras y dos borrosas de reserva. Para cruzarla hace falta además la llave, que se forja en la ciudad con materiales: 6 en los niveles 1 y 2, 8 en el 3 y el 4, y 10 en el 5. Cada dos giros el laberinto deja escombros nuevos en alguna parte, así que siempre hay de dónde sacar. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
   </div>
   <div class="pie">Prototipo de la fase 2: el laberinto se aprende. Semilla <span id="semilla"></span>, nivel <span id="dificultadActual"></span>. <a href="#" id="btnNueva">Nueva partida y elegir dificultad</a> · <a href="#" id="btnCopiar">Copiar registro de partidas</a></div>
 </section>
@@ -289,7 +289,7 @@ function mostrarMenu() {
   if (s && !s.fin) bc.textContent = `Continuar la partida en curso (nivel ${s.nivel}, quedan ${mmss(M.TURNOS_MAX - s.turno + 1)})`;
   $("niveles").innerHTML = NIVELES.map((n, i) => {
     const d = i + 1, tam = M.tamanoDe(d);
-    return `<button class="nivel ${d === rec ? "recomendado" : ""}" data-nivel="${d}"><span class="num">${d}</span><span class="txt"><b>${n.nombre}</b>${n.texto} Tablero de ${tam} por ${tam}, ${M.marcasDe(d)} marcas.</span>${d === rec ? `<span class="etiqueta">Recomendado</span>` : ""}</button>`;
+    return `<button class="nivel ${d === rec ? "recomendado" : ""}" data-nivel="${d}"><span class="num">${d}</span><span class="txt"><b>${n.nombre}</b>${n.texto} Tablero de ${tam} por ${tam}, ${M.marcasDe(d)} marcas, llave de ${M.costoLlaveDe(d)}.</span>${d === rec ? `<span class="etiqueta">Recomendado</span>` : ""}</button>`;
   }).join("");
   for (const b of document.querySelectorAll("[data-nivel]")) b.onclick = () => { $("menu").style.display = "none"; nueva(undefined, +b.dataset.nivel); };
   const v = victoriasConEstasReglas();
@@ -534,8 +534,8 @@ function render() {
   let sp = null;
   if (abierta) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (s.conocido[y][x] === "S") sp = { x, y };
   se.textContent = abierta
-    ? (s.llave ? `Salida en ${sp ? M.coord(sp) : "?"} y llave lista. Lleva un corredor hasta la S.` : `Salida en ${sp ? M.coord(sp) : "?"}, pero está cerrada: forja la llave en la pestaña Ciudad (${M.COSTO_LLAVE} materiales).`)
-    : `Salida desconocida: ${s.marcas} de ${s.marcasNecesarias} marcas leídas. ${s.llave ? "Llave lista." : `Llave sin forjar (${M.COSTO_LLAVE} materiales).`}`;
+    ? (s.llave ? `Salida en ${sp ? M.coord(sp) : "?"} y llave lista. Lleva un corredor hasta la S.` : `Salida en ${sp ? M.coord(sp) : "?"}, pero está cerrada: forja la llave en la pestaña Ciudad (${M.costoLlave(s)} materiales).`)
+    : `Salida desconocida: ${s.marcas} de ${s.marcasNecesarias} marcas leídas. ${s.llave ? "Llave lista." : `Llave sin forjar (${M.costoLlave(s)} materiales).`}`;
   se.className = "salida-estado" + (abierta && s.llave ? " abierta" : "");
   $("comidaNota").textContent = `comida, +${M.produccion(s) - M.CONSUMO} cada ${M.TICK_ECONOMIA} s`;
   $("materiales").textContent = s.materiales;
@@ -558,8 +558,8 @@ function render() {
   $("agujaMini").style.left = `${(s.balance + 10) * 5}%`;
   $("balanzaTexto").textContent = s.balance === 0 ? "equilibrio" : s.balance > 0 ? `+${s.balance} hacia salir` : `${s.balance} hacia quedarse`;
   const bl = $("btnLlave");
-  bl.textContent = s.llave ? "Llave forjada" : `Llave de la salida (${M.COSTO_LLAVE})`;
-  bl.disabled = !!s.fin || s.llave || s.materiales < M.COSTO_LLAVE;
+  bl.textContent = s.llave ? "Llave forjada" : `Llave de la salida (${M.costoLlave(s)})`;
+  bl.disabled = !!s.fin || s.llave || s.materiales < M.costoLlave(s);
   const br = $("btnReclutar");
   const vivos = s.corredores.filter((k) => k.estado !== "perdido" && k.estado !== "salio").length;
   br.textContent = `Reclutar corredor (${M.COSTO_RECLUTA.materiales} mat + ${M.COSTO_RECLUTA.comida} comida) · ${vivos} de ${M.CORREDORES_MAX}`;
