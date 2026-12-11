@@ -226,6 +226,7 @@
 <section class="panel" id="tab-ayuda" hidden>
   <div class="leyenda">
     <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora. La partida se guarda sola: si cierras o cambias de pantalla, se pausa y la retomas donde la dejaste.</p>
+    <p><b>Letras.</b> En las dos vistas los hallazgos llevan la misma letra y el mismo color: M escombros, P escombros pesados, K marca, B marca borrosa, S salida. Las de borde grueso, P y B, piden a un corredor concreto.</p>
     <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D la cámara mira en diagonal desde arriba, con ángulo fijo: arrastra para moverte por el mapa, pellizca o usa la rueda para acercar, y toca una celda para elegirla.</p>
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada ración le dura 6 segundos desde que sale, y sin raciones cae. Si vuelve con raciones enteras de sobra, gira la ruleta de la despensa: una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad, y una de cada cuatro ninguna. Llevar de más es una apuesta. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
@@ -1677,6 +1678,23 @@ function pieza(geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
   m.position.set(x, y, z); m.scale.set(sx, sy, sz);
   return m;
 }
+// Etiqueta flotante con la letra del hallazgo, igual que en la vista de cuadrados. Siempre mira a la cámara.
+const etiquetas3D = new Map();
+function etiqueta(letra, fondo, texto, gruesa) {
+  const clave = [letra, fondo, texto, gruesa].join("|");
+  let mat = etiquetas3D.get(clave);
+  if (!mat) {
+    const c = document.createElement("canvas"); c.width = c.height = 96;
+    const g = c.getContext("2d");
+    g.fillStyle = fondo; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fill();
+    g.lineWidth = gruesa ? 9 : 4; g.strokeStyle = gruesa ? "#221f1b" : "rgba(34,31,27,.55)"; g.stroke();
+    g.fillStyle = texto; g.font = "bold 54px Georgia"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(letra, 48, 51);
+    mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true });
+    etiquetas3D.set(clave, mat);
+  }
+  const sp = new THREE.Sprite(mat); sp.scale.set(0.62, 0.62, 1); sp.renderOrder = 5;
+  return sp;
+}
 function reconstruir3D() {
   const n = N;
   if (E.n !== n) { E.n = n; E.tam = 6.5; E.cx = n / 2; E.cz = n / 2; E.base.scale.set(n, n, 1); }
@@ -1701,18 +1719,23 @@ function reconstruir3D() {
     d.position.set(cx, 0, cz); d.scale.set(0.96, 0.06, 0.96); d.updateMatrix();
     E.suelo.setMatrixAt(is, d.matrix); E.suelo.setColorAt(is, (ch === "C" ? cCiudad : cPiso).clone().lerp(cNiebla, f)); is++;
     const apagar = (c) => c.clone().lerp(cNiebla, f);
+    const rotular = (letra, fondo, texto, alto, gruesa) => { const e = etiqueta(letra, css(fondo), texto, gruesa); e.position.set(cx, alto, cz); e.material.opacity = 1; E.cosas.add(e); };
     if (ch === "M") {
       E.cosas.add(pieza(E.caja, apagar(cEsc), cx - 0.15, 0.13, cz + 0.1, 0.3, 0.22, 0.3), pieza(E.caja, apagar(cEsc), cx + 0.16, 0.1, cz - 0.12, 0.24, 0.16, 0.26), pieza(E.caja, apagar(cEsc), cx + 0.05, 0.08, cz + 0.2, 0.18, 0.12, 0.18));
+      rotular("M", "--escombros", "#221f1b", 0.75, false);
     } else if (ch === "P") {
       const b = pieza(E.caja, apagar(cEsc.clone().multiplyScalar(0.6)), cx, 0.3, cz, 0.62, 0.55, 0.62); b.rotation.y = 0.5;
       E.cosas.add(b);
+      rotular("P", "--escombros", "#221f1b", 1.05, true);
     } else if (ch === "K" || ch === "B") {
       const l = pieza(E.caja, apagar(ch === "K" ? cMarca : cMarca.clone().lerp(cPiso, 0.55)), cx, 0.42, cz, 0.5, 0.8, 0.14);
       if (ch === "B") l.rotation.z = 0.22;
       E.cosas.add(l);
+      rotular(ch, "--marca", "#ffffff", 1.25, ch === "B");
     } else if (ch === "S") {
       const c = s.llave ? cSalida : cSuave;
       E.cosas.add(pieza(E.caja, c, cx - 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx + 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx, 1.16, cz, 0.9, 0.16, 0.2));
+      rotular("S", s.llave ? "--salida" : "--suave", "#ffffff", 1.7, false);
     }
   }
   E.suelo.count = is; E.muros.count = im;

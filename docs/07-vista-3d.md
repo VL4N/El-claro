@@ -14,6 +14,7 @@ Primera escena en tres dimensiones. Es una segunda forma de dibujar la misma par
 | Marca | Una losa azul de pie. La borrosa, más pálida e inclinada |
 | Salida | Un arco. Gris sin la llave, verde con ella |
 | Corredor | Figura de cuerpo y cabeza, cada una de su color, el mismo que en la vista de cuadrados y en su tarjeta. El fuerte es además más ancho y el rápido más fino. El elegido lleva un aro en el suelo. El caído, tumbado |
+| Etiquetas | Sobre cada hallazgo flota un disco con su letra y color, los mismos que en la vista de cuadrados: M, P, K, B, S. Borde grueso en P y B. Siempre mira a la cámara y se ve aunque haya un muro delante |
 | Destino y ruta | Un aro en el suelo y una línea hasta él |
 | Celdas que cambiaron en el giro | Un marco naranja unos segundos |
 | Cartografía | Conos en el borde que apuntan hacia donde va cada línea; esferas para las que van y vuelven |

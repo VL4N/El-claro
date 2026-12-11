@@ -26,6 +26,15 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 33: letras sobre los hallazgos en 3D
+
+**Decidido**
+
+- **Cada hallazgo lleva en 3D una etiqueta flotante con su letra y color**, iguales a los de la vista de cuadrados. Observación del autor: sin la letra, en 3D no se sabe qué es cada bloque. Motivo: mientras los modelos sean formas simples, la letra es lo que dice qué son; cuando haya modelos reconocibles se podrá decidir si las etiquetas siguen o pasan a verse solo al acercarse.
+- Las etiquetas se dibujan por encima de los muros, para que un hallazgo conocido nunca quede tapado.
+
+---
+
 ## 2026-12-11 · Sesión 32: un color por corredor
 
 **Decidido**
