@@ -1,0 +1,26 @@
+[
+ {
+  "fecha": "2026-12-11",
+  "nivel": 1,
+  "patron": "corriente",
+  "resultado": "victoria",
+  "tiempo": "1:50",
+  "puntos": 15
+ },
+ {
+  "fecha": "2026-12-11",
+  "nivel": 2,
+  "patron": "cruz",
+  "resultado": "victoria",
+  "tiempo": "3:19",
+  "puntos": 12
+ },
+ {
+  "fecha": "2026-12-11",
+  "nivel": 3,
+  "patron": "borde",
+  "resultado": "victoria",
+  "tiempo": "4:38",
+  "puntos": 10
+ }
+]

@@ -246,6 +246,7 @@ export function camino(mapa, desde, hasta, paredes = 0) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy;
       if (!enTablero(nx, ny)) continue;
+      if (mapa[ny][nx] === "X") continue;   // celda vedada para esta ruta
       const muro = mapa[ny][nx] === "#";
       const np = p + (muro ? 1 : 0);
       if (np > paredes) continue;
@@ -277,8 +278,9 @@ export function distancias(mapa, desde) {
 }
 
 export function celdaCiudadMasCercana(mapa, desde) {
+  fijarTamano(mapa.length);
   let mejor = null;
-  for (let y = 6; y <= 8; y++) for (let x = 6; x <= 8; x++) {
+  for (let y = CX - 1; y <= CX + 1; y++) for (let x = CX - 1; x <= CX + 1; x++) {
     const c = camino(mapa, desde, { x, y });
     if (c && (!mejor || c.length < mejor.pasos)) mejor = { x, y, pasos: c.length };
   }
@@ -508,6 +510,10 @@ export function visibleAhora(s) {
 }
 
 // Mapa para planificar rutas: lo desconocido se supone transitable.
+// Para rutas que no terminan en la ciudad: la ciudad no se cruza, porque entrar termina el viaje.
+export const sinCiudad = (plan) => plan.map((f) => f.replace(/C/g, "X"));
+// Raciones que vuelven a la despensa al regresar. Con Despensa se descuenta la que salió gratis.
+export const racionesDevueltas = (s, raciones) => Math.max(0, raciones - (tiene(s, "despensa") ? 1 : 0));
 export function mapaPlan(s) { fijarTamano(s.mapa.length); return s.conocido.map((f) => f.replace(/\?/g, ".")); }
 
 // Para pruebas y depuración: destapa todo el mapa.
@@ -700,6 +706,7 @@ export function cambiarDestino(s, id, destino) {
 }
 
 export function volver(s, id) {
+  fijarTamano(s.mapa.length);
   const c = s.corredores[id];
   if (c.estado !== "fuera") return s;
   if (celda(s.mapa, c.x, c.y) === "C") return entrar(s, c);
@@ -721,7 +728,9 @@ function entrar(s, c) {
     ? `${c.nombre} vuelve a la ciudad y deposita ${c.carga} ${c.carga === 1 ? "material" : "materiales"}.`
     : `${c.nombre} vuelve a la ciudad.`;
   const k = { ...c, ...casa(c.id), carga: 0, estado: "ciudad", destino: null, raciones: 0, atajo: false, lleva: null };
-  let out = log({ ...s, materiales: s.materiales + c.carga, corredores: s.corredores.map((q) => q.id === c.id ? k : q) }, texto);
+  const dev = racionesDevueltas(s, c.raciones);
+  let out = log({ ...s, comida: s.comida + dev, materiales: s.materiales + c.carga, corredores: s.corredores.map((q) => q.id === c.id ? k : q) },
+    texto + (dev ? ` Devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.` : ""));
   if (c.lleva !== null) out = { ...out, pendientes: [...out.pendientes, { tipo: "herido", id: c.lleva }] };
   return out;
 }
@@ -734,7 +743,8 @@ function moverCorredor(s, c) {
   if (plan[c.destino.y][c.destino.x] === "#") {
     return { s: log(s, `${c.nombre} descubre que su destino ${coord(c.destino)} es pared. Espera órdenes.`), c: { ...c, destino: null } };
   }
-  const ruta = camino(plan, c, c.destino, c.atajo ? 1 : 0);
+  const aCiudad = plan[c.destino.y][c.destino.x] === "C";
+  const ruta = camino(aCiudad ? plan : sinCiudad(plan), c, c.destino, c.atajo ? 1 : 0);
   if (!ruta) {
     return { s: log(s, `${c.nombre} no encuentra camino hacia ${coord(c.destino)} con lo que se sabe del laberinto. Espera.`), c };
   }
@@ -799,6 +809,7 @@ function moverCorredor(s, c) {
       if (carga > 0) registro.push(`${c.nombre} vuelve a la ciudad y deposita ${carga} ${carga === 1 ? "material" : "materiales"}.`);
       else registro.push(`${c.nombre} vuelve a la ciudad.`);
       materiales += carga; carga = 0;
+      { const dev = racionesDevueltas(s, raciones); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
       estado = "ciudad"; destino = null; raciones = 0; atajo = false;
       break;
     }
@@ -807,7 +818,9 @@ function moverCorredor(s, c) {
   if (estado === "fuera" && !destino && mapa[y][x] === "C") {
     if (carga > 0) registro.push(`${c.nombre} vuelve a la ciudad y deposita ${carga} ${carga === 1 ? "material" : "materiales"}.`);
     else registro.push(`${c.nombre} vuelve a la ciudad.`);
-    materiales += carga; carga = 0; estado = "ciudad"; raciones = 0; atajo = false;
+    materiales += carga; carga = 0;
+    { const dev = racionesDevueltas(s, raciones); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
+    estado = "ciudad"; raciones = 0; atajo = false;
   }
   if (estado === "ciudad") {
     ({ x, y } = casa(c.id));
@@ -964,7 +977,7 @@ export function estimarViaje(s, destino, margen = 1, c = null) {
   const plan = mapaPlan(s);
   const salida = celdaCiudadMasCercana(plan, destino);
   if (!salida) return null;
-  const ida = camino(plan, salida, destino);
+  const ida = camino(sinCiudad(plan), salida, destino);
   if (!ida) return null;
   const vuelta = celdaCiudadMasCercana(plan, destino);
   const celdas = ida.length + (vuelta ? vuelta.pasos : ida.length);

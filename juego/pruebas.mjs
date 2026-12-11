@@ -503,5 +503,41 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   }
 }
 
+// 16. volver en el tablero grande, no cruzar la ciudad y raciones devueltas
+{
+  for (const nivel of [1, 3]) {
+    let s = M.revelarTodo(M.nuevaPartida(21, null, nivel));
+    const n = s.mapa.length, c = (n - 1) / 2;
+    const d = M.distancias(s.mapa, { x: c, y: c });
+    let lejos = null;
+    for (const [k, v] of d) { const x = k % n, y = Math.floor(k / n); if (v >= 5 && v <= 8 && !M.esCiudad(x, y)) { lejos = { x, y }; break; } }
+    const comida0 = s.comida;
+    s = M.enviar(s, 0, lejos, 8);
+    ok(M.esCiudad(s.corredores[0].x, s.corredores[0].y), `nivel ${nivel}: sale desde una celda de la ciudad (tablero de ${n})`);
+    for (let i = 0; i < 4; i++) { s = M.revelarTodo(s); s = M.avanzar(s); }
+    s = M.volver(s, 0);
+    const dest = s.corredores[0].destino;
+    ok(dest && M.esCiudad(dest.x, dest.y), `nivel ${nivel}: Volver apunta a la ciudad (${dest && dest.x},${dest && dest.y})`);
+    for (let i = 0; i < 30 && s.corredores[0].estado === "fuera"; i++) { s = M.revelarTodo(s); s = M.avanzar(s); }
+    ok(s.corredores[0].estado === "ciudad", `nivel ${nivel}: vuelve solo a la ciudad`);
+    const turnos = s.turno - 1, gastadas = Math.floor(turnos / M.TICK_ECONOMIA);
+    ok(s.comida >= comida0 - 8 + (8 - gastadas - 1) && /sin usar/.test(s.registro.join(" ")), `nivel ${nivel}: las raciones que sobran vuelven a la despensa`);
+  }
+  // destino al otro lado de la ciudad: la ruta la rodea
+  let s = M.revelarTodo(M.nuevaPartida(21));
+  const abiertas = (x, y) => M.pasable(s.mapa, x, y) && !M.esCiudad(x, y);
+  let oeste = null, este = null;
+  for (let y = 6; y <= 8 && !(oeste && este); y++) { if (!oeste && abiertas(5, y)) oeste = { x: 5, y }; if (!este && abiertas(9, y)) este = { x: 9, y }; }
+  if (oeste && este && M.camino(M.sinCiudad(s.mapa), oeste, este)) {
+    s = { ...s, corredores: s.corredores.map((k) => k.id === 0 ? { ...k, ...oeste, estado: "fuera", raciones: 9, destino: este } : k) };
+    let entro = false;
+    for (let i = 0; i < 40 && s.corredores[0].estado === "fuera" && s.corredores[0].destino; i++) { s = M.revelarTodo(s); s = M.avanzar(s); if (s.corredores[0].estado === "ciudad") entro = true; }
+    ok(!entro && s.corredores[0].x === este.x && s.corredores[0].y === este.y, "un viaje al otro lado rodea la ciudad en vez de entrar");
+  } else ok(true, "sin rodeo posible en este mapa");
+  // con Despensa no se puede fabricar comida saliendo y entrando
+  let f = { ...M.nuevaPartida(21), arbol: { despensa: true } };
+  ok(M.racionesDevueltas(f, 4) === 3 && M.costoEnvio(f, 4) === 3, "con Despensa se devuelve una menos: no se gana comida");
+}
+
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);
 process.exit(fallos ? 1 : 0);

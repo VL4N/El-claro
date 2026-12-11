@@ -8,6 +8,24 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 26: tres niveles jugados y dos errores
+
+**Hecho**
+
+- El autor ganó en los niveles 1, 2 y 3: 1:50, 3:19 y 4:38. La duración escala con el nivel. Es la primera vez que alguien juega el tablero grande.
+- Reportó dos errores, los dos confirmados y corregidos:
+  1. **En el tablero grande, "Volver a la ciudad" mandaba al corredor a una celda equivocada.** La función que busca la celda de ciudad más cercana tenía las coordenadas del tablero chico escritas a mano. Afectaba también a la celda de salida y a la estimación de raciones en los niveles 3 a 5.
+  2. **Un viaje cuya ruta cruzaba la ciudad terminaba ahí**, y las raciones del viaje completo se perdían.
+
+**Decidido**
+
+- **Las rutas no cruzan la ciudad salvo que el destino sea la ciudad.** Motivo: entrar termina el viaje, así que cruzarla nunca es lo que el jugador pidió.
+- **Las raciones que sobran al volver regresan a la despensa.** Pedido del autor. Costo aceptado: salir con raciones de más ya no cuesta comida, solo la deja inmovilizada mientras dura el viaje. Si con esto dejan de caerse corredores, se revisa devolviendo solo una parte.
+- **Con Despensa se devuelve una ración menos**, para que salir y entrar no fabrique comida.
+- **Lección de proceso:** las pruebas del tablero grande no cubrían "volver". Se agregó una prueba que hace el ciclo completo de salir, volver y entrar en los dos tamaños.
+
+---
+
 ## 2026-12-11 · Sesión 25: menú de inicio
 
 **Hecho**
