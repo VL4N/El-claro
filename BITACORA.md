@@ -26,6 +26,15 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 27: cada corredor lleva su propia cuenta de raciones
+
+**Decidido**
+
+- **Una ración dura 6 segundos desde que sale ese corredor.** Idea del autor: "la comida se calcula 1 por tantos segundos; si regresa con tiempo de sobra, le sobra comida al volver". Antes las raciones se descontaban con el reloj general de la ciudad, y quien salía un segundo antes de la marca perdía una ración entera.
+- **Al volver se devuelven las raciones enteras que sobran.** La que ya está empezada cuenta como gastada.
+
+---
+
 ## 2026-12-11 · Sesión 25: menú de inicio
 
 **Hecho**

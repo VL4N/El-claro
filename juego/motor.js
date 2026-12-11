@@ -513,7 +513,8 @@ export function visibleAhora(s) {
 // Para rutas que no terminan en la ciudad: la ciudad no se cruza, porque entrar termina el viaje.
 export const sinCiudad = (plan) => plan.map((f) => f.replace(/C/g, "X"));
 // Raciones que vuelven a la despensa al regresar. Con Despensa se descuenta la que salió gratis.
-export const racionesDevueltas = (s, raciones) => Math.max(0, raciones - (tiene(s, "despensa") ? 1 : 0));
+// Una ración empezada cuenta como gastada.
+export const racionesDevueltas = (s, raciones, reloj = 0) => Math.max(0, raciones - (reloj > 0 ? 1 : 0) - (tiene(s, "despensa") ? 1 : 0));
 export function mapaPlan(s) { fijarTamano(s.mapa.length); return s.conocido.map((f) => f.replace(/\?/g, ".")); }
 
 // Para pruebas y depuración: destapa todo el mapa.
@@ -631,7 +632,7 @@ function dispararEvento(s, id) {
     const salida = destino && celdaCiudadMasCercana(plan, destino);
     if (salida) {
       const raciones = Math.min(3, s.comida);
-      s = { ...s, comida: s.comida - raciones, corredores: s.corredores.map((k) => k.id === c.id ? { ...k, x: salida.x, y: salida.y, raciones: Math.max(1, raciones), destino, estado: "fuera" } : k) };
+      s = { ...s, comida: s.comida - raciones, corredores: s.corredores.map((k) => k.id === c.id ? { ...k, x: salida.x, y: salida.y, raciones: Math.max(1, raciones), reloj: 0, destino, estado: "fuera" } : k) };
       detalle = `${c.nombre} salió por su cuenta hacia ${coord(destino)} con ${Math.max(1, raciones)} raciones. Puedes darle órdenes: tócalo y pulsa Volver, o déjalo explorar.`; afectado = c.id;
     }
   }
@@ -693,7 +694,7 @@ export function enviar(s, id, destino, raciones) {
   if (s.comida < costo) return s;
   const salida = celdaCiudadMasCercana(plan, destino);
   if (!salida) return s;
-  const corredores = s.corredores.map((k) => k.id === id ? { ...k, x: salida.x, y: salida.y, raciones, destino, estado: "fuera" } : k);
+  const corredores = s.corredores.map((k) => k.id === id ? { ...k, x: salida.x, y: salida.y, raciones, reloj: 0, destino, estado: "fuera" } : k);
   return log({ ...s, comida: s.comida - costo, corredores, salidasCiclo: s.salidasCiclo + 1 },
     `${c.nombre} sale con ${raciones} ${raciones === 1 ? "ración" : "raciones"}.`);
 }
@@ -728,7 +729,7 @@ function entrar(s, c) {
     ? `${c.nombre} vuelve a la ciudad y deposita ${c.carga} ${c.carga === 1 ? "material" : "materiales"}.`
     : `${c.nombre} vuelve a la ciudad.`;
   const k = { ...c, ...casa(c.id), carga: 0, estado: "ciudad", destino: null, raciones: 0, atajo: false, lleva: null };
-  const dev = racionesDevueltas(s, c.raciones);
+  const dev = racionesDevueltas(s, c.raciones, c.reloj || 0);
   let out = log({ ...s, comida: s.comida + dev, materiales: s.materiales + c.carga, corredores: s.corredores.map((q) => q.id === c.id ? k : q) },
     texto + (dev ? ` Devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.` : ""));
   if (c.lleva !== null) out = { ...out, pendientes: [...out.pendientes, { tipo: "herido", id: c.lleva }] };
@@ -809,7 +810,7 @@ function moverCorredor(s, c) {
       if (carga > 0) registro.push(`${c.nombre} vuelve a la ciudad y deposita ${carga} ${carga === 1 ? "material" : "materiales"}.`);
       else registro.push(`${c.nombre} vuelve a la ciudad.`);
       materiales += carga; carga = 0;
-      { const dev = racionesDevueltas(s, raciones); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
+      { const dev = racionesDevueltas(s, raciones, c.reloj || 0); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
       estado = "ciudad"; destino = null; raciones = 0; atajo = false;
       break;
     }
@@ -819,7 +820,7 @@ function moverCorredor(s, c) {
     if (carga > 0) registro.push(`${c.nombre} vuelve a la ciudad y deposita ${carga} ${carga === 1 ? "material" : "materiales"}.`);
     else registro.push(`${c.nombre} vuelve a la ciudad.`);
     materiales += carga; carga = 0;
-    { const dev = racionesDevueltas(s, raciones); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
+    { const dev = racionesDevueltas(s, raciones, c.reloj || 0); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
     estado = "ciudad"; raciones = 0; atajo = false;
   }
   if (estado === "ciudad") {
@@ -887,13 +888,16 @@ export function avanzar(s) {
   s = { ...s, pendientes: [] };
   // 3. raciones
   corredores = corredores.map((c) => {
-    if (c.estado !== "fuera" || !economia) return c;
+    if (c.estado !== "fuera") return c;
+    // cada corredor lleva su propia cuenta: una ración dura TICK_ECONOMIA segundos desde que sale
+    const reloj = (c.reloj || 0) + 1;
+    if (reloj < TICK_ECONOMIA) return { ...c, reloj };
     const raciones = c.raciones - 1;
     if (raciones <= 0) {
       s = log(s, `${c.nombre} se queda sin raciones en ${coord(c)} y cae. Alguien tiene ${ticksCaido(s)} s para llegar hasta ${c.nombre === "Ira" ? "ella" : "él o ella"}.`);
-      return { ...c, raciones: 0, estado: "caido", caidoEn: s.turno, destino: null };
+      return { ...c, raciones: 0, reloj: 0, estado: "caido", caidoEn: s.turno, destino: null };
     }
-    return { ...c, raciones };
+    return { ...c, raciones, reloj: 0 };
   });
   // quien era llevado por alguien que acaba de caer, cae también
   for (const c of corredores) if (c.estado === "caido" && c.lleva !== null) {
@@ -993,7 +997,7 @@ export function estimarViaje(s, destino, margen = 1, c = null) {
 export function tiempoRestante(s, c) {
   fijarTamano(s.mapa.length);
   if (c.estado !== "fuera") return null;
-  const ticks = (c.raciones - 1) * TICK_ECONOMIA + ticksHastaRacion(s);
+  const ticks = c.raciones * TICK_ECONOMIA - (c.reloj || 0);
   const casa = celdaCiudadMasCercana(mapaPlan(s), c);
   const ticksVuelta = casa ? Math.ceil(casa.pasos / velocidadDe(s, c)) : null;
   return { ticks, ticksVuelta, alcanza: ticksVuelta !== null && ticksVuelta <= ticks };

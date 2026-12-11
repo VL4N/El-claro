@@ -534,6 +534,20 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
     for (let i = 0; i < 40 && s.corredores[0].estado === "fuera" && s.corredores[0].destino; i++) { s = M.revelarTodo(s); s = M.avanzar(s); if (s.corredores[0].estado === "ciudad") entro = true; }
     ok(!entro && s.corredores[0].x === este.x && s.corredores[0].y === este.y, "un viaje al otro lado rodea la ciudad en vez de entrar");
   } else ok(true, "sin rodeo posible en este mapa");
+  // cada ración dura 6 segundos desde que sale ese corredor, no desde el reloj de la ciudad
+  {
+    let t = M.revelarTodo(M.nuevaPartida(21));
+    for (let i = 0; i < 4; i++) t = M.avanzar(t);            // el reloj de la ciudad ya va por 4
+    const d2 = M.distancias(t.mapa, { x: 7, y: 7 });
+    let l2 = null;
+    for (const [k, v] of d2) { const x = k % 15, y = Math.floor(k / 15); if (v >= 6 && !M.esCiudad(x, y)) { l2 = { x, y }; break; } }
+    t = M.enviar(t, 0, l2, 3);
+    for (let i = 0; i < 5; i++) { t = M.revelarTodo(t); t = M.avanzar(t); }
+    ok(t.corredores[0].raciones === 3 && M.tiempoRestante(t, t.corredores[0]).ticks === 13, "a los 5 segundos de salir no gastó ninguna ración");
+    t = M.revelarTodo(t); t = M.avanzar(t);
+    ok(t.corredores[0].raciones === 2 && M.tiempoRestante(t, t.corredores[0]).ticks === 12, "a los 6 segundos gasta la primera");
+    ok(M.racionesDevueltas(t, 2, 0) === 2 && M.racionesDevueltas(t, 2, 3) === 1, "una ración empezada no se devuelve");
+  }
   // con Despensa no se puede fabricar comida saliendo y entrando
   let f = { ...M.nuevaPartida(21), arbol: { despensa: true } };
   ok(M.racionesDevueltas(f, 4) === 3 && M.costoEnvio(f, 4) === 3, "con Despensa se devuelve una menos: no se gana comida");
