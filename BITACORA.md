@@ -26,6 +26,23 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-11 · Sesión 28: la ruleta de la despensa
+
+**Hecho**
+
+- El autor ganó el nivel 4 en 2:50, más rápido que el nivel 3 (4:38), con recursos de sobra y habiendo comprado mejoras del árbol.
+- Propuso que la comida sobrante no vuelva siempre: "una ruleta de recuperación de comida al volver con más tiempo, como una apuesta".
+- Ruleta de la despensa: al volver con raciones enteras de sobra, una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad redondeada hacia arriba, y una de cada cuatro ninguna. Sale como aviso sobre el tablero y en el registro.
+
+**Decidido**
+
+- **La devolución automática duró un día.** Hacía gratis llevar raciones de más, y con eso mandar a los tres corredores a la vez sin riesgo. Era la causa más probable del nivel 4 en dos giros.
+- **En promedio vuelve la mitad**, que era la corrección que el asistente iba a proponer; la ruleta del autor llega al mismo número con una decisión más interesante: cuánto margen llevar es ahora una apuesta.
+- **La ruleta es determinista para una semilla y un instante**, como todo el azar del motor, así que las pruebas pueden verificarla.
+- **Sin tocar todavía:** alejar y repartir las marcas en el tablero grande, y encarecer la llave en los niveles 4 y 5. Se decide después de ver cómo cambia la duración con la ruleta.
+
+---
+
 ## 2026-12-11 · Sesión 27: cada corredor lleva su propia cuenta de raciones
 
 **Decidido**

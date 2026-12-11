@@ -515,6 +515,17 @@ export const sinCiudad = (plan) => plan.map((f) => f.replace(/C/g, "X"));
 // Raciones que vuelven a la despensa al regresar. Con Despensa se descuenta la que salió gratis.
 // Una ración empezada cuenta como gastada.
 export const racionesDevueltas = (s, raciones, reloj = 0) => Math.max(0, raciones - (reloj > 0 ? 1 : 0) - (tiene(s, "despensa") ? 1 : 0));
+// Ruleta de la despensa: al volver con raciones enteras de sobra, se apuesta cuántas regresan.
+// Una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad (redondeando hacia arriba), una de cada cuatro ninguna.
+export const RULETA = ["nada", "mitad", "mitad", "todo"];
+export function girarRuleta(s, c, raciones, reloj = 0) {
+  const sobran = racionesDevueltas(s, raciones, reloj);
+  if (sobran <= 0) return null;
+  const resultado = RULETA[hash(s.semilla, s.turno, c.id, 77) % RULETA.length];
+  const dev = resultado === "todo" ? sobran : resultado === "mitad" ? Math.ceil(sobran / 2) : 0;
+  const texto = resultado === "todo" ? `vuelven las ${sobran}` : resultado === "mitad" ? `vuelve la mitad, ${dev} de ${sobran}` : `no vuelve ninguna de las ${sobran}`;
+  return { sobran, dev, resultado, texto: `Ruleta de la despensa para ${c.nombre}: ${texto}.`, corto: `Ruleta de ${c.nombre}: ${resultado === "todo" ? "todo" : resultado === "mitad" ? "la mitad" : "nada"} (+${dev} comida)` };
+}
 export function mapaPlan(s) { fijarTamano(s.mapa.length); return s.conocido.map((f) => f.replace(/\?/g, ".")); }
 
 // Para pruebas y depuración: destapa todo el mapa.
@@ -729,9 +740,9 @@ function entrar(s, c) {
     ? `${c.nombre} vuelve a la ciudad y deposita ${c.carga} ${c.carga === 1 ? "material" : "materiales"}.`
     : `${c.nombre} vuelve a la ciudad.`;
   const k = { ...c, ...casa(c.id), carga: 0, estado: "ciudad", destino: null, raciones: 0, atajo: false, lleva: null };
-  const dev = racionesDevueltas(s, c.raciones, c.reloj || 0);
-  let out = log({ ...s, comida: s.comida + dev, materiales: s.materiales + c.carga, corredores: s.corredores.map((q) => q.id === c.id ? k : q) },
-    texto + (dev ? ` Devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.` : ""));
+  const r = girarRuleta(s, c, c.raciones, c.reloj || 0);
+  let out = log({ ...s, comida: s.comida + (r ? r.dev : 0), materiales: s.materiales + c.carga, corredores: s.corredores.map((q) => q.id === c.id ? k : q),
+    aviso: r ? { turno: s.turno, texto: r.corto } : s.aviso }, texto + (r ? " " + r.texto : ""));
   if (c.lleva !== null) out = { ...out, pendientes: [...out.pendientes, { tipo: "herido", id: c.lleva }] };
   return out;
 }
@@ -755,7 +766,7 @@ function moverCorredor(s, c) {
   let registro = s.registro.slice();
   let salidaAlcanzada = s.salidaAlcanzada, salidaConocida = s.salidaConocida, pistasLeidas = s.pistasLeidas;
   let estado = c.estado, destino = c.destino, raciones = c.raciones, lleva = c.lleva;
-  let marcaLeida = false, rescate = null;
+  let marcaLeida = false, rescate = null, avisoRuleta = null;
   for (let i = 0; i < pasos; i++) {
     const p = ruta[i];
     const ch = mapa[p.y][p.x];
@@ -810,7 +821,7 @@ function moverCorredor(s, c) {
       if (carga > 0) registro.push(`${c.nombre} vuelve a la ciudad y deposita ${carga} ${carga === 1 ? "material" : "materiales"}.`);
       else registro.push(`${c.nombre} vuelve a la ciudad.`);
       materiales += carga; carga = 0;
-      { const dev = racionesDevueltas(s, raciones, c.reloj || 0); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
+      { const r = girarRuleta(s, c, raciones, c.reloj || 0); if (r) { comida += r.dev; registro.push(r.texto); avisoRuleta = { turno: s.turno, texto: r.corto }; } }
       estado = "ciudad"; destino = null; raciones = 0; atajo = false;
       break;
     }
@@ -820,7 +831,7 @@ function moverCorredor(s, c) {
     if (carga > 0) registro.push(`${c.nombre} vuelve a la ciudad y deposita ${carga} ${carga === 1 ? "material" : "materiales"}.`);
     else registro.push(`${c.nombre} vuelve a la ciudad.`);
     materiales += carga; carga = 0;
-    { const dev = racionesDevueltas(s, raciones, c.reloj || 0); if (dev) { comida += dev; registro.push(`${c.nombre} devuelve ${dev} ${dev === 1 ? "ración" : "raciones"} sin usar.`); } }
+    { const r = girarRuleta(s, c, raciones, c.reloj || 0); if (r) { comida += r.dev; registro.push(r.texto); avisoRuleta = { turno: s.turno, texto: r.corto }; } }
     estado = "ciudad"; raciones = 0; atajo = false;
   }
   if (estado === "ciudad") {
@@ -828,6 +839,7 @@ function moverCorredor(s, c) {
     if (lleva !== null) { rescate = lleva; lleva = null; }
   }
   let sOut = { ...s, mapa, comida, materiales, conocimiento, marcas, registro, salidaAlcanzada, salidaConocida, pistasLeidas };
+  if (avisoRuleta) sOut = { ...sOut, aviso: avisoRuleta };
   if (rescate !== null) sOut = { ...sOut, pendientes: [...sOut.pendientes, { tipo: "herido", id: rescate }] };
   if (salidaConocida && !s.salidaConocida) {
     // la salida aparece en el mapa conocido

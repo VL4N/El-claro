@@ -521,7 +521,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
     for (let i = 0; i < 30 && s.corredores[0].estado === "fuera"; i++) { s = M.revelarTodo(s); s = M.avanzar(s); }
     ok(s.corredores[0].estado === "ciudad", `nivel ${nivel}: vuelve solo a la ciudad`);
     const turnos = s.turno - 1, gastadas = Math.floor(turnos / M.TICK_ECONOMIA);
-    ok(s.comida >= comida0 - 8 + (8 - gastadas - 1) && /sin usar/.test(s.registro.join(" ")), `nivel ${nivel}: las raciones que sobran vuelven a la despensa`);
+    ok(s.comida >= comida0 - 8 && s.comida <= comida0 + gastadas + 1 && /Ruleta de la despensa/.test(s.registro.join(" ")) && s.aviso && /Ruleta/.test(s.aviso.texto), `nivel ${nivel}: al volver con raciones de sobra gira la ruleta`);
   }
   // destino al otro lado de la ciudad: la ruta la rodea
   let s = M.revelarTodo(M.nuevaPartida(21));
@@ -547,6 +547,20 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
     t = M.revelarTodo(t); t = M.avanzar(t);
     ok(t.corredores[0].raciones === 2 && M.tiempoRestante(t, t.corredores[0]).ticks === 12, "a los 6 segundos gasta la primera");
     ok(M.racionesDevueltas(t, 2, 0) === 2 && M.racionesDevueltas(t, 2, 3) === 1, "una ración empezada no se devuelve");
+  }
+  // la ruleta: tres resultados, reparto 1-2-1, nunca devuelve más de lo que sobra
+  {
+    const base = M.nuevaPartida(21), c = base.corredores[0];
+    const cuenta = { nada: 0, mitad: 0, todo: 0 };
+    let total = 0;
+    for (let t = 1; t <= 400; t++) {
+      const r = M.girarRuleta({ ...base, turno: t }, c, 5, 0);
+      cuenta[r.resultado]++; total += r.dev;
+      ok(r.dev >= 0 && r.dev <= 5 && (r.resultado !== "todo" || r.dev === 5) && (r.resultado !== "nada" || r.dev === 0) && (r.resultado !== "mitad" || r.dev === 3), "resultado coherente de la ruleta");
+    }
+    ok(cuenta.nada > 60 && cuenta.todo > 60 && cuenta.mitad > 140, `la ruleta reparte los tres resultados (${JSON.stringify(cuenta)})`);
+    ok(total / 400 > 2 && total / 400 < 3.3, `en promedio vuelve cerca de la mitad (${(total / 400).toFixed(2)} de 5)`);
+    ok(M.girarRuleta(base, c, 1, 3) === null && M.girarRuleta(base, c, 0, 0) === null, "sin raciones enteras de sobra no hay ruleta");
   }
   // con Despensa no se puede fabricar comida saliendo y entrando
   let f = { ...M.nuevaPartida(21), arbol: { despensa: true } };
