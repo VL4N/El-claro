@@ -41,6 +41,7 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 - **Las ruinas se ven dentro del juego** en la vista 3D: muros, suelo, marcas, escombros y arco. La puerta del arco se abre al forjar la llave. `arte/blender/empaquetar_web.py` prepara los archivos en `juego/arte/` (1,8 MB en lugar de 9).
 - Para la vista de corte se hizo un muro bajo y macizo. Hundir los muros altos dejaba asomar el remate roto y no se distinguía qué celda era muro.
+- **Cinco tipos de muro nuevos** (`arte/blender/muro_tipos.py`): bloques gigantes, cornisa, nicho tallado, derrumbe y musgo. El autor señaló que todos los muros parecían el mismo. El juego usa siete: los cinco y dos de los sillares comunes. El paquete sube a 2,3 MB.
 - Si los modelos no cargan, el juego sigue con las formas simples. Comprobado con la versión de un solo archivo fuera de su carpeta.
 
 **Medido, solo muros** (193 muros, 404.000 triángulos, gráfica Intel UHD 620, pantalla de 390 x 780)
@@ -56,6 +57,8 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 **Medido en el juego** (tablero grande revelado entero, a 390 px, nitidez 1,5): 15 ms por cuadro y 18 durante el giro. Si el dispositivo no llega, el juego baja solo la nitidez hasta 1.
 
+Con siete tipos de muro en lugar de dos, medido en alternancia: 17 y 18 ms. No hay diferencia apreciable.
+
 Para 60 fps hay que estar por debajo de 16,7. Falta medir en el celular del autor.
 
 **Decidido**
@@ -63,6 +66,8 @@ Para 60 fps hay que estar por debajo de 16,7. Falta medir en el celular del auto
 - **Piedra fotografiada en lugar de fórmulas.** Pedido del autor: más realismo sin perder fps.
 - **Las texturas se comparten.** Los modelos livianos van en `.gltf` + `.bin` y apuntan a `arte/texturas/`, para que cada foto se cargue una sola vez.
 - **El reflejo del cielo queda apagado.** Cuesta de 2 a 5 ms y en piedra seca casi no se ve. El brillo del sol sí queda.
+- **Cada muro conserva su aspecto al girar.** El tipo depende de la celda donde nació, no de la que ocupa. Consecuencia para el juego: reconocer un muro ayuda a deducir el patrón. Un muro recordado se dibuja como se vio la última vez, para no delatar lo que cambió.
+- **El destino de los modelos es Unreal.** Lo dijo el autor. Los `.gltf` y las texturas se importan allí; las reglas de `motor.js` habrá que reescribirlas.
 - **Sombras fijas:** solo se recalculan cuando cambia lo que se ve del laberinto, y durante el giro una de cada cuatro veces.
 - **El suelo es más oscuro que los muros y lo que no está a la vista se apaga**, para que los pasillos se lean.
 

@@ -1944,6 +1944,22 @@ function dibujarMini() {
   g.strokeStyle = css("--acento"); g.lineWidth = 2;
   g.strokeRect((E.cx - E.tam * 0.7) * T, (E.cz - E.tam * 0.7) * T, E.tam * 1.4 * T, E.tam * 1.4 * T);
 }
+// Cada muro conserva su aspecto cuando el laberinto gira: se elige por la celda donde nació, no por donde está ahora.
+// `g` es el giro en que se vio por última vez, así un muro recordado no delata lo que cambió después.
+let origenes = { patron: null, tablas: [] };
+function origenDe(x, y, g) {
+  if (origenes.patron !== s.patron) origenes = { patron: s.patron, tablas: [Array.from({ length: N * N }, (_, i) => i)] };
+  const t = origenes.tablas;
+  while (t.length <= g) {
+    const antes = t[t.length - 1], nueva = new Array(N * N), giro = t.length;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = M.desplazarCoord(i, j, s.patron, giro); nueva[q.y * N + q.x] = antes[j * N + i]; }
+    t.push(nueva);
+  }
+  const o = t[Math.max(0, g)][y * N + x];
+  return [o % N, Math.floor(o / N)];
+}
+const MUROS = [["muro-1", 0.19], ["muro-2", 0.15], ["muro-gigante", 0.17], ["muro-cornisa", 0.13], ["muro-nicho", 0.09], ["muro-derrumbe", 0.13], ["muro-musgo", 0.14]];   // tipo y qué parte del laberinto ocupa
+function tipoDeMuro(azar) { for (const [nombre, parte] of MUROS) { if (azar < parte) return nombre; azar -= parte; } return MUROS[0][0]; }
 function reconstruir3D() {
   const n = N;
   if (E.n !== n) {
@@ -1976,9 +1992,9 @@ function reconstruir3D() {
     const cx = x + 0.5 - (an && an.filas[y] ? an.filas[y] * resto : 0), cz = y + 0.5 - (an && an.cols[x] ? an.cols[x] * resto : 0);
     if (ch === "#") {
       if (R) {
-        const alto = 0.9 + azar2(x, y, s.semilla) * 0.2, tono = 0.88 + azar2(x, y, 3) * 0.2;
+        const [ox, oy] = origenDe(x, y, s.vistoEn[y][x]), alto = 0.9 + azar2(ox, oy, s.semilla) * 0.2, tono = 0.88 + azar2(ox, oy, 3) * 0.2;
         // en corte va un muro bajo y macizo, que marca bien su celda
-        R.poner(E.corte ? "muro-bajo" : "muro-" + (1 + Math.floor(azar2(x, y, 21) * 3)), cx, 0, cz, Math.floor(azar2(x, y, 22) * 4) * Math.PI / 2, alto, new THREE.Color(tono, tono, tono), f);
+        R.poner(E.corte ? "muro-bajo" : tipoDeMuro(azar2(ox, oy, s.semilla + 21)), cx, 0, cz, Math.floor(azar2(ox, oy, 22) * 4) * Math.PI / 2, alto, new THREE.Color(tono, tono, tono), f);
         continue;
       }
       const alto = altoMuro() * (0.9 + azar2(x, y, s.semilla) * 0.2);   // ruinas: ninguna pared mide igual
@@ -2028,7 +2044,7 @@ function reconstruir3D() {
   E.suelo.count = is; E.muros.count = im;
   if (R) {
     R.listo();
-    const firma = s.conocido.join("") + [E.corte, s.llave, s.huertos, s.taller, s.enfermeria, resto].join();
+    const firma = s.conocido.join("") + [s.giro, E.corte, s.llave, s.huertos, s.taller, s.enfermeria, resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
     if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
   }

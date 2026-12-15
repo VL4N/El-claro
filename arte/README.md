@@ -30,7 +30,12 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 
 | Objeto | Archivo | Triángulos |
 |---|---|---|
-| Muro, tres variantes | `muro-liviano-1` a `3` | 2.000 a 2.200 |
+| Muro de sillares, tres variantes (el juego usa la 1 y la 2) | `muro-liviano-1` a `3` | 2.000 a 2.200 |
+| Muro de bloques gigantes | `muro-gigante` | 1.680 |
+| Muro con zócalo y cornisa | `muro-cornisa` | 2.408 |
+| Muro con nicho tallado | `muro-nicho` | 3.668 |
+| Muro derrumbado | `muro-derrumbe` | 2.345 |
+| Muro cubierto de musgo | `muro-musgo` | 2.036 |
 | Muro bajo, para la vista de corte | `muro-bajo` | 886 |
 | Losa limpia, con musgo, rota | `losa-liviana-*` | 72, 282, 646 |
 | Marca clara y borrosa | `marca-liviana-*` | 628, 318 |
@@ -42,7 +47,8 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 
 Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con piedra por fórmulas.
 
-Pendiente: casa, huerto, taller, enfermería y corredor animado. 
+Pendiente: casa, huerto, taller, enfermería y corredor animado.
+
 ## Cómo llegan al juego
 
 ```

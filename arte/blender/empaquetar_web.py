@@ -10,7 +10,7 @@ import numpy as np
 ARTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(os.path.dirname(ARTE), "juego", "arte")
 os.makedirs(SALIDA, exist_ok=True)
-MODELOS = ["muro-bajo", "muro-liviano-1", "muro-liviano-2", "muro-liviano-3", "losa-liviana-limpia", "losa-liviana-musgo", "losa-liviana-rota",
+MODELOS = ["muro-bajo", "muro-liviano-1", "muro-liviano-2", "muro-gigante", "muro-cornisa", "muro-nicho", "muro-derrumbe", "muro-musgo", "losa-liviana-limpia", "losa-liviana-musgo", "losa-liviana-rota",
            "marca-liviana-clara", "marca-liviana-borrosa", "escombros-livianos-monton", "escombros-livianos-pesado", "arco-liviano"]
 TIPO = {5126: "f", 5123: "H", 5125: "I", 5121: "B"}
 CUANTOS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
