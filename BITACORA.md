@@ -26,6 +26,30 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-15 · Sesión 40: dirección de arte, ruinas antiguas
+
+**Hecho**
+
+- El autor preguntó por qué Unreal se ve difícil, si los objetos se diseñan en Blender o en Unreal, y concluyó que primero va el entorno. Se le dio el orden habitual: forma, textura y animación en Blender; terreno, luz y colocación en el motor.
+- Eligió las tres decisiones de base: **ruinas antiguas**, **piedra tallada** y **muros altos con pasillos anchos**.
+- Aplicadas a la escena web: muros de unos 8 metros con altura variable, texturas de sillares y losas hechas por código, musgo al azar, bruma oscura sobre lo no explorado, luz baja de costado, y la gente pequeña frente a los muros. Botón de corte para bajar los muros y ver los pasillos.
+- Documento `docs/08-direccion-de-arte.md` con las decisiones, la escala en metros, la paleta y la lista de objetos a modelar.
+
+**Decidido**
+
+- **Primero el lugar, después los objetos.** La dirección de arte se escribe antes de modelar.
+- **La escena 3D tiene paleta propia**, ya no usa los colores del tema de la página. Motivo: un mundo de piedra no puede cambiar de color según el modo claro u oscuro del teléfono.
+- **Escala: una celda son 6 metros.** Sirve igual en Blender y en Unreal.
+- **Los muros altos tapan los pasillos, y eso se resuelve con el corte y la vista desde arriba, no bajando los muros.** Motivo: la altura es la decisión del autor y es lo que da la sensación buscada; jugar con comodidad es otra necesidad y tiene su propio control.
+- **Unreal no es imposible, es más lento y depende del autor:** esta sesión no puede ejecutarlo, parte del proyecto no es texto, y el aspecto de Manor Lords depende sobre todo del arte. Lo vuelve viable una sesión de Claude Code en su computadora.
+
+**Siguiente**
+
+- Que el autor mire el entorno y diga si es el mundo que imaginaba.
+- Preparar la escena para cargar modelos de Blender en lugar de formas simples.
+
+---
+
 ## 2026-12-15 · Sesión 39: el giro se ve y la ciudad muestra lo construido
 
 **Hecho**
