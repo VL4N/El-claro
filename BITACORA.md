@@ -26,6 +26,21 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-15 · Sesión 42: cómo seguir desde la computadora del autor
+
+**Hecho**
+
+- El autor instaló Blender en su computadora y preguntó si el asistente puede conectarse a ella.
+- Se confirmó que no desde la nube: su equipo es Windows y esa conexión no está disponible para su cuenta. La forma es abrir una sesión de Claude Code en esa computadora.
+- `CLAUDE.md` ahora incluye una orientación del proyecto para que una sesión nueva sepa dónde está todo y en qué punto quedó.
+
+**Decidido**
+
+- **Dos sesiones, dos trabajos.** La de la nube sigue con el motor, las pruebas, la versión web y los modelos por script. La local, cuando exista, hace lo que pide la máquina del autor: su Blender con interfaz y, más adelante, Unreal.
+- **El repositorio es el punto de encuentro.** Todo lo que una sesión necesita saber de la otra tiene que estar escrito ahí.
+
+---
+
 ## 2026-12-15 · Sesión 41: Blender funciona en la sesión en la nube
 
 **Hecho**

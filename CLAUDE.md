@@ -1,7 +1,34 @@
-# Convenciones del repositorio
+# El Claro
+
+Juego de estrategia en tiempo real con pausa, para un jugador: una ciudad encerrada en un laberinto que gira. El autor es DIAF. Se juega en https://vl4n.github.io/El-claro/
+
+## Para orientarse rápido
+
+- `BITACORA.md`: qué se hizo y qué se decidió en cada sesión, con los motivos. Leer las últimas entradas antes de tocar nada.
+- `docs/01` a `docs/08`: diseño. Lo más reciente es `07-vista-3d.md` y `08-direccion-de-arte.md`.
+- `juego/motor.js`: todas las reglas, lógica pura, sin pantalla. `juego/pruebas.mjs` las prueba: `node juego/pruebas.mjs`.
+- `juego/index.html`: la interfaz, con dos vistas del mismo estado: cuadrados (2D) y escena 3D con Three.js.
+- `arte/`: modelos hechos en Blender por script. Ver `arte/README.md`.
+
+## Dónde está el proyecto
+
+- La estrategia está implementada: niebla, patrones de giro, corredores con rasgos, facciones, árbol de conocimiento, cinco niveles.
+- La vista 3D es una maqueta con formas hechas por código. Dirección de arte decidida: ruinas antiguas de piedra tallada, muros de 8 m, una celda son 6 m.
+- En curso: modelar los objetos en Blender (lista en `docs/08-direccion-de-arte.md`) y cargarlos en la escena en lugar de las formas simples.
+- Meta a futuro del autor: un aspecto parecido a Manor Lords, posiblemente en Unreal Engine. El motor de reglas se portaría; los modelos `.glb` sirven igual.
+
+## Blender
+
+- Los scripts de `arte/blender/` usan Blender como módulo (`pip install bpy`) o un Blender instalado: `blender --background --python arte/blender/muro.py -- 1`.
+- En una sesión que corra en la computadora del autor (Windows, "TecAtril") se puede usar su Blender directamente. Desde una sesión en la nube no se puede acceder a esa computadora.
+- Cada script exporta un `.glb` a `arte/modelos/` y una vista previa a `arte/vistas/` con una persona de 1,8 m para la escala.
+
+## Convenciones
 
 - Idioma: todo en español (documentos, commits, issues, código y comentarios).
 - Autor de los commits: DIAF. No agregar líneas de coautoría ni de sesión al final de los mensajes de commit.
 - Cada sesión de trabajo deja una entrada en `BITACORA.md` y un comentario en la issue #8 (Diario de desarrollo).
-- El avance se sigue con las issues de fase (etiqueta `seguimiento`). Marcar casillas y cerrar sub-issues a medida que se completan.
-- No pasar a la siguiente fase sin que la actual haya pasado su puerta de decisión.
+- El avance se sigue con las issues de fase (etiqueta `seguimiento`).
+- Después de subir cambios a `juego/`, comprobar que la publicación en GitHub Pages terminó bien antes de decir que está publicado.
+- No publicar una versión nueva mientras el autor está jugando sin avisarle: la página se recarga.
+- El autor juega sobre todo desde el celular. Probar a 390 px de ancho.
