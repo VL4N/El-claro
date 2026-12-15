@@ -26,6 +26,27 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-15 · Sesión 41: Blender funciona en la sesión en la nube
+
+**Hecho**
+
+- El autor preguntó si el asistente puede hacer los modelos en Blender. Se comprobó que sí: Blender 5.3 se instala como módulo de Python y se maneja sin interfaz, por scripts.
+- Primer modelo: un tramo de muro de las ruinas (`arte/blender/muro.py`), con sillares en hiladas, juntas alternadas, cantos gastados, remate roto y musgo. Exporta `arte/modelos/muro-1.glb` y una vista previa con una persona de 1,8 m para la escala.
+
+**Decidido**
+
+- **Corrección de lo dicho antes:** el asistente había afirmado que Blender exigía una sesión en la computadora del autor. Eso vale para manejar el Blender del autor con su interfaz; para generar modelos por script no hace falta.
+- **Un script por objeto, con semilla.** Motivo: los modelos se pueden regenerar, variar y revisar como cualquier otro código, y quedan en el repositorio junto a su vista previa.
+- **Formato glTF binario (.glb).** Sirve para la escena web y se importa en Unreal.
+- **Límite:** lo hecho por script son formas construidas con reglas. Sirve bien para piedra, muros y edificios simples. Para un corredor con buena anatomía y animación hará falta modelado a mano o un modelo generado.
+
+**Siguiente**
+
+- Cargar los modelos en la escena web en lugar de las formas simples.
+- Seguir con la lista de objetos.
+
+---
+
 ## 2026-12-15 · Sesión 40: dirección de arte, ruinas antiguas
 
 **Hecho**
