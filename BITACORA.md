@@ -44,6 +44,8 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 - **Cinco tipos de muro nuevos** (`arte/blender/muro_tipos.py`): bloques gigantes, cornisa, nicho tallado, derrumbe y musgo. El autor señaló que todos los muros parecían el mismo. El juego usa siete: los cinco y dos de los sillares comunes. El paquete sube a 2,3 MB.
 - **Seis suelos que encajan entre sí:** limpio, musgo, hundido, levantado, tierra y tallado. El autor vio que el suelo con huecos no tenía la misma figura que los demás: estaba cortado en cuadros de 1 m y la foto tiene hiladas de 40 cm. Ahora cada piedra suelta sigue las juntas de la foto. El paquete queda en 2,5 MB.
 - **Tres casas** (`arte/blender/casas.py`), una por solar de la plaza: a dos aguas con leña, de tablones con toldo, y de techo en punta sobre un muro viejo. Barro, tablones y paja fotografiados (Poly Haven, CC0), descargados con permiso del autor. El paquete queda en 3,6 MB.
+- **Huerto, taller y enfermería** (`arte/blender/edificios.py`), con los materiales de las casas y sin descargar nada. Para lo blanco y la tela se aclaró la foto del barro (`cal.py`). El paquete queda en 4,1 MB.
+- La etiqueta del taller era una letra blanca sobre círculo blanco con el tema oscuro. Corregida.
 - Si los modelos no cargan, el juego sigue con las formas simples. Comprobado con la versión de un solo archivo fuera de su carpeta.
 
 **Medido, solo muros** (193 muros, 404.000 triángulos, gráfica Intel UHD 620, pantalla de 390 x 780)
@@ -63,6 +65,8 @@ Con siete tipos de muro en lugar de dos, medido en alternancia: 17 y 18 ms. No h
 
 Con las casas, en vista de corte: 12 ms. No se midió la vista normal.
 
+Con los tres edificios, muros altos y todo revelado: unos 20 ms, como en la tanda de los suelos.
+
 Suelos variados contra suelo todo liso, en la misma tanda: unos 20 ms los dos. Esa tanda salió más lenta que las primeras también con el suelo liso, así que la cifra que vale es la del celular.
 
 Para 60 fps hay que estar por debajo de 16,7. Publicado y probado por el autor en su celular: va fluido (impresión suya, sin cifra).
@@ -75,13 +79,15 @@ Para 60 fps hay que estar por debajo de 16,7. Publicado y probado por el autor e
 - **Cada muro conserva su aspecto al girar.** El tipo depende de la celda donde nació, no de la que ocupa. Consecuencia para el juego: reconocer un muro ayuda a deducir el patrón. Un muro recordado se dibuja como se vio la última vez, para no delatar lo que cambió.
 - **El destino de los modelos es Unreal.** Lo dijo el autor. Los `.gltf` y las texturas se importan allí; las reglas de `motor.js` habrá que reescribirlas.
 - **La base de las casas es piedra del laberinto.** La gente construye con lo que encuentra; lo antiguo y lo nuevo se distinguen por el material.
+- **La enfermería lleva un corazón, no una cruz roja.** La cruz roja sobre blanco es un emblema protegido.
 - **Sombras fijas:** solo se recalculan cuando cambia lo que se ve del laberinto, y durante el giro una de cada cuatro veces.
 - **El suelo es más oscuro que los muros y lo que no está a la vista se apaga**, para que los pasillos se lean.
 
 **Siguiente**
 
 - La ruta planeada no se dibuja mientras el corredor sigue en la ciudad. Ya pasaba antes de esta sesión; decidir si se corrige.
-- Modelar huerto, taller y enfermería, que siguen siendo formas simples y ahora desentonan junto a las casas. Después, los corredores.
+- Con los muros altos, los del sur tapan la plaza casi entera. Decidir si se bajan solo los que quedan delante de la ciudad.
+- Modelar los corredores, lo último que sigue siendo forma simple.
 
 ---
 

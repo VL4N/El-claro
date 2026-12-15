@@ -9,6 +9,7 @@ Materiales fotografiados de [Poly Haven](https://polyhaven.com/license), licenci
 | `rock_tile_floor` | Losas del suelo | https://polyhaven.com/a/rock_tile_floor |
 | `weathered_planks` | Tablones y vigas de las casas | https://polyhaven.com/a/weathered_planks |
 | `clay_plaster` | Paredes de barro y toldo | https://polyhaven.com/a/clay_plaster |
+| `clay_plaster_cal` | Paredes encaladas, tela y hojas. Hecha con `arte/blender/cal.py` a partir de `clay_plaster`; solo el color | |
 | `reed_roof_04` | Techos de paja | https://polyhaven.com/a/reed_roof_04 |
 
 Tres imágenes por textura: `diff` es el color, `nor_gl` el relieve y `rough` la rugosidad (lo oscuro brilla, lo claro es mate). Todos los modelos livianos comparten estos archivos.

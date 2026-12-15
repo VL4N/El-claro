@@ -55,7 +55,7 @@ def pared(p, a, b, alto, foto="barro", base=0.0, tono=1.0, pico=0.0):
         fila = []
         for j in range(n + 1):
             q = a + d * j / n; tope = alto + pico * (1 - abs(2 * j / n - 1)); z = base + (tope - base) * i / 3
-            bulto = 0.05 * noise.noise(Vector((q.x * 1.1 + fase, q.y * 1.1, z * 1.3))) if foto == "barro" and 0 < j < n else 0
+            bulto = 0.05 * noise.noise(Vector((q.x * 1.1 + fase, q.y * 1.1, z * 1.3))) if foto in ("barro", "cal") and 0 < j < n else 0
             fila.append(q + fuera * bulto + Vector((0, 0, z)))
         pts.append(fila)
     def color(c):
@@ -225,5 +225,6 @@ def hacer(n):
     persona(-2.6, -2.75)
     vista(f"casa-{n}", (9.2, -9.8, 7.4), (0, 0, 1.75))
 
-for n in (1, 2, 3):
-    if sys.argv[-1] in (str(n), "todas"): hacer(n)
+if __name__ == "__main__":
+    for n in (1, 2, 3):
+        if sys.argv[-1] in (str(n), "todas"): hacer(n)

@@ -11,7 +11,7 @@ ARTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(os.path.dirname(ARTE), "juego", "arte")
 os.makedirs(SALIDA, exist_ok=True)
 MODELOS = ["muro-bajo", "muro-liviano-1", "muro-liviano-2", "muro-gigante", "muro-cornisa", "muro-nicho", "muro-derrumbe", "muro-musgo", "losa-liviana-limpia", "losa-liviana-musgo", "losa-liviana-hundida", "losa-liviana-levantada", "losa-liviana-tierra", "losa-liviana-tallada",
-           "marca-liviana-clara", "marca-liviana-borrosa", "escombros-livianos-monton", "escombros-livianos-pesado", "arco-liviano", "casa-1", "casa-2", "casa-3"]
+           "marca-liviana-clara", "marca-liviana-borrosa", "escombros-livianos-monton", "escombros-livianos-pesado", "arco-liviano", "casa-1", "casa-2", "casa-3", "huerto", "taller", "enfermeria"]
 TIPO = {5126: "f", 5123: "H", 5125: "I", 5121: "B"}
 CUANTOS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
@@ -49,9 +49,10 @@ open(os.path.join(SALIDA, "ruinas.bin"), "wb").write(todo)
 json.dump(indice, open(os.path.join(SALIDA, "ruinas.json"), "w", newline="\n"), separators=(",", ":"))
 print("LISTO", {k: sum(p["i"] for p in v) // 3 for k, v in indice.items()}, len(todo) // 1024, "KB")
 
-FOTOS = {"piedra": "rock_boulder_dry", "musgo": "mossy_rock", "losa": "rock_tile_floor", "madera": "weathered_planks", "barro": "clay_plaster", "paja": "reed_roof_04"}
+FOTOS = {"piedra": "rock_boulder_dry", "musgo": "mossy_rock", "losa": "rock_tile_floor", "madera": "weathered_planks", "barro": "clay_plaster", "paja": "reed_roof_04", "cal": "clay_plaster_cal"}
 for nombre, archivo in FOTOS.items():
     for tipo, fin, lado, calidad in (("color", "diff", 1024, 72), ("relieve", "nor_gl", 1024, 72), ("rugosidad", "rough", 512, 70)):
+        if nombre == "cal" and tipo != "color": continue      # usa el relieve y la rugosidad del barro
         img = bpy.data.images.load(os.path.join(ARTE, "texturas", f"{archivo}_{fin}_1k.jpg"))
         img.colorspace_settings.name = "Non-Color"
         if lado != 1024: img.scale(lado, lado)

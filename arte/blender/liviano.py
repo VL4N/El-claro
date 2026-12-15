@@ -6,7 +6,8 @@ que se multiplican por la foto. Se exporta .gltf + .bin, y las imágenes quedan 
 from comun import *
 
 FOTOS = {"piedra": ("rock_boulder_dry", 1.8), "musgo": ("mossy_rock", 2.6), "losa": ("rock_tile_floor", 2.0),
-         "madera": ("weathered_planks", 2.0), "barro": ("clay_plaster", 2.0), "paja": ("reed_roof_04", 3.4)}   # archivo y metros que cubre la foto
+         "madera": ("weathered_planks", 2.0), "barro": ("clay_plaster", 2.0), "paja": ("reed_roof_04", 3.4),
+         "cal": ("clay_plaster", 2.0)}                    # barro encalado y tela: el mismo relieve, con el color aclarado (cal.py)   # archivo y metros que cubre la foto
 
 def material_foto(nombre):
     m = bpy.data.materials.get(nombre)
@@ -14,7 +15,7 @@ def material_foto(nombre):
     m = bpy.data.materials.new(nombre); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]
     ruta = os.path.join(RAIZ, "texturas", FOTOS[nombre][0])
-    color = N.new("ShaderNodeTexImage"); color.image = bpy.data.images.load(ruta + "_diff_1k.jpg")
+    color = N.new("ShaderNodeTexImage"); color.image = bpy.data.images.load(ruta + ("_cal" if nombre == "cal" else "") + "_diff_1k.jpg")
     tono = N.new("ShaderNodeVertexColor"); tono.layer_name = "Color"
     por = N.new("ShaderNodeMix"); por.data_type = "RGBA"; por.blend_type = "MULTIPLY"; por.inputs[0].default_value = 1
     L.new(color.outputs[0], por.inputs[6]); L.new(tono.outputs[0], por.inputs[7]); L.new(por.outputs[2], b.inputs["Base Color"])
@@ -34,6 +35,7 @@ class Liviana:
     def bloque(self, centro, tam, giro=(0, 0, 0), foto="piedra", tono=None, canto=0.06, roto=0.14, torcido=0.03, ocultas=(), fondo=0.3, deformar=None, apoyar=None):
         """Sillar de 44 triángulos o menos. `ocultas`: caras que nadie ve, como ((1, 1),) para +y."""
         rnd, bm = self.rnd, self.bm
+        self.antes = len(bm.faces)
         mitad = Vector(tam) / 2
         matriz = Matrix.Translation(centro) @ Matrix.Rotation(giro[2], 4, "Z") @ Matrix.Rotation(giro[1], 4, "Y") @ Matrix.Rotation(giro[0], 4, "X")
         tono = rnd.uniform(0.62, 1.0) if tono is None else tono
