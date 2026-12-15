@@ -88,7 +88,7 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":144,
+			"count":64,
 			"max":[
 				3,
 				0,
@@ -104,57 +104,57 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":144,
+			"count":64,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":144,
+			"count":64,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":144,
+			"count":64,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5123,
-			"count":216,
+			"count":96,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":1728,
+			"byteLength":768,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":1728,
+			"byteLength":768,
+			"byteOffset":768,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":3456,
+			"byteLength":512,
+			"byteOffset":1536,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":4608,
+			"byteLength":768,
+			"byteOffset":2048,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":432,
-			"byteOffset":6336,
+			"byteLength":192,
+			"byteOffset":2816,
 			"target":34963
 		}
 	],
@@ -166,7 +166,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":6768,
+			"byteLength":3008,
 			"uri":"losa-liviana-limpia.bin"
 		}
 	]

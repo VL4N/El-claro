@@ -37,13 +37,14 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 | Muro derrumbado | `muro-derrumbe` | 2.345 |
 | Muro cubierto de musgo | `muro-musgo` | 2.036 |
 | Muro bajo, para la vista de corte | `muro-bajo` | 886 |
-| Losa limpia, con musgo, rota | `losa-liviana-*` | 72, 282, 646 |
+| Suelo limpio, con musgo, hundido | `losa-liviana-limpia`, `-musgo`, `-hundida` | 32, 910, 958 |
+| Suelo levantado, de tierra, tallado | `losa-liviana-levantada`, `-tierra`, `-tallada` | 752, 1.238, 440 |
 | Marca clara y borrosa | `marca-liviana-*` | 628, 318 |
 | Escombros: montón y pesado | `escombros-livianos-*` | 1.188, 440 |
 | Arco de la salida | `arco-liviano` | 2.638 |
 
 - El arco trae dos nodos, `Arco` y `Puerta`. Para abrirlo se baja la puerta 5,6 m.
-- Las losas no se giran: el dibujo del suelo sigue de una celda a la otra.
+- Las losas no se giran: el dibujo del suelo sigue de una celda a la otra. Las piedras sueltas siguen las juntas de la foto, anotadas en `FILAS` (`losa_liviana.py`): si se cambia la foto, hay que medirlas otra vez.
 
 Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con piedra por fórmulas.
 

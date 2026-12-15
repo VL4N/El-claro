@@ -72,7 +72,7 @@ else {
   await piezas("escombros-livianos-pesado", [[10, 9.9, 1], [5, 11, 0]]);
   const suelos = [[], [], []];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!muros.some((c) => c[0] === x && c[1] === y)) { const r = azar(); suelos[r < 0.6 ? 0 : r < 0.86 ? 1 : 2].push([x, y, 0]); }
-  for (const [i, n] of ["limpia", "musgo", "rota"].entries()) await piezas("losa-liviana-" + n, suelos[i]);
+  for (const [i, n] of ["limpia", "musgo", "hundida"].entries()) await piezas("losa-liviana-" + n, suelos[i]);
 }
 // una persona de 1,8 m para la escala
 const gente = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.8, 10), new THREE.MeshLambertMaterial({ color: 0x3b7fc4 })); gente.position.set(0, 0.9, 0); gente.castShadow = true; scene.add(gente);

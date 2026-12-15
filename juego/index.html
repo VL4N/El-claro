@@ -899,7 +899,8 @@ function origenDe(x, y, g) {
   return [o % N, Math.floor(o / N)];
 }
 const MUROS = [["muro-1", 0.19], ["muro-2", 0.15], ["muro-gigante", 0.17], ["muro-cornisa", 0.13], ["muro-nicho", 0.09], ["muro-derrumbe", 0.13], ["muro-musgo", 0.14]];   // tipo y qué parte del laberinto ocupa
-function tipoDeMuro(azar) { for (const [nombre, parte] of MUROS) { if (azar < parte) return nombre; azar -= parte; } return MUROS[0][0]; }
+const SUELOS = [["losa-limpia", 0.36], ["losa-musgo", 0.18], ["losa-hundida", 0.13], ["losa-levantada", 0.14], ["losa-tierra", 0.13], ["losa-tallada", 0.06]];
+function elegirTipo(lista, azar) { for (const [nombre, parte] of lista) { if (azar < parte) return nombre; azar -= parte; } return lista[0][0]; }
 function reconstruir3D() {
   const n = N;
   if (E.n !== n) {
@@ -934,7 +935,7 @@ function reconstruir3D() {
       if (R) {
         const [ox, oy] = origenDe(x, y, s.vistoEn[y][x]), alto = 0.9 + azar2(ox, oy, s.semilla) * 0.2, tono = 0.88 + azar2(ox, oy, 3) * 0.2;
         // en corte va un muro bajo y macizo, que marca bien su celda
-        R.poner(E.corte ? "muro-bajo" : tipoDeMuro(azar2(ox, oy, s.semilla + 21)), cx, 0, cz, Math.floor(azar2(ox, oy, 22) * 4) * Math.PI / 2, alto, new THREE.Color(tono, tono, tono), f);
+        R.poner(E.corte ? "muro-bajo" : elegirTipo(MUROS, azar2(ox, oy, s.semilla + 21)), cx, 0, cz, Math.floor(azar2(ox, oy, 22) * 4) * Math.PI / 2, alto, new THREE.Color(tono, tono, tono), f);
         continue;
       }
       const alto = altoMuro() * (0.9 + azar2(x, y, s.semilla) * 0.2);   // ruinas: ninguna pared mide igual
@@ -944,8 +945,8 @@ function reconstruir3D() {
       continue;
     }
     if (R) {
-      const az = azar2(x, y, 11), tono = 0.66 + azar2(x, y, 5) * 0.1;   // más oscuro que los muros, para que se lean los pasillos
-      R.poner(ch !== "." || az < 0.6 ? "losa-limpia" : az < 0.86 ? "losa-musgo" : "losa-rota", cx, 0, cz, 0, 1, ch === "C" ? new THREE.Color(1.05, 0.8, 0.42) : new THREE.Color(tono, tono, tono), f);
+      const [ox, oy] = origenDe(x, y, s.vistoEn[y][x]), az = azar2(ox, oy, s.semilla + 11), tono = 0.66 + azar2(ox, oy, 5) * 0.1;   // más oscuro que los muros, para que se lean los pasillos
+      R.poner(ch === "." ? elegirTipo(SUELOS, az) : ch !== "C" && az < 0.3 ? "losa-musgo" : "losa-limpia", cx, 0, cz, 0, 1, ch === "C" ? new THREE.Color(1.05, 0.8, 0.42) : new THREE.Color(tono, tono, tono), f);
     }
     d.position.set(cx, 0, cz); d.scale.set(0.96, 0.06, 0.96); d.updateMatrix();
     const cs = (ch === "C" ? cCiudad : cPiso.clone().lerp(cMusgo, azar2(x, y, 11) < 0.22 ? 0.3 : 0)).clone().multiplyScalar(0.92 + azar2(x, y, 5) * 0.14);

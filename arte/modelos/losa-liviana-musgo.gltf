@@ -141,47 +141,47 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":490,
+			"count":1592,
 			"max":[
-				1.1859673261642456,
-				0.03999999910593033,
-				1.5690195560455322
+				2.658651351928711,
+				0.03315246105194092,
+				2.396944999694824
 			],
 			"min":[
-				-2.4474565982818604,
-				0.004000000189989805,
-				-2.3165931701660156
+				-2.513181686401367,
+				-0.044700101017951965,
+				-2.383967161178589
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":490,
+			"count":1592,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":490,
+			"count":1592,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":490,
+			"count":1592,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5123,
-			"count":630,
+			"count":2160,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":144,
+			"count":404,
 			"max":[
 				3,
 				0,
@@ -189,7 +189,7 @@
 			],
 			"min":[
 				-3,
-				0,
+				-0.03999999910593033,
 				-3
 			],
 			"type":"VEC3"
@@ -197,87 +197,87 @@
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":144,
+			"count":404,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":7,
 			"componentType":5126,
-			"count":144,
+			"count":404,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":144,
+			"count":404,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":9,
 			"componentType":5123,
-			"count":216,
+			"count":570,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":5880,
+			"byteLength":19104,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5880,
-			"byteOffset":5880,
+			"byteLength":19104,
+			"byteOffset":19104,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3920,
-			"byteOffset":11760,
+			"byteLength":12736,
+			"byteOffset":38208,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5880,
-			"byteOffset":15680,
+			"byteLength":19104,
+			"byteOffset":50944,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1260,
-			"byteOffset":21560,
+			"byteLength":4320,
+			"byteOffset":70048,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":22820,
+			"byteLength":4848,
+			"byteOffset":74368,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":24548,
+			"byteLength":4848,
+			"byteOffset":79216,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":26276,
+			"byteLength":3232,
+			"byteOffset":84064,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":27428,
+			"byteLength":4848,
+			"byteOffset":87296,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":432,
-			"byteOffset":29156,
+			"byteLength":1140,
+			"byteOffset":92144,
 			"target":34963
 		}
 	],
@@ -289,7 +289,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":29588,
+			"byteLength":93284,
 			"uri":"losa-liviana-musgo.bin"
 		}
 	]

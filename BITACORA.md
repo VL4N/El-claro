@@ -42,6 +42,7 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 - **Las ruinas se ven dentro del juego** en la vista 3D: muros, suelo, marcas, escombros y arco. La puerta del arco se abre al forjar la llave. `arte/blender/empaquetar_web.py` prepara los archivos en `juego/arte/` (1,8 MB en lugar de 9).
 - Para la vista de corte se hizo un muro bajo y macizo. Hundir los muros altos dejaba asomar el remate roto y no se distinguía qué celda era muro.
 - **Cinco tipos de muro nuevos** (`arte/blender/muro_tipos.py`): bloques gigantes, cornisa, nicho tallado, derrumbe y musgo. El autor señaló que todos los muros parecían el mismo. El juego usa siete: los cinco y dos de los sillares comunes. El paquete sube a 2,3 MB.
+- **Seis suelos que encajan entre sí:** limpio, musgo, hundido, levantado, tierra y tallado. El autor vio que el suelo con huecos no tenía la misma figura que los demás: estaba cortado en cuadros de 1 m y la foto tiene hiladas de 40 cm. Ahora cada piedra suelta sigue las juntas de la foto. El paquete queda en 2,5 MB.
 - Si los modelos no cargan, el juego sigue con las formas simples. Comprobado con la versión de un solo archivo fuera de su carpeta.
 
 **Medido, solo muros** (193 muros, 404.000 triángulos, gráfica Intel UHD 620, pantalla de 390 x 780)
@@ -58,6 +59,8 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 **Medido en el juego** (tablero grande revelado entero, a 390 px, nitidez 1,5): 15 ms por cuadro y 18 durante el giro. Si el dispositivo no llega, el juego baja solo la nitidez hasta 1.
 
 Con siete tipos de muro en lugar de dos, medido en alternancia: 17 y 18 ms. No hay diferencia apreciable.
+
+Suelos variados contra suelo todo liso, en la misma tanda: unos 20 ms los dos. Esa tanda salió más lenta que las primeras también con el suelo liso, así que la cifra que vale es la del celular.
 
 Para 60 fps hay que estar por debajo de 16,7. Falta medir en el celular del autor.
 

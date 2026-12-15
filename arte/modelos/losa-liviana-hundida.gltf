@@ -37,7 +37,7 @@
 		},
 		{
 			"doubleSided":true,
-			"name":"musgo",
+			"name":"losa",
 			"normalTexture":{
 				"index":3
 			},
@@ -48,22 +48,6 @@
 				"metallicFactor":0,
 				"metallicRoughnessTexture":{
 					"index":5
-				}
-			}
-		},
-		{
-			"doubleSided":true,
-			"name":"losa",
-			"normalTexture":{
-				"index":6
-			},
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":7
-				},
-				"metallicFactor":0,
-				"metallicRoughnessTexture":{
-					"index":8
 				}
 			}
 		}
@@ -91,16 +75,6 @@
 					},
 					"indices":9,
 					"material":1
-				},
-				{
-					"attributes":{
-						"POSITION":10,
-						"NORMAL":11,
-						"TEXCOORD_0":12,
-						"COLOR_0":13
-					},
-					"indices":14,
-					"material":2
 				}
 			]
 		}
@@ -129,18 +103,6 @@
 		{
 			"sampler":0,
 			"source":5
-		},
-		{
-			"sampler":0,
-			"source":6
-		},
-		{
-			"sampler":0,
-			"source":7
-		},
-		{
-			"sampler":0,
-			"source":8
 		}
 	],
 	"images":[
@@ -158,21 +120,6 @@
 			"mimeType":"image/jpeg",
 			"name":"rock_boulder_dry_rough_1k.jpg",
 			"uri":"../texturas/rock_boulder_dry_rough_1k.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"mossy_rock_nor_gl_1k.jpg",
-			"uri":"../texturas/mossy_rock_nor_gl_1k.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"mossy_rock_diff_1k.jpg",
-			"uri":"../texturas/mossy_rock_diff_1k.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"mossy_rock_rough_1k.jpg",
-			"uri":"../texturas/mossy_rock_rough_1k.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
@@ -194,213 +141,143 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":600,
+			"count":172,
 			"max":[
-				2,
-				0.009294301271438599,
-				1.0190752744674683
+				2.112499952316284,
+				-0.30000001192092896,
+				1.6041666269302368
 			],
 			"min":[
-				-2,
-				-0.25163230299949646,
-				-2.0285725593566895
+				-2.054166555404663,
+				-0.30000001192092896,
+				-1.5916666984558105
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":600,
+			"count":172,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":600,
+			"count":172,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":600,
+			"count":172,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5123,
-			"count":1386,
+			"count":258,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":158,
+			"count":1914,
 			"max":[
-				1.009636402130127,
-				0.019081242382526398,
-				1.0154907703399658
+				3,
+				0.001879379153251648,
+				3
 			],
 			"min":[
-				-2.03214168548584,
-				-0.24916663765907288,
-				-1.029207468032837
+				-3,
+				-0.3831343352794647,
+				-3
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":158,
+			"count":1914,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":7,
 			"componentType":5126,
-			"count":158,
+			"count":1914,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":158,
+			"count":1914,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":9,
 			"componentType":5123,
-			"count":378,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":10,
-			"componentType":5126,
-			"count":116,
-			"max":[
-				3,
-				0,
-				3
-			],
-			"min":[
-				-3,
-				0,
-				-3
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":11,
-			"componentType":5126,
-			"count":116,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":12,
-			"componentType":5126,
-			"count":116,
-			"type":"VEC2"
-		},
-		{
-			"bufferView":13,
-			"componentType":5126,
-			"count":116,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":14,
-			"componentType":5123,
-			"count":174,
+			"count":2616,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":7200,
+			"byteLength":2064,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":7200,
-			"byteOffset":7200,
+			"byteLength":2064,
+			"byteOffset":2064,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4800,
-			"byteOffset":14400,
+			"byteLength":1376,
+			"byteOffset":4128,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":7200,
-			"byteOffset":19200,
+			"byteLength":2064,
+			"byteOffset":5504,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2772,
-			"byteOffset":26400,
+			"byteLength":516,
+			"byteOffset":7568,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":1896,
-			"byteOffset":29172,
+			"byteLength":22968,
+			"byteOffset":8084,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1896,
-			"byteOffset":31068,
+			"byteLength":22968,
+			"byteOffset":31052,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1264,
-			"byteOffset":32964,
+			"byteLength":15312,
+			"byteOffset":54020,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1896,
-			"byteOffset":34228,
+			"byteLength":22968,
+			"byteOffset":69332,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":756,
-			"byteOffset":36124,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":1392,
-			"byteOffset":36880,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":1392,
-			"byteOffset":38272,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":928,
-			"byteOffset":39664,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":1392,
-			"byteOffset":40592,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":348,
-			"byteOffset":41984,
+			"byteLength":5232,
+			"byteOffset":92300,
 			"target":34963
 		}
 	],
@@ -412,8 +289,8 @@
 	],
 	"buffers":[
 		{
-			"byteLength":42332,
-			"uri":"losa-liviana-rota.bin"
+			"byteLength":97532,
+			"uri":"losa-liviana-hundida.bin"
 		}
 	]
 }
