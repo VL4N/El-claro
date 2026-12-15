@@ -5,7 +5,8 @@ que se multiplican por la foto. Se exporta .gltf + .bin, y las imágenes quedan 
 """
 from comun import *
 
-FOTOS = {"piedra": ("rock_boulder_dry", 1.8), "musgo": ("mossy_rock", 2.6), "losa": ("rock_tile_floor", 2.0)}   # archivo y metros que cubre la foto
+FOTOS = {"piedra": ("rock_boulder_dry", 1.8), "musgo": ("mossy_rock", 2.6), "losa": ("rock_tile_floor", 2.0),
+         "madera": ("weathered_planks", 2.0), "barro": ("clay_plaster", 2.0), "paja": ("reed_roof_04", 3.4)}   # archivo y metros que cubre la foto
 
 def material_foto(nombre):
     m = bpy.data.materials.get(nombre)

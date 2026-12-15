@@ -42,13 +42,14 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 | Marca clara y borrosa | `marca-liviana-*` | 628, 318 |
 | Escombros: montón y pesado | `escombros-livianos-*` | 1.188, 440 |
 | Arco de la salida | `arco-liviano` | 2.638 |
+| Casas: dos aguas, con toldo, en punta | `casa-1` a `3` | 2.003, 1.736, 2.049 |
 
 - El arco trae dos nodos, `Arco` y `Puerta`. Para abrirlo se baja la puerta 5,6 m.
 - Las losas no se giran: el dibujo del suelo sigue de una celda a la otra. Las piedras sueltas siguen las juntas de la foto, anotadas en `FILAS` (`losa_liviana.py`): si se cambia la foto, hay que medirlas otra vez.
 
 Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con piedra por fórmulas.
 
-Pendiente: casa, huerto, taller, enfermería y corredor animado.
+Pendiente: huerto, taller, enfermería y corredor animado.
 
 ## Cómo llegan al juego
 

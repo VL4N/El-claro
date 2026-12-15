@@ -1778,7 +1778,7 @@ async function cargarRuinas() {
     return t;
   };
   const bruma = new THREE.Color(RUINA.bruma).convertSRGBToLinear().multiplyScalar(0.42);   // más oscura que la del tablero, para que lo lejano se apague
-  await Promise.all(["piedra", "musgo", "losa"].map(async (n) => {
+  await Promise.all(["piedra", "musgo", "losa", "madera", "barro", "paja"].map(async (n) => {
     const [map, normalMap, roughnessMap] = await Promise.all([imagen(n + "-color", true), imagen(n + "-relieve"), imagen(n + "-rugosidad")]);
     const m = mats[n] = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 1, metalness: 0, vertexColors: true });
     // Dos agregados al material: lo que no está a la vista se apaga hacia la bruma, y la luz se calcula en lineal
@@ -2044,6 +2044,9 @@ function reconstruir3D() {
   }
   E.suelo.count = is; E.muros.count = im;
   if (R) {
+    // las casas en pie: cada solar tiene la suya hasta que se construye otra cosa
+    const c0 = (n - 1) / 2;
+    [s.huertos > 0, s.taller, s.enfermeria].forEach((ocupado, i) => { if (!ocupado) R.poner("casa-" + (i + 1), c0 - 0.5 + i, 0, c0 + 1.5); });
     R.listo();
     const firma = s.conocido.join("") + [s.giro, E.corte, s.llave, s.huertos, s.taller, s.enfermeria, resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
@@ -2066,20 +2069,20 @@ function reconstruir3D() {
       E.cosas.add(pieza(E.caja, cVerde.clone().multiplyScalar(0.75), xh, 0.06, cz, 0.9, 0.08, 0.9));
       for (let k = -1; k <= 1; k++) E.cosas.add(pieza(E.caja, cVerde, xh + k * 0.26, 0.14, cz, 0.12, 0.12, 0.78));
       cartel(s.huertos > 1 ? "H" + s.huertos : "H", xh, 0.75, css("--salida"));
-    } else casa(xh, cPapel, cAcento);
+    } else if (!R) casa(xh, cPapel, cAcento);
     // centro: taller. Con taller, un edificio oscuro con chimenea
     const xt = c0 + 0.5;
     if (s.taller) {
       casa(xt, cSuave, cTinta, 0.6);
       E.cosas.add(pieza(E.caja, cTinta, xt + 0.2, 0.95, cz - 0.15, 0.12, 0.4, 0.12));
       cartel("T", xt, 1.45, css("--tinta"));
-    } else casa(xt, cPapel, cAcento);
+    } else if (!R) casa(xt, cPapel, cAcento);
     // este: enfermería. Con enfermería, un edificio blanco de techo plano con una cruz
     const xe = c0 + 1 + 0.5;
     if (s.enfermeria) {
       E.cosas.add(pieza(E.caja, cBlanco, xe, 0.3, cz, 0.7, 0.55, 0.7), pieza(E.caja, cRojo, xe, 0.6, cz, 0.42, 0.05, 0.12), pieza(E.caja, cRojo, xe, 0.6, cz, 0.12, 0.05, 0.42));
       cartel("E", xe, 1.05, "#c2452d");
-    } else casa(xe, cPapel, cAcento);
+    } else if (!R) casa(xe, cPapel, cAcento);
     // la llave, cuando está forjada, se ve en el centro de la plaza
     if (s.llave) {
       E.cosas.add(pieza(E.caja, cOro, c0 + 0.5, 0.2, c0 + 0.5, 0.16, 0.36, 0.16));
