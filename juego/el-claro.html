@@ -248,7 +248,7 @@
   <div class="leyenda">
     <p><b>Todo pasa a la vez.</b> Pulsa Jugar y el tiempo corre. Pausa cuando quieras para pensar; también con la barra espaciadora. La partida se guarda sola: si cierras o cambias de pantalla, se pausa y la retomas donde la dejaste.</p>
     <p><b>Letras.</b> En las dos vistas los hallazgos llevan la misma letra y el mismo color: M escombros, P escombros pesados, K marca, B marca borrosa, S salida. Las de borde grueso, P y B, piden a un corredor concreto.</p>
-    <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D la cámara mira en diagonal desde arriba, con ángulo fijo: arrastra para moverte por el mapa, pellizca o usa la rueda para acercar, y toca una celda para elegirla. Los botones de la esquina acercan, alejan, vuelven a la ciudad, hacen que la cámara siga al corredor elegido, y el último cambia a mirar desde arriba, como la cuadrícula pero con volumen. Abajo a la izquierda hay un mapa pequeño de todo el laberinto: tócalo para ir a esa zona. Los bordes llevan las letras y números de las celdas, los mismos que nombra el registro. Tocar a un corredor en el mapa lo elige.</p>
+    <p><b>Dos vistas.</b> El botón 3D de arriba cambia entre la vista de cuadrados y una escena con volumen. Es la misma partida. En 3D la cámara mira en diagonal desde arriba, con ángulo fijo: arrastra para moverte por el mapa, pellizca o usa la rueda para acercar, y toca una celda para elegirla. Los botones de la esquina acercan, alejan, vuelven a la ciudad, hacen que la cámara siga al corredor elegido, y el último cambia a mirar desde arriba, como la cuadrícula pero con volumen. Abajo a la izquierda hay un mapa pequeño de todo el laberinto: tócalo para ir a esa zona. Los bordes llevan las letras y números de las celdas, los mismos que nombra el registro. Tocar a un corredor en el mapa lo elige. Cuando el laberinto gira, las filas y columnas que se mueven se deslizan a la vista. En la plaza se ve lo que construiste: el campo del huerto (H), el taller con chimenea (T), la enfermería con su cruz (E) y la llave (L).</p>
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada ración le dura 6 segundos desde que sale, y sin raciones cae. Si vuelve con raciones enteras de sobra, gira la ruleta de la despensa: una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad, y una de cada cuatro ninguna. Llevar de más es una apuesta. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
@@ -1408,7 +1408,14 @@ function tick() {
   posPrevias = new Map(s.corredores.map((k) => [k.id, { x: k.x, y: k.y, estado: k.estado }]));
   const giros = s.historial.length, eventos = s.eventos.length;
   s = M.avanzar(s);
-  if (s.historial.length !== giros) giroVisto = null;
+  if (s.historial.length !== giros) {
+    giroVisto = null;
+    if (vista3D && E) {
+      const filas = {}, cols = {};
+      for (const l of s.lineasMovidas) if (l.paso) (l.tipo === "fila" ? filas : cols)[l.indice] = l.paso;
+      E.anim = { t0: performance.now(), dur: 900, filas, cols };
+    }
+  }
   if (s.eventos.length !== eventos) mostrarEvento(s.eventos[s.eventos.length - 1]);
   fraccion = 0;
   render();
@@ -1836,6 +1843,13 @@ function reconstruir3D() {
   E.scene.background = cPapel;
   E.base.material.color = cNiebla.clone().multiplyScalar(0.86); E.base.position.set(n / 2, -0.04, n / 2);
   const visibles = M.visibleAhora(s), d = new THREE.Object3D();
+  // durante un giro, lo que se movió arranca desde donde estaba y se desliza hasta su celda nueva
+  let an = E.anim, resto = 0;
+  if (an) {
+    const p = Math.min(1, (performance.now() - an.t0) / an.dur);
+    resto = (1 - p) * (1 - p);
+    if (p >= 1 || pausado) { E.anim = null; an = null; resto = 0; }
+  }
   let is = 0, im = 0;
   for (const g of [E.cosas]) while (g.children.length) g.remove(g.children[0]);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -1843,7 +1857,7 @@ function reconstruir3D() {
     if (ch === "?") continue;
     const visible = visibles.has(y * n + x), viejo = !visible && s.vistoEn[y][x] < s.giro;
     const f = visible ? 0 : viejo ? 0.5 : 0.2;   // cuánto se apaga hacia la niebla
-    const cx = x + 0.5, cz = y + 0.5;
+    const cx = x + 0.5 - (an && an.filas[y] ? an.filas[y] * resto : 0), cz = y + 0.5 - (an && an.cols[x] ? an.cols[x] * resto : 0);
     if (ch === "#") {
       d.position.set(cx, ALTO_MURO / 2, cz); d.scale.set(1, ALTO_MURO, 1); d.updateMatrix();
       E.muros.setMatrixAt(im, d.matrix); E.muros.setColorAt(im, cPared.clone().lerp(cNiebla, f)); im++;
@@ -1873,12 +1887,40 @@ function reconstruir3D() {
   }
   E.suelo.count = is; E.muros.count = im;
   for (const m of [E.suelo, E.muros]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-  // la ciudad: tres casas en la fila sur de la plaza
-  const c0 = (n - 1) / 2;
-  for (let i = -1; i <= 1; i++) {
-    const cx = c0 + i + 0.5, cz = c0 + 1 + 0.5;
-    const techo = pieza(E.geo.cono, cAcento, cx, 0.72, cz); techo.rotation.y = Math.PI / 4;
-    E.cosas.add(pieza(E.caja, cPapel, cx, 0.28, cz, 0.62, 0.5, 0.62), techo);
+  // la ciudad: tres solares en la fila sur. Cada uno muestra lo que se construyó ahí.
+  {
+    const c0 = (n - 1) / 2, cz = c0 + 1 + 0.5;
+    const cVerde = col("--salida"), cRojo = new THREE.Color("#c2452d"), cBlanco = new THREE.Color("#f4f1ea"), cOro = new THREE.Color("#e2b23c");
+    const casa = (cx, pared, techoC, alto = 0.5) => {
+      const t = pieza(E.geo.cono, techoC, cx, alto + 0.22, cz); t.rotation.y = Math.PI / 4;
+      E.cosas.add(pieza(E.caja, pared, cx, alto / 2 + 0.03, cz, 0.62, alto, 0.62), t);
+    };
+    const cartel = (txt, cx, alto, fondo) => { const e = etiqueta(txt, fondo, "#ffffff", false); e.position.set(cx, alto, cz); e.scale.set(0.5, 0.5, 1); E.cosas.add(e); };
+    // oeste: huertos. Sin huerto, una casa; con huertos, un campo con surcos
+    const xh = c0 - 1 + 0.5;
+    if (s.huertos > 0) {
+      E.cosas.add(pieza(E.caja, cVerde.clone().multiplyScalar(0.75), xh, 0.06, cz, 0.9, 0.08, 0.9));
+      for (let k = -1; k <= 1; k++) E.cosas.add(pieza(E.caja, cVerde, xh + k * 0.26, 0.14, cz, 0.12, 0.12, 0.78));
+      cartel(s.huertos > 1 ? "H" + s.huertos : "H", xh, 0.75, css("--salida"));
+    } else casa(xh, cPapel, cAcento);
+    // centro: taller. Con taller, un edificio oscuro con chimenea
+    const xt = c0 + 0.5;
+    if (s.taller) {
+      casa(xt, cSuave, cTinta, 0.6);
+      E.cosas.add(pieza(E.caja, cTinta, xt + 0.2, 0.95, cz - 0.15, 0.12, 0.4, 0.12));
+      cartel("T", xt, 1.45, css("--tinta"));
+    } else casa(xt, cPapel, cAcento);
+    // este: enfermería. Con enfermería, un edificio blanco de techo plano con una cruz
+    const xe = c0 + 1 + 0.5;
+    if (s.enfermeria) {
+      E.cosas.add(pieza(E.caja, cBlanco, xe, 0.3, cz, 0.7, 0.55, 0.7), pieza(E.caja, cRojo, xe, 0.6, cz, 0.42, 0.05, 0.12), pieza(E.caja, cRojo, xe, 0.6, cz, 0.12, 0.05, 0.42));
+      cartel("E", xe, 1.05, "#c2452d");
+    } else casa(xe, cPapel, cAcento);
+    // la llave, cuando está forjada, se ve en el centro de la plaza
+    if (s.llave) {
+      E.cosas.add(pieza(E.caja, cOro, c0 + 0.5, 0.2, c0 + 0.5, 0.16, 0.36, 0.16));
+      const e = etiqueta("L", "#e2b23c", "#221f1b", false); e.position.set(c0 + 0.5, 0.75, c0 + 0.5); e.scale.set(0.45, 0.45, 1); E.cosas.add(e);
+    }
   }
   // corredores caídos, celdas que cambiaron, destino y ruta, líneas conocidas
   for (const k of s.corredores) if (k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
@@ -1969,6 +2011,7 @@ function reconstruir3D() {
 }
 function cuadro3D() {
   if (!E || !s) return;
+  if (E.anim) sucia3D = true;
   if (sucia3D) reconstruir3D();
   for (const k of s.corredores) {
     const g = E.corredores.get(k.id); if (!g || !g.visible) continue;

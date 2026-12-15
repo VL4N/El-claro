@@ -9,7 +9,7 @@ Primera escena en tres dimensiones. Es una segunda forma de dibujar la misma par
 | Laberinto sin explorar | Un terreno liso del tamaño del tablero |
 | Pasillo conocido | Losa clara. Se apaga si se vio antes del último giro |
 | Muro | Bloque oscuro de casi una celda de alto |
-| Ciudad | Plaza dorada de 3 por 3 con tres casas en la fila sur |
+| Ciudad | Plaza dorada de 3 por 3. En la fila sur, tres solares que muestran lo construido: el campo del huerto (H, con su número si hay más de uno), el taller con chimenea (T) y la enfermería blanca con cruz (E). Sin construir, son casas. La llave forjada (L) se ve en el centro |
 | Escombros | Tres piedras pequeñas. Los pesados, un bloque grande y oscuro |
 | Marca | Una losa azul de pie. La borrosa, más pálida e inclinada |
 | Salida | Un arco. Gris sin la llave, verde con ella |
@@ -38,6 +38,10 @@ Cámara de estrategia clásica, como la de Age of Empires: mira en diagonal desd
 
 La primera versión tenía cámara libre que giraba. El autor la probó y se perdía con tanto giro, así que se fijó el ángulo.
 
+## El giro se ve
+
+Cuando el laberinto gira, las filas y columnas que se movieron arrancan desde donde estaban y se deslizan hasta su celda nueva en algo menos de un segundo. El motor no sabe nada de esto: el estado cambia de golpe, como siempre, y la vista dibuja la transición usando la lista de líneas movidas. Si el juego se pausa en ese instante, la animación se salta y se muestra el estado final.
+
 ## Cómo está hecha
 
 - **Three.js r128**, incluido en el repositorio como `juego/three.min.js` (licencia MIT en `juego/three.LICENSE.txt`). Se carga solo cuando se activa la vista 3D. La versión de un solo archivo lo pide a una CDN.
@@ -48,7 +52,5 @@ La primera versión tenía cámara libre que giraba. El autor la probó y se per
 ## Qué falta
 
 - Sombras, terreno con relieve y animación al caminar.
-- Que los muros se vean moverse durante el giro, en vez de saltar.
-- Edificios distintos para huerto, taller y enfermería.
 - Reemplazar las formas hechas por código por modelos de Blender.
 - Decidir si el acabado final se hace aquí o en Unreal.

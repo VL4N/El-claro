@@ -26,6 +26,26 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-15 · Sesión 39: el giro se ve y la ciudad muestra lo construido
+
+**Hecho**
+
+- En 3D, las filas y columnas que se mueven en un giro se deslizan hasta su sitio en vez de saltar.
+- La plaza muestra lo construido: campo del huerto, taller con chimenea, enfermería con cruz y la llave forjada, cada uno con su letra.
+
+**Decidido**
+
+- **La animación vive solo en la vista.** El motor sigue cambiando el estado de golpe; la escena dibuja la transición con la lista de líneas movidas. Motivo: mantener las reglas probables sin navegador y poder cambiar de motor gráfico sin tocarlas.
+- **Si el juego se pausa durante el giro, se muestra el estado final.** Motivo: una imagen congelada a mitad de animación mostraría muros donde ya no están.
+- **Los edificios ocupan los tres solares del sur de la plaza**, uno por tipo. Motivo: la ciudad es de 3 por 3 y los corredores usan las otras filas; así construir se ve sin agrandar la ciudad.
+
+**Siguiente**
+
+- Sigue pendiente que el autor repita el nivel 5 con las marcas repartidas, y las pruebas con personas nuevas.
+- En 3D quedan: sombras, animación al caminar, y reemplazar formas por modelos.
+
+---
+
 ## 2026-12-11 · Sesión 38: el nivel 5 en 3:20
 
 **Hecho**
