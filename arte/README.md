@@ -6,25 +6,48 @@ Modelos 3D de El Claro, hechos en Blender por script. Siguen `docs/08-direccion-
 - `modelos/`: los archivos `.glb`, listos para la escena web y para importar en Unreal.
 - `vistas/`: una imagen de cada modelo, con una persona de 1,8 m al lado para ver la escala.
 
+- `texturas/`: piedra fotografiada, compartida por los modelos livianos.
+- `prueba.html`: el tablero grande lleno de muros, para ver y medir fps.
+
 ## Cómo generar un modelo
 
-Hace falta Blender como módulo de Python (probado con la versión 5.3):
+Con Blender 5.3 instalado (o como módulo de Python, `pip install bpy`):
 
 ```
-python3 -m venv blender-venv
-blender-venv/bin/pip install bpy
-blender-venv/bin/python arte/blender/muro.py 1
+blender --background --python arte/blender/muro_liviano.py -- 1
 ```
 
-El número es la semilla: cambia qué sillares faltan y dónde hay musgo, para tener variantes del mismo muro.
+El número es la semilla: cambia los sillares, qué falta en el remate y dónde hay musgo. En los demás guiones se pasa la variante o `todas`.
+
+## Cómo medir
+
+Servir la raíz del repositorio (`python -m http.server 8123`) y abrir `http://localhost:8123/arte/prueba.html`.
+Opciones en la dirección: `zoom=3`, `centro=9,9` (celda), `relieve=pbr`, `phong` o `0`, `entorno=1` (reflejo del cielo), `rugosidad=0.5` (piedra húmeda), `sombras=0`, `nitidez=2`, `modo=cajas`.
 
 ## Estado
 
-| Objeto | Estado |
-|---|---|
-| Tramo de muro | Primera versión. Sillares en hiladas con juntas alternadas, remate roto, musgo |
-| Losa, arco de salida, marca, escombros | Pendiente |
-| Casa, huerto, taller, enfermería | Pendiente |
-| Corredor animado | Pendiente |
+Piezas para el juego, con piedra fotografiada y tres imágenes por material (color, relieve, rugosidad):
 
-Los modelos todavía no se cargan en el juego: la escena usa formas hechas por código.
+| Objeto | Archivo | Triángulos |
+|---|---|---|
+| Muro, tres variantes | `muro-liviano-1` a `3` | 2.000 a 2.200 |
+| Muro bajo, para la vista de corte | `muro-bajo` | 886 |
+| Losa limpia, con musgo, rota | `losa-liviana-*` | 72, 282, 646 |
+| Marca clara y borrosa | `marca-liviana-*` | 628, 318 |
+| Escombros: montón y pesado | `escombros-livianos-*` | 1.188, 440 |
+| Arco de la salida | `arco-liviano` | 2.638 |
+
+- El arco trae dos nodos, `Arco` y `Puerta`. Para abrirlo se baja la puerta 5,6 m.
+- Las losas no se giran: el dibujo del suelo sigue de una celda a la otra.
+
+Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con piedra por fórmulas.
+
+Pendiente: casa, huerto, taller, enfermería y corredor animado. 
+## Cómo llegan al juego
+
+```
+blender --background --python arte/blender/empaquetar_web.py
+python juego/herramientas-empaquetar.py
+```
+
+El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que correrlo cada vez que cambia una pieza. El juego los carga al abrir la vista 3D; si no puede, usa formas simples.

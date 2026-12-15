@@ -1,0 +1,89 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba de muros</title>
+<!-- Tablero grande (19 x 19) lleno de muros, con el Three.js y la cámara del juego. Sirve para ver y medir.
+     Servir la raíz del repositorio y abrir /arte/prueba.html?zoom=3&centro=9,9 (celda)&relieve=pbr|phong|0&entorno=0|1&sombras=1&nitidez=1.5&modo=liviano|cajas -->
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#59604f}#d{position:fixed;left:8px;top:8px;font:13px/1.4 sans-serif;color:#fff;background:#0009;padding:6px 9px;border-radius:6px}</style>
+<div id="d">Cargando…</div><script src="../juego/three.min.js"></script>
+<script type="module">
+const q = new URLSearchParams(location.search), modo = q.get("modo") || "liviano", sombras = q.get("sombras") !== "0", zoom = +(q.get("zoom") || 1);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, +(q.get("nitidez") || 1.5))); renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
+if ("outputColorSpace" in renderer) renderer.outputColorSpace = "srgb"; else renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene(); scene.background = new THREE.Color("#59604f");
+const N = 19, C = 6, cargar = new THREE.TextureLoader();
+const foto = (n, color, rep) => { const t = cargar.load(n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = !!rep; t.anisotropy = 4; if (rep) t.repeat.set(rep, rep); if (color) { if ("colorSpace" in t) t.colorSpace = "srgb"; else t.encoding = THREE.sRGBEncoding; } return t; };
+scene.add(new THREE.HemisphereLight(0xc4d4ea, 0x5a5040, 1.1 * (+THREE.REVISION >= 155 ? Math.PI / 2 : 1)));
+const sol = new THREE.DirectionalLight(0xffdfb0, 2.0 * (+THREE.REVISION >= 155 ? Math.PI / 2 : 1)); sol.position.set(-60, 75, 30); scene.add(sol);
+const medio = N * C / 2;
+if (sombras) {
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sol.castShadow = true;
+  sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 1, far: 260 }); sol.shadow.normalBias = 0.12;
+}
+// laberinto de prueba: celdas impares libres y pasillos al azar, siempre igual
+let s = 7; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const libre = (x, y) => (x % 2 && y % 2) || (Math.abs(x - 9) < 2 && Math.abs(y - 9) < 2), celdas = [];
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!libre(x, y) && (x === 0 || y === 0 || x === N - 1 || y === N - 1 || !((x + y) % 2) || azar() < 0.45)) celdas.push([x, y]);
+let tris = 0;
+const poner = (geo, mat, lista, alto = 0) => {
+  const im = new THREE.InstancedMesh(geo, mat, lista.length), o = new THREE.Object3D();
+  lista.forEach(([x, y, r], i) => { o.position.set((x + 0.5) * C - medio, alto, (y + 0.5) * C - medio); o.rotation.y = r * Math.PI / 2; o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+  im.castShadow = im.receiveShadow = sombras; im.frustumCulled = false; scene.add(im);
+  tris += lista.length * (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+};
+const conGiro = celdas.map(([x, y]) => [x, y, Math.floor(azar() * 4), Math.floor(azar() * 3)]);
+if (modo === "cajas") poner(new THREE.BoxGeometry(C, 8, C), new THREE.MeshLambertMaterial({ color: 0x9a9484 }), conGiro, 4);
+const mats = {}, relieve = q.get("relieve") || "pbr";
+const FOTOS = { piedra: "rock_boulder_dry", musgo: "mossy_rock", losa: "rock_tile_floor" };
+for (const n in FOTOS) {   // tres imágenes por material: color, relieve y rugosidad (dónde brilla)
+  const f = `texturas/${FOTOS[n]}`, base = { vertexColors: true, map: foto(f + "_diff_1k.jpg", true) };
+  if (relieve === "0") mats[n] = new THREE.MeshLambertMaterial(base);
+  else if (relieve === "phong") mats[n] = new THREE.MeshPhongMaterial({ ...base, specular: 0, normalMap: foto(f + "_nor_gl_1k.jpg") });
+  else mats[n] = new THREE.MeshStandardMaterial({ ...base, normalMap: foto(f + "_nor_gl_1k.jpg"), roughnessMap: foto(f + "_rough_1k.jpg"), roughness: +(q.get("rugosidad") || 1), metalness: 0 });
+}
+if (q.get("entorno") === "1" && relieve === "pbr") {   // un cielo mínimo para que la piedra tenga qué reflejar
+  const cielo = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "varying vec3 p; void main(){ vec3 d = normalize(p); vec3 c = mix(vec3(.75,.72,.64), vec3(.35,.5,.8), smoothstep(0.,.7,d.y)); c = mix(vec3(.16,.14,.1), c, smoothstep(-.08,.05,d.y)); c += vec3(6.,4.4,2.6) * smoothstep(.93,.995,dot(d, normalize(vec3(-60.,75.,30.)))); gl_FragColor = vec4(c, 1.);\n#include <encodings_fragment>\n}" });
+  cielo.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), m));
+  const env = new THREE.PMREMGenerator(renderer).fromScene(cielo).texture;
+  for (const n in mats) { mats[n].envMap = env; mats[n].envMapIntensity = 0.55; }
+  scene.children[0].intensity *= 0.55;
+}
+const cargar3d = async (nombre) => {
+  const j = await (await fetch(`modelos/${nombre}.gltf`)).json(), bin = await (await fetch(`modelos/${nombre}.bin`)).arrayBuffer();
+  const leer = (i) => { const a = j.accessors[i], b = j.bufferViews[a.bufferView], T = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array }[a.componentType], k = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+    return new THREE.BufferAttribute(new T(bin, (b.byteOffset || 0) + (a.byteOffset || 0), a.count * k), k, a.normalized || false); };
+  return j.nodes.filter((n) => n.mesh !== undefined).flatMap((n) => j.meshes[n.mesh].primitives.map((p) => {
+    const g = new THREE.BufferGeometry(), A = p.attributes;
+    g.setAttribute("position", leer(A.POSITION)); g.setAttribute("normal", leer(A.NORMAL)); g.setAttribute("uv", leer(A.TEXCOORD_0)); g.setAttribute("color", leer(A.COLOR_0)); g.setIndex(leer(p.indices));
+    return [g, mats[j.materials[p.material].name]];
+  }));
+};
+const piezas = async (nombre, lista) => { if (lista.length) for (const [g, m] of await cargar3d(nombre)) poner(g, m, lista); };
+if (modo === "cajas") poner(new THREE.BoxGeometry(C, 8, C), new THREE.MeshLambertMaterial({ color: 0x9a9484 }), conGiro, 4);
+else {
+  // la salida va en el borde de abajo a la izquierda, y las demás piezas en pasillos cerca de la plaza
+  const salida = [9, 18], muros = conGiro.filter(([x, y]) => !(x === salida[0] && y === salida[1]) && !(x === 9 && y > 10));
+  for (let v = 0; v < 3; v++) await piezas(`muro-liviano-${v + 1}`, muros.filter((c) => c[3] === v));
+  await piezas("arco-liviano", [[...salida, 0]]);
+  await piezas("marca-liviana-clara", [[8.1, 8.2, 0], [13, 5, 1], [3, 13, 0]]);
+  await piezas("marca-liviana-borrosa", [[9.9, 8.1, 0], [5, 5, 1]]);
+  await piezas("escombros-livianos-monton", [[8.2, 9.8, 0], [13, 13, 2]]);
+  await piezas("escombros-livianos-pesado", [[10, 9.9, 1], [5, 11, 0]]);
+  const suelos = [[], [], []];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!muros.some((c) => c[0] === x && c[1] === y)) { const r = azar(); suelos[r < 0.6 ? 0 : r < 0.86 ? 1 : 2].push([x, y, 0]); }
+  for (const [i, n] of ["limpia", "musgo", "rota"].entries()) await piezas("losa-liviana-" + n, suelos[i]);
+}
+// una persona de 1,8 m para la escala
+const gente = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.8, 10), new THREE.MeshLambertMaterial({ color: 0x3b7fc4 })); gente.position.set(0, 0.9, 0); gente.castShadow = true; scene.add(gente);
+const tam = 62 / zoom, a = innerWidth / innerHeight, cam = new THREE.OrthographicCamera(-tam * a, tam * a, tam, -tam, 0.1, 400);
+cam.position.setFromSphericalCoords(160, 1.0, Math.PI / 4); cam.lookAt(0, 0, 0); const cen = (q.get("centro") || "9,9").split(",").map((v) => (+v + 0.5) * C - medio); cam.position.x += cen[0]; cam.position.z += cen[1];
+await new Promise((r) => { THREE.DefaultLoadingManager.onLoad = r; setTimeout(r, 4000); });
+renderer.render(scene, cam); renderer.shadowMap.autoUpdate = false;   // las sombras solo se recalculan cuando gira el laberinto
+const gl = renderer.getContext(), px = new Uint8Array(4), cuadro = () => { renderer.render(scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+window.medir = (n = 60) => { for (let i = 0; i < 10; i++) cuadro(); const t = performance.now(); for (let i = 0; i < n; i++) cuadro(); const ms = (performance.now() - t) / n;
+  const ext = gl.getExtension("WEBGL_debug_renderer_info");
+  return { modo, sombras, muros: celdas.length, triangulos: Math.round(tris), ms: +ms.toFixed(2), fpsPosibles: Math.round(1000 / ms), pantalla: [renderer.domElement.width, renderer.domElement.height], llamadas: renderer.info.render.calls, gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) }; };
+const r = window.resultado = medir(); document.getElementById("d").textContent = `${r.muros} muros, ${r.triangulos.toLocaleString("es")} triángulos: ${r.ms} ms por cuadro (${r.fpsPosibles} fps posibles)`;
+cuadro(); (function girar() { renderer.render(scene, cam); requestAnimationFrame(girar); })();
+</script></html>

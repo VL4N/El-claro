@@ -1686,7 +1686,7 @@ function crearEscena() {
   base.rotation.x = -Math.PI / 2;
   const cosas = new THREE.Group(), gente = new THREE.Group();
   scene.add(base, suelo, muros, cosas, gente);
-  E = { cont, renderer, scene, camera, suelo, muros, base, cosas, gente, corredores: new Map(), caja,
+  E = { cont, renderer, scene, camera, sol, suelo, muros, base, cosas, gente, corredores: new Map(), caja,
     az: Math.PI / 4, pol: 1.0, tam: 0, cx: 0, cz: 0, n: 0,
     geo: { cil: new THREE.CylinderGeometry(0.2, 0.24, 0.5, 12), esf: new THREE.SphereGeometry(0.19, 12, 10), cono: new THREE.ConeGeometry(0.5, 0.4, 4),
       flecha: new THREE.ConeGeometry(0.22, 0.5, 8), aro: new THREE.TorusGeometry(0.36, 0.05, 6, 20), bola: new THREE.SphereGeometry(0.16, 10, 8) } };
@@ -1762,6 +1762,83 @@ function crearEscena() {
   el.addEventListener("pointerup", soltar); el.addEventListener("pointercancel", soltar);
   el.addEventListener("wheel", (e) => { e.preventDefault(); E.tam = lim(E.tam * (e.deltaY > 0 ? 1.1 : 0.9), 3, E.n * 0.8); cuadro3D(); }, { passive: false });
   addEventListener("resize", () => { if (vista3D) { ajustar3D(); cuadro3D(); } });
+}
+// ---------- ruinas: modelos de Blender ----------
+// Vienen empaquetados por arte/blender/empaquetar_web.py. Mientras cargan, o si no cargan, se ven las formas simples.
+const URL_RUINAS = "arte/", METROS = 1 / 6;   // los modelos están en metros y una celda mide 6
+const ABRIR_PUERTA = -5.6 * METROS;           // la puerta de la salida se hunde en el suelo
+async function cargarRuinas() {
+  const [indice, datos] = await Promise.all([
+    fetch(URL_RUINAS + "ruinas.json").then((r) => { if (!r.ok) throw new Error("sin modelos"); return r.json(); }),
+    fetch(URL_RUINAS + "ruinas.bin").then((r) => { if (!r.ok) throw new Error("sin modelos"); return r.arrayBuffer(); })]);
+  const lector = new THREE.TextureLoader(), mats = {};
+  const imagen = async (nombre, esColor) => {
+    const t = await lector.loadAsync(URL_RUINAS + nombre + ".jpg");
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4; if (esColor) t.encoding = THREE.sRGBEncoding;
+    return t;
+  };
+  const bruma = new THREE.Color(RUINA.bruma).convertSRGBToLinear().multiplyScalar(0.42);   // más oscura que la del tablero, para que lo lejano se apague
+  await Promise.all(["piedra", "musgo", "losa"].map(async (n) => {
+    const [map, normalMap, roughnessMap] = await Promise.all([imagen(n + "-color", true), imagen(n + "-relieve"), imagen(n + "-rugosidad")]);
+    const m = mats[n] = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 1, metalness: 0, vertexColors: true });
+    // Dos agregados al material: lo que no está a la vista se apaga hacia la bruma, y la luz se calcula en lineal
+    // solo aquí, para no cambiar los colores del resto de la escena.
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uBruma = { value: bruma };
+      sh.vertexShader = sh.vertexShader.replace("void main() {", "attribute float aNiebla;\nvarying float vNiebla;\nvoid main() {\nvNiebla = aNiebla;");
+      sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying float vNiebla;\nuniform vec3 uBruma;\nvoid main() {")
+        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uBruma, vNiebla);")
+        .replace("#include <encodings_fragment>", `vec3 luz = (reflectedLight.directDiffuse + reflectedLight.directSpecular) * 3.1 + (reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular) * 1.7;
+          luz *= 0.8; luz = clamp((luz * (2.51 * luz + 0.03)) / (luz * (2.43 * luz + 0.59) + 0.14), 0.0, 1.0);
+          gl_FragColor.rgb = pow(luz, vec3(1.0 / 2.2));`);
+    };
+  }));
+  const MAXC = 19 * 19, modelos = {}, d = new THREE.Object3D(), blanco = new THREE.Color(1, 1, 1);
+  for (const [nombre, partes] of Object.entries(indice)) {
+    // las partes de un modelo comparten posición, tono y bruma: se escriben una sola vez
+    const mat = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 16), 16), tono = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 3), 3), niebla = new THREE.InstancedBufferAttribute(new Float32Array(MAXC), 1);
+    const mallas = partes.map((q) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(datos, q.pos, q.n * 3), 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(datos, q.nor, q.n * 4), 4, true));
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(datos, q.uv, q.n * 2), 2));
+      g.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(datos, q.color, q.n * 4), 4, true));
+      g.setAttribute("aNiebla", niebla);
+      g.setIndex(new THREE.BufferAttribute(new Uint16Array(datos, q.idx, q.i), 1));
+      const im = new THREE.InstancedMesh(g, mats[q.foto], MAXC);
+      im.instanceMatrix = mat; im.instanceColor = tono; im.count = 0; im.frustumCulled = false;
+      im.receiveShadow = true; im.castShadow = !nombre.startsWith("losa");
+      E.scene.add(im);
+      return im;
+    });
+    modelos[nombre] = { mat, tono, niebla, mallas, n: 0 };
+  }
+  E.ruinas = {
+    vaciar() { for (const m of Object.values(modelos)) m.n = 0; },
+    poner(nombre, x, y, z, giro = 0, alto = 1, color = blanco, bruma = 0) {
+      const m = modelos[nombre]; if (m.n >= MAXC) return;
+      d.position.set(x, y, z); d.rotation.set(0, giro, 0); d.scale.set(METROS, METROS * alto, METROS); d.updateMatrix();
+      d.matrix.toArray(m.mat.array, m.n * 16); color.toArray(m.tono.array, m.n * 3); m.niebla.array[m.n] = bruma; m.n++;
+    },
+    listo() { for (const m of Object.values(modelos)) { for (const im of m.mallas) im.count = m.n; if (m.n) m.mat.needsUpdate = m.tono.needsUpdate = m.niebla.needsUpdate = true; } },
+  };
+  E.muros.visible = E.suelo.visible = false;
+  // Sombras: se calculan solo cuando cambia lo que se ve del laberinto, no en cada cuadro.
+  E.renderer.shadowMap.enabled = true; E.renderer.shadowMap.type = THREE.PCFShadowMap; E.renderer.shadowMap.autoUpdate = false;
+  E.sol.castShadow = true; E.sol.shadow.mapSize.set(2048, 2048); E.sol.shadow.normalBias = 0.02; E.scene.add(E.sol.target);
+  if (E.n) { const { cx, cz, tam } = E; E.alCargar = { cx, cz, tam }; }
+  E.n = 0;                                      // obliga a recolocar el sol y la base para este tablero
+  E.nitidez = Math.min(devicePixelRatio || 1, 1.5); E.renderer.setPixelRatio(E.nitidez); ajustar3D();
+  sucia3D = true; if (vista3D && s) dibujar();
+}
+// Si el dispositivo no llega, se baja la nitidez de a poco hasta que el juego vaya fluido.
+function cuidarFluidez() {
+  const t = performance.now(), ms = t - (E.tCuadro || 0); E.tCuadro = t;
+  if (!E.ruinas || pausado || ms > 200) return;
+  E.sumaMs = (E.sumaMs || 0) + ms; E.cuadros = (E.cuadros || 0) + 1;
+  if (E.cuadros < 60) return;
+  E.msMedio = E.sumaMs / E.cuadros; E.sumaMs = E.cuadros = 0;
+  if (E.msMedio > 22 && E.nitidez > 1) { E.nitidez = Math.max(1, E.nitidez - 0.25); E.renderer.setPixelRatio(E.nitidez); ajustar3D(); }
 }
 function ajustar3D() {
   const w = Math.max(50, E.cont.clientWidth);
@@ -1869,11 +1946,18 @@ function dibujarMini() {
 }
 function reconstruir3D() {
   const n = N;
-  if (E.n !== n) { E.n = n; E.tam = 6.5; E.cx = n / 2; E.cz = n / 2; E.base.scale.set(n, n, 1); fijos3D(n); }
+  if (E.n !== n) {
+    E.n = n; E.tam = 6.5; E.cx = n / 2; E.cz = n / 2; E.base.scale.set(n, n, 1); fijos3D(n);
+    if (E.alCargar) { Object.assign(E, E.alCargar); E.alCargar = null; }   // los modelos llegaron a mitad de partida: no mover la cámara
+    E.sol.target.position.set(n / 2, 0, n / 2); E.sol.position.set(n / 2 - 12, 14, n / 2 + 6);
+    Object.assign(E.sol.shadow.camera, { left: -n * 0.75, right: n * 0.75, top: n * 0.75, bottom: -n * 0.75, near: 0.1, far: 45 });
+    E.sol.shadow.camera.updateProjectionMatrix(); E.firma = "";
+  }
+  const R = E.ruinas; if (R) R.vaciar();
   const cNiebla = new THREE.Color(RUINA.bruma), cPared = new THREE.Color(RUINA.piedra), cPiso = new THREE.Color(RUINA.losa), cCiudad = new THREE.Color(RUINA.plaza), cMusgo = new THREE.Color(RUINA.musgo), cTinta = col("--tinta"),
     cAcento = col("--acento"), cEsc = col("--escombros"), cMarca = col("--marca"), cSalida = col("--salida"), cPapel = col("--papel"), cSuave = col("--suave");
   E.scene.background = cPapel;
-  E.base.material.color = cNiebla; E.base.position.set(n / 2, -0.04, n / 2);
+  E.base.material.color = cNiebla; E.base.position.set(n / 2, R ? -0.06 : -0.04, n / 2);
   const visibles = M.visibleAhora(s), d = new THREE.Object3D();
   // durante un giro, lo que se movió arranca desde donde estaba y se desliza hasta su celda nueva
   let an = E.anim, resto = 0;
@@ -1891,36 +1975,63 @@ function reconstruir3D() {
     const f = visible ? 0 : viejo ? 0.5 : 0.2;   // cuánto se apaga hacia la niebla
     const cx = x + 0.5 - (an && an.filas[y] ? an.filas[y] * resto : 0), cz = y + 0.5 - (an && an.cols[x] ? an.cols[x] * resto : 0);
     if (ch === "#") {
+      if (R) {
+        const alto = 0.9 + azar2(x, y, s.semilla) * 0.2, tono = 0.88 + azar2(x, y, 3) * 0.2;
+        // en corte va un muro bajo y macizo, que marca bien su celda
+        R.poner(E.corte ? "muro-bajo" : "muro-" + (1 + Math.floor(azar2(x, y, 21) * 3)), cx, 0, cz, Math.floor(azar2(x, y, 22) * 4) * Math.PI / 2, alto, new THREE.Color(tono, tono, tono), f);
+        continue;
+      }
       const alto = altoMuro() * (0.9 + azar2(x, y, s.semilla) * 0.2);   // ruinas: ninguna pared mide igual
       d.position.set(cx, alto / 2, cz); d.scale.set(1, alto, 1); d.updateMatrix();
       const cm = cPared.clone().lerp(cMusgo, azar2(x, y, 7) < 0.3 ? 0.35 : 0).multiplyScalar(0.88 + azar2(x, y, 3) * 0.2);
       E.muros.setMatrixAt(im, d.matrix); E.muros.setColorAt(im, cm.lerp(cNiebla, f)); im++;
       continue;
     }
+    if (R) {
+      const az = azar2(x, y, 11), tono = 0.66 + azar2(x, y, 5) * 0.1;   // más oscuro que los muros, para que se lean los pasillos
+      R.poner(ch !== "." || az < 0.6 ? "losa-limpia" : az < 0.86 ? "losa-musgo" : "losa-rota", cx, 0, cz, 0, 1, ch === "C" ? new THREE.Color(1.05, 0.8, 0.42) : new THREE.Color(tono, tono, tono), f);
+    }
     d.position.set(cx, 0, cz); d.scale.set(0.96, 0.06, 0.96); d.updateMatrix();
     const cs = (ch === "C" ? cCiudad : cPiso.clone().lerp(cMusgo, azar2(x, y, 11) < 0.22 ? 0.3 : 0)).clone().multiplyScalar(0.92 + azar2(x, y, 5) * 0.14);
     E.suelo.setMatrixAt(is, d.matrix); E.suelo.setColorAt(is, cs.lerp(cNiebla, f)); is++;
     const apagar = (c) => c.clone().lerp(cNiebla, f);
     const rotular = (letra, fondo, texto, alto, gruesa) => { const e = etiqueta(letra, css(fondo), texto, gruesa); e.position.set(cx, alto, cz); e.material.opacity = 1; E.cosas.add(e); };
+    const giro = azar2(x, y, 23) * Math.PI * 2;
     if (ch === "M") {
-      E.cosas.add(pieza(E.caja, apagar(cEsc), cx - 0.15, 0.13, cz + 0.1, 0.3, 0.22, 0.3), pieza(E.caja, apagar(cEsc), cx + 0.16, 0.1, cz - 0.12, 0.24, 0.16, 0.26), pieza(E.caja, apagar(cEsc), cx + 0.05, 0.08, cz + 0.2, 0.18, 0.12, 0.18));
+      if (R) R.poner("escombros-monton", cx, 0, cz, giro, 1, undefined, f);
+      else E.cosas.add(pieza(E.caja, apagar(cEsc), cx - 0.15, 0.13, cz + 0.1, 0.3, 0.22, 0.3), pieza(E.caja, apagar(cEsc), cx + 0.16, 0.1, cz - 0.12, 0.24, 0.16, 0.26), pieza(E.caja, apagar(cEsc), cx + 0.05, 0.08, cz + 0.2, 0.18, 0.12, 0.18));
       rotular("M", "--escombros", "#221f1b", 0.75, false);
     } else if (ch === "P") {
+      if (R) R.poner("escombros-pesado", cx, 0, cz, giro, 1, undefined, f);
+      else {
       const b = pieza(E.caja, apagar(cEsc.clone().multiplyScalar(0.6)), cx, 0.3, cz, 0.62, 0.55, 0.62); b.rotation.y = 0.5;
       E.cosas.add(b);
+      }
       rotular("P", "--escombros", "#221f1b", 1.05, true);
     } else if (ch === "K" || ch === "B") {
+      if (R) R.poner(ch === "K" ? "marca-clara" : "marca-borrosa", cx, 0, cz, Math.PI / 4, 1, undefined, f);   // de frente a la cámara
+      else {
       const l = pieza(E.caja, apagar(ch === "K" ? cMarca : cMarca.clone().lerp(cPiso, 0.55)), cx, 0.42, cz, 0.5, 0.8, 0.14);
       if (ch === "B") l.rotation.z = 0.22;
       E.cosas.add(l);
+      }
       rotular(ch, "--marca", "#ffffff", 1.25, ch === "B");
     } else if (ch === "S") {
       const c = s.llave ? cSalida : cSuave;
-      E.cosas.add(pieza(E.caja, c, cx - 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx + 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx, 1.16, cz, 0.9, 0.16, 0.2));
+      if (R) {
+        const g = x === 0 || x === n - 1 ? Math.PI / 2 : 0;
+        R.poner("arco", cx, 0, cz, g, 1, undefined, f); R.poner("puerta", cx, s.llave ? ABRIR_PUERTA : 0, cz, g, 1, undefined, f);
+      } else E.cosas.add(pieza(E.caja, c, cx - 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx + 0.36, 0.55, cz, 0.16, 1.1, 0.16), pieza(E.caja, c, cx, 1.16, cz, 0.9, 0.16, 0.2));
       rotular("S", s.llave ? "--salida" : "--suave", "#ffffff", 1.7, false);
     }
   }
   E.suelo.count = is; E.muros.count = im;
+  if (R) {
+    R.listo();
+    const firma = s.conocido.join("") + [E.corte, s.llave, s.huertos, s.taller, s.enfermeria, resto].join();
+    E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
+    if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
+  }
   for (const m of [E.suelo, E.muros]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   // la ciudad: tres solares en la fila sur. Cada uno muestra lo que se construyó ahí.
   {
@@ -1928,7 +2039,8 @@ function reconstruir3D() {
     const cVerde = col("--salida"), cRojo = new THREE.Color("#c2452d"), cBlanco = new THREE.Color("#f4f1ea"), cOro = new THREE.Color("#e2b23c");
     const casa = (cx, pared, techoC, alto = 0.5) => {
       const t = pieza(E.geo.cono, techoC, cx, alto + 0.22, cz); t.rotation.y = Math.PI / 4;
-      E.cosas.add(pieza(E.caja, pared, cx, alto / 2 + 0.03, cz, 0.62, alto, 0.62), t);
+      const cuerpo = pieza(E.caja, pared, cx, alto / 2 + 0.03, cz, 0.62, alto, 0.62); cuerpo.castShadow = t.castShadow = true;
+      E.cosas.add(cuerpo, t);
     };
     const cartel = (txt, cx, alto, fondo) => { const e = etiqueta(txt, fondo, "#ffffff", false); e.position.set(cx, alto, cz); e.scale.set(0.5, 0.5, 1); E.cosas.add(e); };
     // oeste: huertos. Sin huerto, una casa; con huertos, un campo con surcos
@@ -1977,7 +2089,7 @@ function reconstruir3D() {
     const ruta = M.camino(aCiudad ? plan : M.sinCiudad(plan), c, destino, c.atajo ? 1 : 0);
     if (ruta) {
       const pts = [new THREE.Vector3(c.x + 0.5, 0.14, c.y + 0.5), ...ruta.map((p) => new THREE.Vector3(p.x + 0.5, 0.14, p.y + 0.5))];
-      E.cosas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: cAcento, depthTest: false })));
+      E.cosas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: cAcento, depthTest: false, transparent: true })));   // transparente: se dibuja al final, encima de los muros
     }
   }
   {
@@ -1988,7 +2100,7 @@ function reconstruir3D() {
       const ruta = M.camino(aC ? plan : M.sinCiudad(plan), k, k.destino, k.atajo ? 1 : 0);
       if (!ruta) continue;
       const pts = [new THREE.Vector3(k.x + 0.5, 0.11, k.y + 0.5), ...ruta.map((p) => new THREE.Vector3(p.x + 0.5, 0.11, p.y + 0.5))];
-      E.cosas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(colorDe(k)), depthTest: false })));
+      E.cosas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(colorDe(k)), depthTest: false, transparent: true })));   // transparente: se dibuja al final, encima de los muros
     }
   }
   for (const l of Object.values(s.lineasConocidas)) {
@@ -2046,6 +2158,7 @@ function reconstruir3D() {
 }
 function cuadro3D() {
   if (!E || !s) return;
+  cuidarFluidez();
   if (E.anim) sucia3D = true;
   if (sucia3D) reconstruir3D();
   for (const k of s.corredores) {
@@ -2064,7 +2177,7 @@ function cuadro3D() {
 }
 async function ponerVista(en3D) {
   if (en3D) {
-    try { await cargarThree(); if (!E) crearEscena(); }
+    try { await cargarThree(); if (!E) { crearEscena(); cargarRuinas().catch((err) => console.warn("Se sigue con las formas simples:", err)); } }
     catch (err) { $("pista").textContent = "La vista 3D no está disponible en este dispositivo."; en3D = false; }
   }
   vista3D = en3D;

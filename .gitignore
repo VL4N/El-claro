@@ -11,3 +11,6 @@ Thumbs.db
 # Editores
 .vscode/
 .idea/
+
+# Python
+__pycache__/

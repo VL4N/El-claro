@@ -26,6 +26,54 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-15 · Sesión 43: piedra fotografiada y muro liviano, en la computadora del autor
+
+**Hecho**
+
+- Primera sesión en la computadora del autor. Su Blender 5.3 se maneja desde aquí por script.
+- Primeras formas de losas, marcas, escombros y arco, con piedra hecha por fórmulas. Al autor no le pareció realista.
+- Se descargaron tres texturas fotografiadas de Poly Haven (CC0) a `arte/texturas/`, con su permiso.
+- Muro rehecho para el juego (`arte/blender/muro_liviano.py`): tres variantes de unos 2.100 triángulos. El detallado tiene 12.816.
+- `arte/prueba.html`: el tablero grande lleno de muros, con el Three.js y la cámara del juego, para ver y medir.
+
+- El autor aprobó el muro. Losas, marcas, escombros y arco se rehicieron con el mismo método.
+- A pedido del autor, cada material lleva tres imágenes: color, relieve y rugosidad.
+
+- **Las ruinas se ven dentro del juego** en la vista 3D: muros, suelo, marcas, escombros y arco. La puerta del arco se abre al forjar la llave. `arte/blender/empaquetar_web.py` prepara los archivos en `juego/arte/` (1,8 MB en lugar de 9).
+- Para la vista de corte se hizo un muro bajo y macizo. Hundir los muros altos dejaba asomar el remate roto y no se distinguía qué celda era muro.
+- Si los modelos no cargan, el juego sigue con las formas simples. Comprobado con la versión de un solo archivo fuera de su carpeta.
+
+**Medido, solo muros** (193 muros, 404.000 triángulos, gráfica Intel UHD 620, pantalla de 390 x 780)
+
+| Prueba | Milisegundos por cuadro |
+|---|---|
+| Muros como cajas lisas, sin sombras, nitidez 2 | 7 |
+| Muro liviano, material PBR, nitidez 2 | 17 |
+| Muro liviano, material Phong, nitidez 2 | 16 |
+| Muro liviano, material Phong, nitidez 1,5 | 12,5 |
+
+**Medido, todas las ruinas** (446.000 triángulos, nitidez 1,5): con las tres imágenes, 15 a 18 ms; sumando el reflejo del cielo, unos 20. Las mediciones varían varios milisegundos entre corridas.
+
+**Medido en el juego** (tablero grande revelado entero, a 390 px, nitidez 1,5): 15 ms por cuadro y 18 durante el giro. Si el dispositivo no llega, el juego baja solo la nitidez hasta 1.
+
+Para 60 fps hay que estar por debajo de 16,7. Falta medir en el celular del autor.
+
+**Decidido**
+
+- **Piedra fotografiada en lugar de fórmulas.** Pedido del autor: más realismo sin perder fps.
+- **Las texturas se comparten.** Los modelos livianos van en `.gltf` + `.bin` y apuntan a `arte/texturas/`, para que cada foto se cargue una sola vez.
+- **El reflejo del cielo queda apagado.** Cuesta de 2 a 5 ms y en piedra seca casi no se ve. El brillo del sol sí queda.
+- **Sombras fijas:** solo se recalculan cuando cambia lo que se ve del laberinto, y durante el giro una de cada cuatro veces.
+- **El suelo es más oscuro que los muros y lo que no está a la vista se apaga**, para que los pasillos se lean.
+
+**Siguiente**
+
+- Publicar y medir en el celular del autor. El ajuste automático de nitidez solo se probó en esta computadora.
+- La ruta planeada no se dibuja mientras el corredor sigue en la ciudad. Ya pasaba antes de esta sesión; decidir si se corrige.
+- Modelar lo que construye la gente: casa, huerto, taller, enfermería.
+
+---
+
 ## 2026-12-15 · Sesión 42: cómo seguir desde la computadora del autor
 
 **Hecho**
