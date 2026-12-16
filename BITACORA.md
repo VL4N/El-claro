@@ -26,6 +26,34 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 51: árboles, rocas y cielo de noche, en la computadora del autor
+
+**Hecho**
+
+- **Seis modelos en Blender** (`arte/blender/bosque.py`): encina, pino, árbol joven, tocón con leña y dos rocas. Ya están en el juego, en las dos cámaras.
+- **Talar se ve:** los árboles del solar caen de a uno y dejan el tocón. Las piedras se van de a una.
+- **Lo plantado crece con los mismos modelos:** brote, joven y crecido (sesión 50).
+- **Cielo nocturno en la vista de adentro:** antes seguía claro de noche.
+- Desde adentro, la ropa de los corredores brillaba de más: se bajó.
+- Solo se tocó la escena 3D de `juego/index.html`. Ni reglas ni controles.
+
+**Decidido**
+
+- **Hojas recortadas de una imagen, no geometría.** Motivo: con hojas modeladas la encina tenía 1.275 triángulos y parecía de juguete; ahora tiene 331 y se ve mejor.
+- **La imagen de hojas es un dibujo propio** (`arte/blender/hojas.py`). Motivo: no hay que descargar nada ni cuidar licencias.
+- **Las normales son las de la copa entera.** Motivo: así la luz la recorre como a un volumen y no se notan los planos.
+
+**Medido**
+
+- Con el claro lleno de bosque, unos 16 ms por cuadro en esta computadora. Falta el celular.
+
+**Siguiente**
+
+- Modelar el vivero, que se dibuja con formas simples.
+- Que el autor mire en el celular si va fluido.
+
+---
+
 ## 2026-12-16 · Sesión 50: el bosque se acaba, vivero y leña
 
 **Hecho**

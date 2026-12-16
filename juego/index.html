@@ -816,21 +816,28 @@ async function cargarRuinas() {
     return t;
   };
   const bruma = new THREE.Color(RUINA.bruma).convertSRGBToLinear().multiplyScalar(0.42);   // más oscura que la del tablero, para que lo lejano se apague
+  // Dos agregados al material: lo que no está a la vista se apaga hacia la bruma, y la luz se calcula en lineal
+  // solo aquí, para no cambiar los colores del resto de la escena.
+  const comun = (sh) => {
+    sh.uniforms.uBruma = { value: bruma };
+    sh.vertexShader = sh.vertexShader.replace("void main() {", "attribute float aNiebla;\nvarying float vNiebla;\nvoid main() {\nvNiebla = aNiebla;");
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying float vNiebla;\nuniform vec3 uBruma;\nvoid main() {")
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uBruma, vNiebla);")
+      .replace("#include <encodings_fragment>", `vec3 luz = (reflectedLight.directDiffuse + reflectedLight.directSpecular) * 3.1 + (reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular) * 1.7;
+        luz *= 0.8; luz = clamp((luz * (2.51 * luz + 0.03)) / (luz * (2.43 * luz + 0.59) + 0.14), 0.0, 1.0);
+        gl_FragColor.rgb = pow(luz, vec3(1.0 / 2.2));`);
+  };
   await Promise.all(["piedra", "musgo", "losa", "madera", "barro", "paja", "cal"].map(async (n) => {
     const [map, normalMap, roughnessMap] = await Promise.all([imagen(n + "-color", true), ...["-relieve", "-rugosidad"].map((t) => imagen((n === "cal" ? "barro" : n) + t))]);
     const m = mats[n] = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 1, metalness: 0, vertexColors: true });
-    // Dos agregados al material: lo que no está a la vista se apaga hacia la bruma, y la luz se calcula en lineal
-    // solo aquí, para no cambiar los colores del resto de la escena.
-    m.onBeforeCompile = (sh) => {
-      sh.uniforms.uBruma = { value: bruma };
-      sh.vertexShader = sh.vertexShader.replace("void main() {", "attribute float aNiebla;\nvarying float vNiebla;\nvoid main() {\nvNiebla = aNiebla;");
-      sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying float vNiebla;\nuniform vec3 uBruma;\nvoid main() {")
-        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uBruma, vNiebla);")
-        .replace("#include <encodings_fragment>", `vec3 luz = (reflectedLight.directDiffuse + reflectedLight.directSpecular) * 3.1 + (reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular) * 1.7;
-          luz *= 0.8; luz = clamp((luz * (2.51 * luz + 0.03)) / (luz * (2.43 * luz + 0.59) + 0.14), 0.0, 1.0);
-          gl_FragColor.rgb = pow(luz, vec3(1.0 / 2.2));`);
-    };
+    m.onBeforeCompile = comun;
   }));
+  {   // hojas recortadas de una imagen con transparencia. Se ven de los dos lados con la misma luz: la normal es la de la copa, no la del plano
+    const map = await lector.loadAsync(URL_RUINAS + "hojas.png"); map.flipY = false; map.anisotropy = 4; map.encoding = THREE.sRGBEncoding;
+    const m = mats.hojas = new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, metalness: 0, vertexColors: true });
+    m.onBeforeCompile = (sh) => { comun(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 geometryNormal = normal;"); };
+    E.sombraHojas = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide });
+  }
   E.mats = mats;
   const MAXC = 19 * 19, modelos = {}, d = new THREE.Object3D(), blanco = new THREE.Color(1, 1, 1);
   for (const [nombre, partes] of Object.entries(indice)) {
@@ -846,7 +853,7 @@ async function cargarRuinas() {
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(datos, q.idx, q.i), 1));
       const im = new THREE.InstancedMesh(g, mats[q.foto], MAXC);
       im.instanceMatrix = mat; im.instanceColor = tono; im.count = 0; im.frustumCulled = false;
-      im.receiveShadow = true; im.castShadow = !nombre.startsWith("losa");
+      im.receiveShadow = true; im.castShadow = !nombre.startsWith("losa"); if (q.foto === "hojas") im.customDepthMaterial = E.sombraHojas;
       E.scene.add(im);
       return im;
     });
@@ -932,7 +939,7 @@ function crearCuerpo(k, tipo, edad) {
   return { raiz, sombra, mixer, actos, carga: hueso("carga"), clave: tipo + edad, esqueleto, vel: 0, clip: null };
 }
 function alumbrarGente() {                                          // de noche resaltan más que el suelo, para no perderlos de vista
-  const b = 1 + 2.6 * noche(); if (!E.tintes || Math.abs(b - E.brilloGente) < 0.02) return;
+  const b = (E.adentro ? 0.62 : 1) * (1 + 2.6 * noche()); if (!E.tintes || Math.abs(b - E.brilloGente) < 0.02) return;
   E.brilloGente = b; for (const m of E.tintes.values()) m.color.copy(m.userData.tono).multiplyScalar(b);
 }
 // Pone a cada corredor el cuerpo que le toca. Devuelve falso si los modelos no cargaron: entonces se ven las formas simples.
@@ -1122,6 +1129,11 @@ function origenDe(x, y, g) {
 const MUROS = [["muro-1", 0.19], ["muro-2", 0.15], ["muro-gigante", 0.17], ["muro-cornisa", 0.13], ["muro-nicho", 0.09], ["muro-derrumbe", 0.13], ["muro-musgo", 0.14]];   // tipo y qué parte del laberinto ocupa
 const SUELOS = [["losa-limpia", 0.36], ["losa-musgo", 0.18], ["losa-hundida", 0.13], ["losa-levantada", 0.14], ["losa-tierra", 0.13], ["losa-tallada", 0.06]];
 function elegirTipo(lista, azar) { for (const [nombre, parte] of lista) { if (azar < parte) return nombre; azar -= parte; } return lista[0][0]; }
+// Cuántos árboles o rocas siguen en pie en un solar, según avanza el trabajo de despejarlo.
+function quedanEnSolar(x, y, total) {
+  if (!s.tala || s.tala.x !== x || s.tala.y !== y) return total;
+  return Math.max(1, Math.ceil(total * (1 - s.tala.hecho / M.trabajoDe(s, x, y)) - 1e-6));
+}
 function reconstruir3D() {
   const n = N;
   if (E.n !== n) {
@@ -1214,12 +1226,21 @@ function reconstruir3D() {
       const av = e.obra ? e.obra.hecho / M.TRABAJO_OBRA : 1, altoObra = e.obra ? Math.max(0.1, e.obra.tipo === "levantar" ? av : 1 - av) : 1;
       if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, altoObra, undefined, 0, 0.5);
     }
+    // el bosque del claro. Al despejar un solar, los árboles caen de a uno y dejan el tocón; las piedras se van de a una
+    if (R.tiene("arbol-1")) for (const k of Object.keys(s.bosque || {})) {
+      const [lx, ly] = k.split(",").map(Number), az = (i) => azar2(lx, ly, i), rocas = s.bosque[k] === "piedra", crece = s.bosque[k] === "brote" ? 0.28 : s.bosque[k] === "joven" ? 0.6 : 1, total = rocas ? 3 : 2 + (azar2(lx, ly, s.semilla) < 0.5 ? 1 : 0), quedan = quedanEnSolar(lx, ly, total);
+      for (let i = 0; i < total; i++) {
+        const a = az(39) * 6.28 + i * 6.28 / total, r = 0.1 + az(40 + i) * 0.05, wx = c0 - 1 + (lx + 0.5) * 0.5 + Math.cos(a) * r, wz = c0 - 1 + (ly + 0.5) * 0.5 + Math.sin(a) * r, luz = new THREE.Color().setScalar(0.85 + az(70 + i) * 0.35);
+        if (rocas) { if (i < quedan) R.poner("roca-" + (1 + i % 2), wx, 0, wz, az(80 + i) * 6.28, 1, luz, 0, 0.8 + az(90 + i) * 0.6); continue; }
+        const q = az(60 + i); if (i < quedan) R.poner("arbol-" + (crece < 0.5 ? 3 : q < 0.4 ? 1 : q < 0.75 ? 2 : 3), wx, 0, wz, az(50 + i) * 6.28, 0.9 + az(55 + i) * 0.25, luz, 0, (0.78 + az(65 + i) * 0.3) * crece); else if (crece === 1) R.poner("tocon", wx, 0, wz, az(50 + i) * 6.28, 1, luz, 0, 0.8);
+      }
+    }
     // la muralla: dos tramos por lado, con la puerta en medio
     if (M.cuantos(s, "muralla") && R.tiene("muralla-tramo")) for (const d of [-0.925, 0.925]) for (const l of [-1.56, 1.56]) {
       R.poner("muralla-tramo", c0 + 0.5 + d, 0, c0 + 0.5 + l, d * l > 0 ? 0 : Math.PI); R.poner("muralla-tramo", c0 + 0.5 + l, 0, c0 + 0.5 + d, d * l > 0 ? Math.PI / 2 : -Math.PI / 2);
     }
     R.listo();
-    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y + (e.obra ? e.obra.tipo[0] + e.obra.hecho : "")).join(""), Object.keys(s.bosque || {}).length, !!s.tala, resto].join();
+    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y + (e.obra ? e.obra.tipo[0] + e.obra.hecho : "")).join(""), Object.entries(s.bosque || {}).join(";"), s.tala ? s.tala.x + "," + s.tala.y + "," + quedanEnSolar(s.tala.x, s.tala.y, 3) + quedanEnSolar(s.tala.x, s.tala.y, 2) : "", resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
     if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
   }
@@ -1228,7 +1249,7 @@ function reconstruir3D() {
   {
     const O = (n - 1) / 2 - 1, cTronco = new THREE.Color("#5b4028");
     if (!E.geo.copa) { E.geo.copa = new THREE.ConeGeometry(0.5, 1, 7); E.geo.tronco = new THREE.CylinderGeometry(0.5, 0.6, 1, 6); }
-    for (const k of Object.keys(s.bosque || {})) {
+    if (!R || !R.tiene("arbol-1")) for (const k of Object.keys(s.bosque || {})) {   // sin modelos: conos
       const [lx, ly] = k.split(",").map(Number), talando = s.tala && s.tala.x === lx && s.tala.y === ly;
       if (s.bosque[k] === "piedra") {   // un montón de rocas
         if (!E.geo.roca) E.geo.roca = new THREE.DodecahedronGeometry(0.5, 0);
@@ -1517,6 +1538,7 @@ function luzDelDia() {
   u.fuegos[0].intensity = n * (0.7 + 0.45 * et) * titila * lena; u.fuegos[0].distance = 1.4 + 1.2 * et;
   for (const i of [1, 2]) { u.fuegos[i].intensity = et >= 2 ? n * (0.35 + 0.35 * (et - 1)) * titila * lena : 0; u.fuegos[i].distance = 1.2 + 1.1 * et; }
   if (E.matBrillo) E.matBrillo.opacity = n * titila * lena;
+  if (E.adentro) { E.cielo.set(ADENTRO.cielo).lerp(tmp.set(C_NOCHE.fondo), n * 0.88); E.aire.color.copy(E.cielo); }
   if (!E.adentro && E.papel) { E.fondo = E.fondo || new THREE.Color(); E.scene.background = E.fondo.copy(E.papel).lerp(tmp.set(C_NOCHE.fondo), n * 0.85); }
 }
 function cuadro3D() {

@@ -11,7 +11,8 @@ ARTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(os.path.dirname(ARTE), "juego", "arte")
 os.makedirs(SALIDA, exist_ok=True)
 MODELOS = ["muro-bajo", "muro-liviano-1", "muro-liviano-2", "muro-gigante", "muro-cornisa", "muro-nicho", "muro-derrumbe", "muro-musgo", "losa-liviana-limpia", "losa-liviana-musgo", "losa-liviana-hundida", "losa-liviana-levantada", "losa-liviana-tierra", "losa-liviana-tallada",
-           "marca-liviana-clara", "marca-liviana-borrosa", "escombros-livianos-monton", "escombros-livianos-pesado", "arco-liviano", "casa-1", "casa-2", "casa-3", "huerto", "taller", "enfermeria", "atalaya", "muralla", "muralla-tramo", "forja"]
+           "marca-liviana-clara", "marca-liviana-borrosa", "escombros-livianos-monton", "escombros-livianos-pesado", "arco-liviano", "casa-1", "casa-2", "casa-3", "huerto", "taller", "enfermeria", "atalaya", "muralla", "muralla-tramo", "forja",
+           "arbol-1", "arbol-2", "arbol-3", "tocon", "roca-1", "roca-2"]
 TIPO = {5126: "f", 5123: "H", 5125: "I", 5121: "B"}
 CUANTOS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
@@ -62,3 +63,5 @@ for nombre, archivo in FOTOS.items():
         ruta = os.path.join(SALIDA, f"{nombre}-{tipo}.jpg")
         nueva.file_format = "JPEG"; nueva.filepath_raw = ruta; nueva.save(quality=calidad)
         print("LISTO", os.path.basename(ruta), os.path.getsize(ruta) // 1024, "KB")
+import shutil
+shutil.copyfile(os.path.join(ARTE, "texturas", "hojas.png"), os.path.join(SALIDA, "hojas.png"))      # la única con transparencia

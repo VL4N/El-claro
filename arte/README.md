@@ -46,6 +46,8 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 | Huerto, taller, enfermería | `huerto`, `taller`, `enfermeria` | 3.416, 3.657, 2.375 |
 | Atalaya, muralla, forja | `atalaya`, `muralla`, `forja` | 1.559, 3.238, 4.013 |
 | Muro que rodea el claro | `muralla-tramo` | 1.274 |
+| Árboles: encina, pino, joven | `arbol-1` a `3` | 331, 333, 190 |
+| Tocón con leña, rocas | `tocon`, `roca-1`, `roca-2` | 266, 320, 320 |
 
 - El arco trae dos nodos, `Arco` y `Puerta`. Para abrirlo se baja la puerta 5,6 m.
 - Las losas no se giran: el dibujo del suelo sigue de una celda a la otra. Las piedras sueltas siguen las juntas de la foto, anotadas en `FILAS` (`losa_liviana.py`): si se cambia la foto, hay que medirlas otra vez.
@@ -64,7 +66,13 @@ Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con pie
 - **Color:** los materiales que empiezan con `prenda`, `piel` y `pelo` se tiñen. El juego pone en `prenda` el color del corredor.
 - Niños y ancianos usan estos mismos cuerpos con otra escala, postura y pelo.
 
-Pendiente: modelos de árbol y de rocas.
+## El bosque
+
+- `hojas.py` pinta `texturas/hojas.png`: un ramo de encina a la izquierda y una rama de pino a la derecha, con transparencia. `bosque.py` arma los modelos: con `-- vista` saca la vista previa y con `-- exportar` escribe los `.gltf`.
+- Las hojas son planos con esa imagen. Sus normales son las de la copa entera: si se recalculan (Blender y Unreal lo ofrecen al importar), los planos se notan.
+- El material `hojas` va con recorte por transparencia y a dos caras. En Unreal: modo *Masked* y *Two Sided*.
+
+Pendiente: modelo del vivero.
 
 ## Cómo llegan al juego
 
