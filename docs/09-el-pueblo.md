@@ -66,6 +66,25 @@ Los costos son en materiales.
 
 Es poco a propósito: la primera versión tiene que dejar claro que el lugar importa sin volverse un rompecabezas. Otras reglas de vecindad se suman cuando se vea cómo se juega esta.
 
+## Oficios: el jugador reparte a la gente
+
+El pueblo no trabaja solo. Cada persona que está en el claro hace lo que el jugador le dijo, como los aldeanos de un juego de estrategia. Se toca a la persona y se elige su oficio.
+
+| Oficio | Qué hace | Tope |
+|---|---|---|
+| Libre | Espera en la plaza | — |
+| Constructor | Levanta y desmonta edificios | Tres en la misma obra |
+| Leñador | Tala y saca piedras del solar marcado | Tres a la vez |
+| Hortelano | +1 de comida por periodo | Uno por huerto; los ancianos no necesitan huerto |
+
+- Todos empiezan libres, y los que llegan también.
+- **Cualquiera puede salir al laberinto**, tenga el oficio que tenga. Mientras está afuera su trabajo queda parado; al volver lo retoma. Ahí está la decisión: quién se queda a construir y quién sale a buscar la salida.
+- Los niños no tienen oficio. Al envejecer, un corredor pasa a hortelano; se le puede dar otro.
+- Si hay una obra o un solar marcado y nadie tiene el oficio, la pestaña Pueblo lo avisa en rojo.
+- En la vista 3D cada uno camina a su puesto: la obra, el solar que se despeja o su huerto.
+
+Motivo: pedido del autor, "que trabaje como lo guíe la persona en la partida".
+
 ## Las obras llevan tiempo
 
 Nada aparece ni desaparece de golpe: lo hace la gente que está en el pueblo.
@@ -139,7 +158,7 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 
 ## En el código
 
-- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`, `desmontar`, `enObra`, `listos`, `trabajoObra`, `avanceObra`, `obreros`, `plantar`, `puedePlantar`, `esBrote`, `arbolesCrecidos`. El campo `sinFuego` dice si la hoguera está apagada. Un edificio en obra lleva `obra: { tipo: "levantar" | "desmontar", hecho }`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
+- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`, `desmontar`, `enObra`, `listos`, `OFICIOS`, `asignar`, `oficioDe`, `conOficio`, `hortelanos`, `trabajoObra`, `avanceObra`, `obreros`, `plantar`, `puedePlantar`, `esBrote`, `arbolesCrecidos`. El campo `sinFuego` dice si la hoguera está apagada. Un edificio en obra lleva `obra: { tipo: "levantar" | "desmontar", hecho }`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
 - Los campos de siempre (`huertos`, `taller`, `enfermeria`, `llave`) se mantienen al día a partir de esa lista, así el resto del motor no cambió. `construir(s, tipo)` sigue existiendo: coloca en el primer solar libre.
 
 ## Pendiente
@@ -151,4 +170,5 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 - Etapas que se vean: empalizada, caminos, más luz en la plaza.
 - Más reglas de vecindad, y habitantes que no sean corredores.
 - Que de noche pase algo en las reglas (ver menos, algo que ronda el laberinto), si el día y la noche gustan.
-- La otra mitad de un juego de estrategia: que el jugador reparta a la gente entre oficios (leñador, cantero, huerta, obra) en vez de que el pueblo trabaje solo.
+- Un claro más grande en los niveles altos (ver bitácora, sesión de los oficios).
+- Más oficios: cantero aparte del leñador, vigía, curandero.

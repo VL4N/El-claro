@@ -26,6 +26,34 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 56: oficios, el jugador reparte a la gente
+
+**Hecho**
+
+- El autor confirmó la propuesta: que la gente trabaje como la guíe el jugador.
+- **Cuatro oficios:** libre, constructor, leñador y hortelano. Se toca a la persona y se elige. Detalle en `docs/09-el-pueblo.md`.
+- Sin constructor la obra no avanza; sin leñador no se despeja. La pestaña Pueblo lo avisa.
+- Hasta tres en la misma tarea. Cualquiera puede salir al laberinto y al volver retoma su oficio.
+- Prueba 23 nueva. Las pruebas 19 a 22 corren en el modo de antes (`sinOficios`), que queda solo para eso.
+
+**Decidido**
+
+- **Todos empiezan libres.** Motivo: es lo que pidió el autor; el aviso en rojo dice qué falta.
+- **El oficio no impide salir al laberinto.** Motivo: la decisión interesante es a quién se saca del pueblo, no un permiso.
+- **El hortelano necesita un huerto; el anciano no.** Motivo: que envejecer siga dando algo.
+- **Versión de reglas 11.**
+
+**Pendiente de decidir con el autor: un claro más grande**
+
+- El autor preguntó si agrandar el lugar por nivel. Opinión dada: sí, 5 por 5 celdas (10 por 10 solares) en el tablero grande, niveles 3 a 5; el tablero chico queda en 3 por 3 porque con 15 celdas no sobra laberinto.
+- No se hizo todavía. Toca los patrones de giro (las líneas pegadas al claro se corren una celda), la generación del mapa y toda la escena 3D del claro, donde la muralla, las luces y la plaza tienen medidas fijas de la sesión de la computadora. Conviene hacerlo con las dos sesiones avisadas.
+
+**Para la sesión de la computadora**
+
+- `M.obreros(s)` devuelve ahora también hortelanos (`que: "huerta"`), que van a pararse a su huerto. Un clip de trabajar con azada o martillo serviría para los tres oficios.
+
+---
+
 ## 2026-12-16 · Sesión 55: morral y farol, en la computadora del autor
 
 **Hecho**

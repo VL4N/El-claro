@@ -106,6 +106,9 @@
   .solares button.arbol { border: 0; background: #2f5d3a; color: #9fd0a0; font-size: 15px; }
   .solares button.brote { border: 0; background: #a9c78c; color: #2f5d3a; font-size: 12px; }
   .solares button.planta { border: 2px solid #6f9d3a; background: color-mix(in srgb, #6f9d3a 20%, transparent); }
+  .oficios { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-size: 12px; color: var(--suave); }
+  .oficios button { padding: 5px 9px; font-size: 13px; }
+  .oficios button.sel { background: var(--tinta); color: var(--papel); }
   .sin-lena { color: var(--acento); font-weight: bold; }
   .solares button.piedra { border: 0; background: #7d7a72; color: #e9e6de; font-size: 13px; }
   .solares button.mejora { box-shadow: inset 0 0 0 2px #fff; }
@@ -285,7 +288,8 @@
     <p><b>Mejorar con materiales.</b> Desde que el lugar es aldea, una casa o un huerto con el signo + se mejora tocándolo, por 3 materiales: la casa grande da una cama más y el huerto con riego +1 de comida. A un corredor que está en la ciudad puedes equiparlo por 3 materiales, una vez: carga 1 material más y ve 1 celda más lejos.</p>
     <p><b>Crece de a poco.</b> Empieza como campamento, con casas y huertos. Con tres edificios es una aldea y aparecen taller, enfermería, atalaya y forja. Con seis es un pueblo y se puede levantar la muralla. Casa: una cama más. Huerto: +2 de comida, y +1 si tiene una casa pegada. Taller: caminan más rápido. Enfermería: los heridos sanan antes. Atalaya: se ve más laberinto. Muralla: el laberinto no puede cerrarse sobre el pueblo. Forja: hace la llave.</p>
     <p><b>La gente llega.</b> Empiezan tres personas y tres camas. Cuando hay una cama libre y al menos 3 de comida, en el siguiente giro llega alguien desde el laberinto y se queda. Cada persona de más come 1 por periodo, así que crecer pide huertos.</p>
-    <p><b>Las edades.</b> Cada giro del laberinto es un año. Uno de cada tres llega siendo niño: no sale ni trabaja, y en 2 giros es corredor. Un corredor sale durante 7 giros; después envejece y se queda en el pueblo. Los ancianos cuidan la huerta (+1 de comida cada uno), ayudan a despejar y al retirarse dejan 1 de conocimiento. Si solo quedan ancianos, nadie puede salir y la partida se pierde: hace falta que siga llegando gente.</p>
+    <p><b>Los oficios.</b> El pueblo no trabaja solo: tú repartes a la gente. Toca a una persona y elige su oficio. <b>Constructor:</b> levanta y desmonta edificios, hasta tres en la misma obra. <b>Leñador:</b> tala y saca piedras del solar que marques, hasta tres a la vez. <b>Hortelano:</b> +1 de comida por periodo, con un huerto por cada uno. <b>Libre:</b> espera en la plaza. Cualquiera puede salir al laberinto; mientras está afuera su trabajo queda parado y al volver lo retoma. Los niños no tienen oficio; los ancianos sí, y como hortelanos no necesitan huerto.</p>
+    <p><b>Las edades.</b> Cada giro del laberinto es un año. Uno de cada tres llega siendo niño: no sale ni trabaja, y en 2 giros es corredor. Un corredor sale durante 7 giros; después envejece y se queda en el pueblo. Los ancianos pasan a ser hortelanos (+1 de comida, sin necesitar huerto), pueden tomar otro oficio y al retirarse dejan 1 de conocimiento. Si solo quedan ancianos, nadie puede salir y la partida se pierde: hace falta que siga llegando gente.</p>
     <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
     <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
     <p><b>El laberinto responde.</b> Reacciona a cómo juegas, siempre igual. Si en todo un giro no sale nadie, se cierra: levanta un muro pegado a la ciudad. Si en un giro exploras mucho, se abre: cae un muro en algún lugar, pero el giro siguiente llega a los 45 segundos en vez de 60. Y si alguien muere dentro, se lo queda: donde cayó aparece un muro.</p>
@@ -394,6 +398,7 @@ function crearCorredor(id, rng, existentes, fuerteId = null, forzarVinculo = fal
     id, nombre: NOMBRES[id % NOMBRES.length], ...casa(id), raciones: 0, carga: 0, destino: null, estado: "ciudad", atajo: false,
     fuerte, velocidad: f.velocidad, fuerza: f.fuerza, ojo: f.ojo, historia, vinculo,
     lleva: null, caidoEn: null, heridoEn: null, lutoHasta: 0,
+    oficio: "libre",   // qué hace cuando está en el pueblo: lo decide el jugador
     edad: "adulto", anios: 0, equipo: false,   // anios: giros que lleva en su edad
   };
 }
@@ -857,7 +862,7 @@ function envejecer(s) {
       conocimiento += 1;
       notas.push(`${c.nombre} ya no tiene piernas para el laberinto. Se queda en el pueblo: cuida la huerta, ayuda a despejar y cuenta lo que aprendió (+1 de conocimiento).`);
       aviso = { turno: s.turno, texto: `${c.nombre} envejeció: ya no sale` };
-      return { ...c, edad: "anciano", anios: 0 };
+      return { ...c, edad: "anciano", anios: 0, oficio: "huerta" };
     }
     return { ...c, anios };
   });
@@ -993,7 +998,7 @@ function presagio(s) {
 function velocidadDe(s, c) { return (c && c.velocidad ? c.velocidad : 1) + (s.taller ? 1 : 0) + (tiene(s, "paso") ? 1 : 0); }
 const activo = (c) => c.estado === "ciudad" || c.estado === "fuera" || c.estado === "herido" || c.estado === "caido" || c.estado === "llevado";
 const ancianosEnCasa = (s) => s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) === "anciano").length;
-function produccion(s) { return 3 + 2 * s.huertos + huertosCuidados(s) + listos(s).filter((e) => e.tipo === "huerto" && e.nivel === 2).length + ancianosEnCasa(s); }
+function produccion(s) { return 3 + 2 * s.huertos + huertosCuidados(s) + listos(s).filter((e) => e.tipo === "huerto" && e.nivel === 2).length + (s.sinOficios ? ancianosEnCasa(s) : hortelanos(s)); }
 const CONSUMO = 2;
 
 // ---------- acciones del jugador (durante el turno) ----------
@@ -1048,10 +1053,10 @@ function bosqueYFuego(s) {
 }
 // trabajan los adultos y los ancianos que están en casa; los niños no
 const enElPueblo = (s) => s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) !== "nino").length;
-function puedeTalar(s, lx, ly) { return !s.fin && !s.tala && hayArboles(s, lx, ly) && enElPueblo(s) > 0; }
+function puedeTalar(s, lx, ly) { return !s.fin && !s.tala && hayArboles(s, lx, ly); }
 function talar(s, lx, ly) {
   if (!puedeTalar(s, lx, ly)) return s;
-  return log({ ...s, tala: { x: lx, y: ly, hecho: 0 } }, hayPiedras(s, lx, ly) ? "Empiezan a sacar las piedras de un solar. Avanza mientras haya alguien en el pueblo." : "Empiezan a talar un solar del claro. Avanza mientras haya alguien en el pueblo.");
+  return log({ ...s, tala: { x: lx, y: ly, hecho: 0 } }, hayPiedras(s, lx, ly) ? "Se marca un solar para sacarle las piedras. Lo trabajan los leñadores que estén en el pueblo." : "Se marca un solar para talar. Lo trabajan los leñadores que estén en el pueblo.");
 }
 // Las etapas del pueblo: crece con lo que se construye, y cada etapa permite edificios nuevos.
 const ETAPAS = [{ nombre: "Campamento", desde: 0 }, { nombre: "Aldea", desde: 3 }, { nombre: "Pueblo", desde: 6 }];
@@ -1098,13 +1103,46 @@ const trabajoObra = (e) => Math.ceil((TRABAJO_EDIFICIO[e.tipo] || TRABAJO_OBRA) 
 const avanceObra = (e) => e.obra ? Math.min(1, e.obra.hecho / trabajoObra(e)) : 1;
 // Quién está trabajando ahora y dónde: hasta dos personas del pueblo. Primero la obra; si hay dos manos y también
 // se despeja un solar, una va a cada cosa. Lo usa la pantalla para mostrar a la gente en su tarea.
+// ---------- oficios ----------
+// El jugador reparte a la gente. Cada uno trabaja en lo suyo mientras está en el pueblo; si sale al laberinto,
+// al volver retoma su oficio. Los niños no tienen oficio.
+const OFICIOS = {
+  libre: { nombre: "Libre", quien: "sin oficio", texto: "Espera en la plaza, listo para salir al laberinto." },
+  obra: { nombre: "Constructor", quien: "constructor", texto: "Levanta y desmonta edificios. Hasta tres en la misma obra." },
+  lena: { nombre: "Leñador", quien: "leñador", texto: "Tala árboles y saca piedras del solar que elijas. Hasta tres a la vez." },
+  huerta: { nombre: "Hortelano", quien: "hortelano", texto: "+1 de comida por periodo. Hace falta un huerto por cada hortelano; los ancianos no lo necesitan." },
+};
+const MANOS_MAX = 3;
+const oficioDe = (c) => edadDe(c) === "nino" ? null : (c.oficio || "libre");
+const conOficio = (s, o) => s.corredores.filter((c) => c.estado === "ciudad" && oficioDe(c) === o);
+function puedeAsignar(s, id, oficio) { const c = s.corredores[id]; return !!c && !s.fin && !!OFICIOS[oficio] && activo(c) && edadDe(c) !== "nino" && oficioDe(c) !== oficio; }
+function asignar(s, id, oficio) {
+  if (!puedeAsignar(s, id, oficio)) return s;
+  const c = s.corredores[id];
+  return log({ ...s, corredores: s.corredores.map((k) => k.id === id ? { ...k, oficio } : k) }, oficio === "libre" ? `${c.nombre} deja su oficio y queda libre.` : `${c.nombre} ahora es ${OFICIOS[oficio].quien}.`);
+}
+// Hortelanos que rinden: los adultos necesitan un huerto cada uno; los ancianos cuidan su propia huerta.
+function hortelanos(s) {
+  const h = conOficio(s, "huerta");
+  return Math.min(h.filter((c) => edadDe(c) !== "anciano").length, s.huertos || 0) + h.filter((c) => edadDe(c) === "anciano").length;
+}
+// Quién está trabajando ahora y dónde. Lo usan las reglas (cuántas manos hay en cada tarea) y la pantalla.
 function obreros(s) {
-  const gente = s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) !== "nino").slice(0, 2), obra = enObra(s)[0];
-  return gente.map((c, i) => {
-    if (obra && !(s.tala && gente.length === 2 && i === 1)) return { id: c.id, x: obra.x, y: obra.y, que: obra.obra.tipo };
-    if (s.tala) return { id: c.id, x: s.tala.x, y: s.tala.y, que: "despejar" };
-    return null;
-  }).filter(Boolean);
+  const obra = enObra(s)[0];
+  if (s.sinOficios) {   // modo de antes, para pruebas: hasta dos del pueblo trabajan solos, primero la obra
+    const gente = s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) !== "nino").slice(0, 2);
+    return gente.map((c, i) => {
+      if (obra && !(s.tala && gente.length === 2 && i === 1)) return { id: c.id, x: obra.x, y: obra.y, que: obra.obra.tipo };
+      if (s.tala) return { id: c.id, x: s.tala.x, y: s.tala.y, que: "despejar" };
+      return null;
+    }).filter(Boolean);
+  }
+  const out = [];
+  if (obra) for (const c of conOficio(s, "obra").slice(0, MANOS_MAX)) out.push({ id: c.id, x: obra.x, y: obra.y, que: obra.obra.tipo });
+  if (s.tala) for (const c of conOficio(s, "lena").slice(0, MANOS_MAX)) out.push({ id: c.id, x: s.tala.x, y: s.tala.y, que: "despejar" });
+  const huertos = listos(s).filter((e) => e.tipo === "huerto");
+  conOficio(s, "huerta").filter((c) => edadDe(c) !== "anciano").slice(0, huertos.length).forEach((c, i) => out.push({ id: c.id, x: huertos[i].x, y: huertos[i].y, que: "huerta" }));
+  return out;
 }
 const enObra = (s) => (s.pueblo || []).filter((e) => e.obra);
 // los campos de siempre se mantienen al día: el resto del motor los sigue leyendo
@@ -1116,7 +1154,7 @@ function edificar(s, tipo, lx, ly) {
   const d = EDIFICIOS[tipo];
   s = { ...s, materiales: s.materiales - d.costo(s), pueblo: [...(s.pueblo || []), { tipo, x: lx, y: ly, obra: { tipo: "levantar", hecho: 0 } }] };
   if (s.sinEtapas) return terminarObra(s, lx, ly);   // modo libre y pruebas: al instante
-  return log(s, `Empiezan a levantar ${articulo(tipo)} ${d.nombre.toLowerCase()}. Avanza mientras haya alguien en el pueblo.`);
+  return log(s, `Empiezan a levantar ${articulo(tipo)} ${d.nombre.toLowerCase()}. Lo trabajan los constructores que estén en el pueblo.`);
 }
 function puedeDesmontar(s, lx, ly) { const e = edificioEn(s, lx, ly); return !!e && !e.obra && !s.fin; }
 // Desmontar: el edificio deja de servir en el momento y se va desarmando. Al terminar el solar queda vacío
@@ -1447,16 +1485,15 @@ function avanzar(s) {
     if (hambre === 1) s = log(s, "No queda comida. Si sigue así, la ciudad cae.");
   }
   // 1b. la tala avanza mientras haya gente en el pueblo
-  // la gente del pueblo trabaja, hasta dos a la vez: primero las obras, y si hay dos manos una va a despejar
-  const manosTotal = Math.min(2, enElPueblo(s)), obra = enObra(s)[0];
-  if (obra && manosTotal) {
-    const hecho = obra.obra.hecho + (s.tala && manosTotal === 2 ? 1 : manosTotal);
+  // la gente del pueblo trabaja según el oficio que le dio el jugador
+  const trabajan = obreros(s), obra = enObra(s)[0], manosObra = trabajan.filter((o) => o.que === "levantar" || o.que === "desmontar").length, manosTala = trabajan.filter((o) => o.que === "despejar").length;
+  if (obra && manosObra) {
+    const hecho = obra.obra.hecho + manosObra;
     if (hecho >= trabajoObra(obra)) s = terminarObra(s, obra.x, obra.y);
     else s = { ...s, pueblo: s.pueblo.map((k) => k === obra ? { ...k, obra: { ...k.obra, hecho } } : k) };
   }
   if (s.tala) {
-    const manos = obra ? Math.max(0, manosTotal - 1) : manosTotal;
-    const hecho = s.tala.hecho + manos;
+    const hecho = s.tala.hecho + manosTala;
     if (hecho >= trabajoDe(s, s.tala.x, s.tala.y)) {
       const piedra = hayPiedras(s, s.tala.x, s.tala.y), brote = esBrote(s, s.tala.x, s.tala.y), gana = piedra ? MATERIALES_PIEDRA : brote ? 0 : MATERIALES_TALA;
       const bosque = { ...s.bosque }; delete bosque[claveSolar(s.tala.x, s.tala.y)];
@@ -1614,7 +1651,7 @@ function puntos(s) {
   return s.materiales + s.conocimiento + (s.salidaAlcanzada ? PUNTOS_SALIDA : 0);
 }
 
-return { ANCHO, ALTO, LETRAS, fijarTamano, centro, COSTO_LLAVE, costoLlaveDe, costoLlave, CADA_CUANTOS_GIROS_BROTA, FUERZA_PESADOS, MATERIALES_PESADOS, CICLO_RAPIDO, TICK_ECONOMIA, CICLO, TURNOS_MAX, CAPACIDAD, TICKS_CAIDO, TICKS_HERIDO, TICKS_HERIDO_ENFERMERIA, COSTO_ENFERMERIA, TICKS_LUTO, TICKS_ENCIERRO, COSTO_HUERTO, COSTO_TALLER, COSTO_ATAJO, PUNTOS_SALIDA, RACIONES_MAX, MARCAS_PARA_SALIR, FUERTES, crearCorredor, unidos, GIROS_NINO, GIROS_ADULTO, edadDe, puedeSalir, girosQueLeQuedan, CORREDORES_MAX, COSTO_RECLUTA, casa, crearRng, esCiudad, enTablero, celda, pasable, BIBLIOTECA, DIFICULTAD_MAX, patronParaTamano, distanciaMarcas, tamanoDe, marcasDe, elegirPatron, dificultadSugerida, pistasDePatron, pasoLinea, lineaDePatron, desplazarMapa, desplazarCoord, camino, distancias, celdaCiudadMasCercana, evaluarMapa, generarMapa, VISION, VISION_CIUDAD, nuevaPartida, UMBRAL_EXPLORADO, escombrosMaximos, revelar, visibleAhora, sinCiudad, racionesDevueltas, RULETA, girarRuleta, mapaPlan, revelarTodo, velocidad, ARBOL, tiene, puedeInvestigar, investigar, fuerzaDe, ojoDe, ticksCaido, ticksHerido, costoEnvio, presagio, velocidadDe, activo, ancianosEnCasa, produccion, CONSUMO, SOLARES, esPlaza, claveSolar, bosqueInicial, hayPiedras, hayArboles, TRABAJO_TALA, TRABAJO_PIEDRA, MATERIALES_TALA, esBrote, TRABAJO_BROTE, trabajoDe, arbolesCrecidos, puedePlantar, plantar, GIROS_ARBOL, enElPueblo, puedeTalar, talar, ETAPAS, listos, etapa, COMIDA_PARA_LLEGAR, EDIFICIOS, cuantos, edificioEn, capacidad, consumo, huertosCuidados, puedeEdificar, TRABAJO_OBRA, TRABAJO_EDIFICIO, trabajoObra, avanceObra, obreros, enObra, edificar, puedeDesmontar, desmontar, MEJORAS_EDIFICIO, puedeMejorar, mejorar, COSTO_EQUIPO, puedeEquipar, equipar, construir, EVENTOS, ajustarBalance, reclutar, claveLinea, nombreLinea, comportamientoLinea, enviar, cambiarDestino, volver, usarAtajo, coord, avanzar, terminarTurno, ticksHastaGiro, ticksHastaRacion, estimarViaje, tiempoRestante, puntos };
+return { ANCHO, ALTO, LETRAS, fijarTamano, centro, COSTO_LLAVE, costoLlaveDe, costoLlave, CADA_CUANTOS_GIROS_BROTA, FUERZA_PESADOS, MATERIALES_PESADOS, CICLO_RAPIDO, TICK_ECONOMIA, CICLO, TURNOS_MAX, CAPACIDAD, TICKS_CAIDO, TICKS_HERIDO, TICKS_HERIDO_ENFERMERIA, COSTO_ENFERMERIA, TICKS_LUTO, TICKS_ENCIERRO, COSTO_HUERTO, COSTO_TALLER, COSTO_ATAJO, PUNTOS_SALIDA, RACIONES_MAX, MARCAS_PARA_SALIR, FUERTES, crearCorredor, unidos, GIROS_NINO, GIROS_ADULTO, edadDe, puedeSalir, girosQueLeQuedan, CORREDORES_MAX, COSTO_RECLUTA, casa, crearRng, esCiudad, enTablero, celda, pasable, BIBLIOTECA, DIFICULTAD_MAX, patronParaTamano, distanciaMarcas, tamanoDe, marcasDe, elegirPatron, dificultadSugerida, pistasDePatron, pasoLinea, lineaDePatron, desplazarMapa, desplazarCoord, camino, distancias, celdaCiudadMasCercana, evaluarMapa, generarMapa, VISION, VISION_CIUDAD, nuevaPartida, UMBRAL_EXPLORADO, escombrosMaximos, revelar, visibleAhora, sinCiudad, racionesDevueltas, RULETA, girarRuleta, mapaPlan, revelarTodo, velocidad, ARBOL, tiene, puedeInvestigar, investigar, fuerzaDe, ojoDe, ticksCaido, ticksHerido, costoEnvio, presagio, velocidadDe, activo, ancianosEnCasa, produccion, CONSUMO, SOLARES, esPlaza, claveSolar, bosqueInicial, hayPiedras, hayArboles, TRABAJO_TALA, TRABAJO_PIEDRA, MATERIALES_TALA, esBrote, TRABAJO_BROTE, trabajoDe, arbolesCrecidos, puedePlantar, plantar, GIROS_ARBOL, enElPueblo, puedeTalar, talar, ETAPAS, listos, etapa, COMIDA_PARA_LLEGAR, EDIFICIOS, cuantos, edificioEn, capacidad, consumo, huertosCuidados, puedeEdificar, TRABAJO_OBRA, TRABAJO_EDIFICIO, trabajoObra, avanceObra, OFICIOS, MANOS_MAX, oficioDe, conOficio, puedeAsignar, asignar, hortelanos, obreros, enObra, edificar, puedeDesmontar, desmontar, MEJORAS_EDIFICIO, puedeMejorar, mejorar, COSTO_EQUIPO, puedeEquipar, equipar, construir, EVENTOS, ajustarBalance, reclutar, claveLinea, nombreLinea, comportamientoLinea, enviar, cambiarDestino, volver, usarAtajo, coord, avanzar, terminarTurno, ticksHastaGiro, ticksHastaRacion, estimarViaje, tiempoRestante, puntos };
 })();
 
 
@@ -1634,7 +1671,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 10; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 11; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -1736,8 +1773,16 @@ function noche() {
 // Avance de una obra para dibujarla: suma lo que se trabaja dentro del segundo en curso, así sube sin saltos.
 function avanceVisto(e) {
   if (!e.obra) return 1;
-  const manos = pausado ? 0 : M.obreros(s).filter((o) => o.x === e.x && o.y === e.y && o.que !== "despejar").length;
+  const manos = pausado ? 0 : M.obreros(s).filter((o) => o.x === e.x && o.y === e.y && (o.que === "levantar" || o.que === "desmontar")).length;
   return Math.min(1, (e.obra.hecho + manos * fraccion) / M.trabajoObra(e));
+}
+// Botones para darle un oficio a quien está elegido.
+function filaOficios(c) {
+  const ahora = M.oficioDe(c);
+  return `<div class="oficios"><span>Oficio:</span>${Object.entries(M.OFICIOS).map(([id, o]) => `<button data-oficio="${id}" class="${ahora === id ? "sel" : ""}" title="${o.texto}">${o.nombre}</button>`).join("")}</div><p class="ficha" style="margin:6px 0 0">${M.OFICIOS[ahora].texto}</p>`;
+}
+function cablearOficios(c) {
+  for (const b of document.querySelectorAll("[data-oficio]")) b.onclick = () => { s = M.asignar(s, c.id, b.dataset.oficio); render(); };
 }
 function actualizarReloj() {
   $("reloj").textContent = `${noche() > 0.5 ? "☾" : "☀"} ${mmss(M.TURNOS_MAX - s.turno + 1)} · gira en ${M.ticksHastaGiro(s)} s`;
@@ -3087,8 +3132,8 @@ function render() {
     if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]);
     render();
   };
-  const ob = M.enObra(s), quienes = M.obreros(s).filter((o) => o.que !== "despejar").map((o) => s.corredores[o.id].nombre);
-  const obraNota = ob.length ? ` <b>En obra:</b> ${ob[0].obra.tipo === "levantar" ? "levantan" : "desmontan"} ${M.EDIFICIOS[ob[0].tipo].nombre.toLowerCase()}, ${Math.round(M.avanceObra(ob[0]) * 100)}%. ${quienes.length ? `Trabajan ${quienes.join(" y ")}.` : "Parada: no hay nadie en el pueblo que trabaje."}${ob.length > 1 ? ` Esperan ${ob.length - 1} más.` : ""}` : "";
+  const ob = M.enObra(s), quienes = M.obreros(s).filter((o) => o.que === "levantar" || o.que === "desmontar").map((o) => s.corredores[o.id].nombre);
+  const obraNota = ob.length ? ` <b>En obra:</b> ${ob[0].obra.tipo === "levantar" ? "levantan" : "desmontan"} ${M.EDIFICIOS[ob[0].tipo].nombre.toLowerCase()}, ${Math.round(M.avanceObra(ob[0]) * 100)}%. ${quienes.length ? `${quienes.length === 1 ? "Trabaja" : "Trabajan"} ${quienes.join(", ")}.` : `<span class="sin-lena">Parada: nadie en el pueblo es constructor. Toca a una persona y dale ese oficio.</span>`}${ob.length > 1 ? ` Esperan ${ob.length - 1} más.` : ""}` : "";
   const crecidos = M.arbolesCrecidos(s);
   const lenaNota = s.sinFuego ? ` <span class="sin-lena">La hoguera está apagada: no hay árboles ni materiales. Nadie llega y crece el miedo.</span>`
     : crecidos === 0 ? ` <span class="sin-lena">No queda ningún árbol crecido: la hoguera quema 1 material en cada giro.</span>`
@@ -3101,7 +3146,7 @@ function render() {
   {
     const d = M.EDIFICIOS[edificioElegido], n = M.cuantos(s, edificioElegido);
     const por = d.etapa > et ? `Se puede levantar cuando el lugar sea ${d.etapa === 2 ? "una aldea" : "un pueblo"}.` : n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : `Toca un solar despejado para levantarlo ahí: la obra tarda ${M.TRABAJO_EDIFICIO[edificioElegido]} s con uno en casa y ${M.TRABAJO_EDIFICIO[edificioElegido] / 2} con dos.`;
-    const tala = s.tala ? ` Despejando un solar: ${Math.round(s.tala.hecho / M.trabajoDe(s, s.tala.x, s.tala.y) * 100)}%${M.enElPueblo(s) ? "" : ", parado porque no hay nadie que trabaje en el pueblo"}.` : ` Árboles (♣): +${M.MATERIALES_TALA} material. Piedras (◆): +${M.MATERIALES_PIEDRA}, tardan más.`;
+    const tala = s.tala ? ` Despejando un solar: ${Math.round(s.tala.hecho / M.trabajoDe(s, s.tala.x, s.tala.y) * 100)}%${M.obreros(s).some((o) => o.que === "despejar") ? "" : `, <span class="sin-lena">parado: nadie en el pueblo es leñador</span>`}.` : ` Árboles (♣): +${M.MATERIALES_TALA} material. Piedras (◆): +${M.MATERIALES_PIEDRA}, tardan más.`;
     const mej = et >= 2 ? ` Casas y huertos con + se mejoran por ${M.MEJORAS_EDIFICIO.casa.costo} materiales.` : "";
     $("puebloNota").innerHTML = `<b>${d.nombre}.</b> ${d.texto} ${por}${tala}${mej}${lenaNota}${obraNota}`;
   }
@@ -3113,7 +3158,9 @@ function render() {
     const llega = gente < camas ? (s.comida >= M.COMIDA_PARA_LLEGAR ? "Hay una cama libre: en el próximo giro llega alguien." : `Hay cama libre, pero con menos de ${M.COMIDA_PARA_LLEGAR} de comida nadie se queda.`) : "No hay camas libres: levanta una casa para que llegue más gente.";
     const act = s.corredores.filter(M.activo), nn = act.filter((c) => M.edadDe(c) === "nino").length, na = act.filter((c) => M.edadDe(c) === "anciano").length;
     const edades = nn || na ? ` (${[nn ? `${nn} ${nn === 1 ? "niño" : "niños"}` : "", na ? `${na} ${na === 1 ? "anciano" : "ancianos"}` : ""].filter(Boolean).join(", ")})` : "";
-    $("genteNota").innerHTML = `<b>${gente} personas${edades}, ${camas} camas.</b> ${llega} Cada giro es un año: los niños crecen y los corredores envejecen. El pueblo produce ${M.produccion(s)} de comida y come ${M.consumo(s)} cada ${M.TICK_ECONOMIA} s.`;
+    const cuenta = (o) => act.filter((c) => M.oficioDe(c) === o).length;
+    const ofi = `<b>Oficios:</b> ${cuenta("obra")} de obra, ${cuenta("lena")} de leña, ${cuenta("huerta")} de huerta, ${cuenta("libre")} libres. Toca a una persona para cambiárselo. `;
+    $("genteNota").innerHTML = ofi + `<b>${gente} personas${edades}, ${camas} camas.</b> ${llega} Cada giro es un año: los niños crecen y los corredores envejecen. El pueblo produce ${M.produccion(s)} de comida y come ${M.consumo(s)} cada ${M.TICK_ECONOMIA} s.`;
   }
   const h = entradaHistorial();
   const idx = h ? s.historial.indexOf(h) : -1;
@@ -3144,7 +3191,7 @@ function render() {
   $("corredores").innerHTML = s.corredores.map((k) => {
     const porta = s.corredores.find((q) => q.lleva === k.id);
     let estado = {
-      ciudad: k.lutoHasta > s.turno ? `de luto · ${k.lutoHasta - s.turno} s` : M.edadDe(k) === "nino" ? `crece en ${M.girosQueLeQuedan(k)} ${M.girosQueLeQuedan(k) === 1 ? "giro" : "giros"}` : M.edadDe(k) === "anciano" ? "cuida el pueblo" : "en la ciudad",
+      ciudad: k.lutoHasta > s.turno ? `de luto · ${k.lutoHasta - s.turno} s` : M.edadDe(k) === "nino" ? `crece en ${M.girosQueLeQuedan(k)} ${M.girosQueLeQuedan(k) === 1 ? "giro" : "giros"}` : M.edadDe(k) === "anciano" ? (M.oficioDe(k) === "libre" ? "descansa" : M.OFICIOS[M.oficioDe(k)].quien) : M.oficioDe(k) === "libre" ? "en la ciudad" : M.OFICIOS[M.oficioDe(k)].quien,
       fuera: `fuera · ${k.raciones} rac.`,
       caido: `caído en ${M.coord(k)} · ${Math.max(0, M.ticksCaido(s) - (s.turno - k.caidoEn))} s`,
       llevado: porta ? `lo trae ${porta.nombre}` : "rescatado",
@@ -3185,7 +3232,8 @@ function render() {
     const g = M.girosQueLeQuedan(c);
     a.innerHTML = `<p class="ficha"><b>${c.nombre}</b>, ${M.edadDe(c) === "nino" ? "niño" : "anciano"}. ${c.historia[1] || ""}</p><div class="fila"><span style="color:var(--suave)">${M.edadDe(c) === "nino"
       ? `Todavía no sale al laberinto. Come como los demás y en ${g} ${g === 1 ? "giro" : "giros"} será corredor.`
-      : "Ya no sale al laberinto. Cuida la huerta (+1 de comida por periodo) y ayuda a despejar solares."}</span></div>`;
+      : "Ya no sale al laberinto, pero puede tener un oficio en el pueblo. Como hortelano no necesita huerto."}</span></div>${M.edadDe(c) === "anciano" ? filaOficios(c) : ""}`;
+    if (M.edadDe(c) === "anciano") cablearOficios(c);
     $("pista").textContent = "";
   } else if (c.estado === "ciudad" && (c.lutoHasta > s.turno || s.encierroHasta > s.turno)) {
     a.innerHTML = ficha + `<div class="fila"><span style="color:var(--acento)">${c.lutoHasta > s.turno ? `${c.nombre} está de luto y no sale hasta dentro de ${c.lutoHasta - s.turno} s.` : `Las puertas están cerradas: nadie sale hasta dentro de ${s.encierroHasta - s.turno} s.`}</span></div>`;
@@ -3214,7 +3262,8 @@ function render() {
       <span style="font-size:12px;color:${faltaComida ? "var(--acento)" : "var(--suave)"}">${faltaComida ? `faltan ${costo - s.comida} de comida` : `cuesta ${costo} comida`}${est && r < est.raciones ? " · justo, sin margen" : est && r > est.raciones ? " · lo que sobre va a la ruleta" : ""}</span>
       ${c.equipo ? "" : `<button id="btnEquipar" ${M.puedeEquipar(s, c.id) ? "" : "disabled"} title="Morral y farol: +1 de carga y +1 de vista">Equipar · ${M.COSTO_EQUIPO} mat</button>`}
     </div>
-    ${compara}`;
+    ${compara}${filaOficios(c)}`;
+    cablearOficios(c);
     if ($("btnEquipar")) $("btnEquipar").onclick = () => { s = M.equipar(s, c.id); render(); };
     $("menos").onclick = () => { raciones = Math.max(1, r - 1); render(); };
     $("mas").onclick = () => { raciones = Math.min(M.RACIONES_MAX, r + 1); render(); };

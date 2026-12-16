@@ -639,9 +639,11 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(c.pueblo.length === 3 && c.huertos === 1 && c.enfermeria && c.llave && new Set(c.pueblo.map((e) => e.x + "," + e.y)).size === 3, "construir coloca cada edificio en un solar distinto");
 }
 
+// Las pruebas 19 a 22 se escribieron cuando el pueblo trabajaba solo: usan ese modo. La 23 prueba los oficios.
+const auto = (s) => ({ ...s, sinOficios: true });
 // 19. el claro empieza siendo bosque, la gente llega, el pueblo crece por etapas
 {
-  let s = { ...M.nuevaPartida(3), materiales: 40 };
+  let s = { ...auto(M.nuevaPartida(3)), materiales: 40 };
   const arboles = Object.keys(s.bosque).length;
   ok(arboles === 28, `28 solares con árboles al empezar (hay ${arboles})`);
   ok(!M.puedeEdificar(s, "casa", 1, 0) && M.puedeEdificar(s, "casa", 2, 1), "solo se construye en lo despejado");
@@ -657,11 +659,11 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   const d = M.distancias(s.mapa, { x: 7, y: 7 });
   let lejos = null;
   for (const [k, v] of d) if (v >= 4 && !M.esCiudad(k % 15, Math.floor(k / 15))) { lejos = { x: k % 15, y: Math.floor(k / 15) }; break; }
-  let u = M.talar(M.enviar(M.enviar({ ...M.nuevaPartida(3), comida: 40 }, 0, lejos, 9), 1, lejos, 9), 1, 0);
+  let u = M.talar(M.enviar(M.enviar({ ...auto(M.nuevaPartida(3)), comida: 40 }, 0, lejos, 9), 1, lejos, 9), 1, 0);
   n = 0; while (u.tala && n++ < 40) { u = M.cambiarDestino(M.cambiarDestino(u, 0, lejos), 1, lejos); u = M.avanzar(u); if (M.enElPueblo(u) !== 1) break; }
   ok(!u.tala ? n === 18 : true, `con una persona en el pueblo tarda 18 s (fueron ${n}, quedaban ${M.enElPueblo(u)} en el pueblo)`);
   // etapas
-  let e = { ...M.nuevaPartida(3), materiales: 60, bosque: {} };
+  let e = { ...auto(M.nuevaPartida(3)), materiales: 60, bosque: {} };
   const pon = (s, tipo, x, y) => { s = M.edificar(s, tipo, x, y); let n = 0; while (M.enObra(s).length && n++ < 40) s = M.avanzar(s); return s; };   // levantar y esperar la obra
   e = pon(e, "casa", 0, 0); e = pon(e, "huerto", 1, 0);
   ok(M.etapa(e) === 1 && !M.puedeEdificar(e, "forja", 5, 5), "con dos edificios sigue siendo campamento");
@@ -670,7 +672,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   e = pon(e, "taller", 5, 0); e = pon(e, "enfermeria", 5, 1); e = pon(e, "atalaya", 5, 2);
   ok(M.etapa(e) === 3 && M.puedeEdificar(e, "muralla", 5, 5) && /ya es un pueblo/.test(e.registro.join(" ")), "con seis edificios es pueblo: hay muralla");
   // llegadas: en el giro, con cama libre y comida, llega alguien y el pueblo come más
-  let g = { ...M.nuevaPartida(3), materiales: 10, comida: 30, bosque: {} };
+  let g = { ...auto(M.nuevaPartida(3)), materiales: 10, comida: 30, bosque: {} };
   for (let i = 0; i < M.CICLO; i++) g = M.avanzar(g);
   ok(g.corredores.length === 3, "sin cama libre no llega nadie");
   g = M.edificar(g, "casa", 0, 0);
@@ -680,7 +682,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(M.consumo(g) === c0 + 1, "la persona nueva come");
   const giro2 = g.giro; while (g.giro === giro2) g = M.avanzar(g);
   ok(g.corredores.length === 4, "no llega nadie más si no hay cama");
-  let h = M.edificar({ ...M.nuevaPartida(3), materiales: 10, comida: 0, bosque: {} }, "casa", 0, 0);
+  let h = M.edificar({ ...auto(M.nuevaPartida(3)), materiales: 10, comida: 0, bosque: {} }, "casa", 0, 0);
   h = { ...h, comida: 1, huertos: 0 };
   for (let i = 0; i < M.CICLO && !h.fin; i++) { h = { ...h, comida: 0 }; h = M.avanzar(h); }   // nunca junta las 3 de comida que hacen falta
   ok(h.corredores.length === 3, "sin comida nadie se queda");
@@ -688,7 +690,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
 
 // 20. piedras, mejoras con materiales y edades
 {
-  let s = M.nuevaPartida(3);
+  let s = auto(M.nuevaPartida(3));
   ok(Object.values(s.bosque).filter((v) => v === "piedra").length === 6 && M.hayPiedras(s, 0, 0), "seis solares tienen piedras");
   let t = M.talar(s, 0, 0), n = 0;
   while (t.tala && n++ < 40) t = M.avanzar(t);
@@ -732,7 +734,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
 
 // 21. las obras llevan tiempo: levantar, desmontar y mover
 {
-  let s = { ...M.nuevaPartida(3), materiales: 10, comida: 50 };
+  let s = { ...auto(M.nuevaPartida(3)), materiales: 10, comida: 50 };
   s = M.edificar(s, "casa", 2, 1);
   ok(s.materiales === 8 && M.enObra(s).length === 1 && M.cuantos(s, "casa") === 0 && M.capacidad(s) === 3, "una casa en obra todavía no da cama");
   ok(!M.puedeEdificar(s, "huerto", 2, 1) && !M.puedeDesmontar(s, 2, 1), "un solar en obra está ocupado");
@@ -765,7 +767,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
 // 22. el vivero, plantar y la leña de la hoguera
 {
   const giro = (s) => { const g = s.giro; let n = 0; while (s.giro === g && !s.fin && n++ < 70) { s = { ...s, comida: 50 }; s = M.avanzar(s); } return s; };
-  let s = { ...M.nuevaPartida(3), materiales: 10, comida: 50 };
+  let s = { ...auto(M.nuevaPartida(3)), materiales: 10, comida: 50 };
   ok(!M.puedePlantar(s, 2, 1), "sin vivero no se planta");
   s = M.edificar(s, "vivero", 2, 1); let n = 0; while (M.enObra(s).length && n++ < 40) s = M.avanzar(s);
   ok(M.cuantos(s, "vivero") === 1 && M.puedePlantar(s, 4, 2) && !M.puedePlantar(s, 2, 1) && !M.puedePlantar(s, 1, 0) && !M.puedePlantar(s, 2, 2), "con vivero se planta en solares vacíos");
@@ -776,7 +778,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   const mat = s.materiales; let t = M.talar(s, 4, 2); n = 0; while (t.tala && n++ < 40) t = M.avanzar(t);
   ok(t.materiales === mat + 1, "el árbol plantado se tala y da material");
   // sin árboles la hoguera quema materiales; sin materiales, noche a oscuras
-  let p = { ...M.nuevaPartida(3), materiales: 1, comida: 50, bosque: { "0,0": "piedra" }, pueblo: [{ tipo: "casa", x: 2, y: 1 }] };
+  let p = { ...auto(M.nuevaPartida(3)), materiales: 1, comida: 50, bosque: { "0,0": "piedra" }, pueblo: [{ tipo: "casa", x: 2, y: 1 }] };
   const bal = p.balance;
   p = giro(p);
   ok(p.materiales === 0 && !p.sinFuego && p.corredores.length === 4, "sin árboles la hoguera quema 1 material, y la gente sigue llegando");
@@ -785,8 +787,42 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(p.sinFuego && p.corredores.length === 4 && p.balance < b1, "sin árboles ni materiales: noche a oscuras, no llega nadie y crece el miedo");
   p = giro({ ...p, materiales: 3 });
   ok(!p.sinFuego && p.materiales === 2 && p.corredores.length === 5, "con leña la hoguera vuelve y la gente también");
-  let q = giro({ ...M.nuevaPartida(3), materiales: 4, comida: 50 });
+  let q = giro({ ...auto(M.nuevaPartida(3)), materiales: 4, comida: 50 });
   ok(q.materiales === 4 && !q.sinFuego, "mientras quede un árbol, la hoguera no gasta nada");
+}
+
+// 23. oficios: el jugador reparte a la gente
+{
+  let s = { ...M.nuevaPartida(3), materiales: 20, comida: 50 };
+  ok(s.corredores.every((c) => M.oficioDe(c) === "libre") && M.obreros(s).length === 0, "al empezar nadie tiene oficio");
+  // sin constructor la obra no avanza
+  s = M.edificar(s, "casa", 2, 1);
+  let q = s; for (let i = 0; i < 5; i++) q = M.avanzar(q);
+  ok(M.enObra(q)[0].obra.hecho === 0, "sin constructores la obra queda parada");
+  // con uno tarda 16 s; con tres, 6
+  let u = M.asignar(s, 0, "obra"), n = 0; while (M.enObra(u).length && n++ < 60) u = M.avanzar(u);
+  ok(n === 16, `un constructor levanta la casa en 16 s (fueron ${n})`);
+  u = M.asignar(M.asignar(M.asignar(s, 0, "obra"), 1, "obra"), 2, "obra"); n = 0; while (M.enObra(u).length && n++ < 60) u = M.avanzar(u);
+  ok(n === 6, `tres constructores, en 6 s (fueron ${n})`);
+  // leñadores: solo ellos talan
+  let l = M.talar(M.asignar(s, 0, "obra"), 1, 0);
+  for (let i = 0; i < 5; i++) l = M.avanzar(l);
+  ok(l.tala.hecho === 0 && M.enObra(l)[0].obra.hecho === 5, "un constructor no tala");
+  l = M.asignar(l, 1, "lena"); for (let i = 0; i < 5; i++) l = M.avanzar(l);
+  ok(l.tala.hecho === 5 && M.obreros(l).some((o) => o.id === 1 && o.que === "despejar" && o.x === 1), "el leñador sí, y se sabe dónde está");
+  // hortelanos: uno por huerto
+  let h = { ...s, pueblo: [{ tipo: "huerto", x: 4, y: 2 }], huertos: 1 };
+  const base = M.produccion(h);
+  h = M.asignar(M.asignar(h, 0, "huerta"), 1, "huerta");
+  ok(M.produccion(h) === base + 1 && M.hortelanos(h) === 1, "dos hortelanos con un solo huerto rinden como uno");
+  ok(M.produccion({ ...h, corredores: h.corredores.map((c) => c.id === 1 ? { ...c, edad: "anciano" } : c) }) === base + 2, "un anciano hortelano no necesita huerto");
+  // quien sale al laberinto no trabaja, y al volver retoma su oficio
+  const d = M.distancias(M.mapaPlan(s), { x: 7, y: 7 });
+  let cerca = null;
+  for (const [k, v] of d) if (v >= 2 && v <= 4 && !M.esCiudad(k % 15, Math.floor(k / 15))) { cerca = { x: k % 15, y: Math.floor(k / 15) }; break; }
+  let f = M.enviar(M.asignar(s, 0, "obra"), 0, cerca, 4);
+  ok(f.corredores[0].estado === "fuera" && M.obreros(f).length === 0 && f.corredores[0].oficio === "obra", "un constructor puede salir al laberinto: mientras tanto la obra espera y conserva su oficio");
+  ok(!M.puedeAsignar({ ...s, corredores: s.corredores.map((c) => c.id === 1 ? { ...c, edad: "nino" } : c) }, 1, "obra"), "los niños no tienen oficio");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);
