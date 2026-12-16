@@ -29,6 +29,15 @@ Cómo es el mundo de El Claro. Se decide antes de modelar nada, porque un muro o
 
 Los muros tapan los pasillos vistos en diagonal: es el precio de la escala. Por eso la escena tiene un botón de **corte** que los baja, como en un plano, y la vista desde arriba. El corte es solo de dibujo.
 
+## Las dos cámaras
+
+Decidido por el autor para la versión de Unreal:
+
+- **Desde arriba**, para dirigir la ciudad y a varios corredores a la vez.
+- **Detrás de un corredor**, dentro del laberinto, con los muros a su altura real.
+
+Consecuencias para los modelos: los muros no se recortan nunca en el modelo. Para la vista de cerca hacen falta versiones con más detalle que las de la web, y los edificios necesitan terminada la parte de atrás, que la cámara de la web no ve. Los corredores se ven en primer plano: llevan esqueleto desde el principio.
+
 ## Paleta de la escena
 
 | Uso | Color |

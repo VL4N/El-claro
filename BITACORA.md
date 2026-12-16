@@ -76,6 +76,8 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 - **Tres casas** (`arte/blender/casas.py`), una por solar de la plaza: a dos aguas con leña, de tablones con toldo, y de techo en punta sobre un muro viejo. Barro, tablones y paja fotografiados (Poly Haven, CC0), descargados con permiso del autor. El paquete queda en 3,6 MB.
 - **Huerto, taller y enfermería** (`arte/blender/edificios.py`), con los materiales de las casas y sin descargar nada. Para lo blanco y la tela se aclaró la foto del barro (`cal.py`). El paquete queda en 4,1 MB.
 - La etiqueta del taller era una letra blanca sobre círculo blanco con el tema oscuro. Corregida.
+- **Cámara de adentro, de prueba** (botón del ojo en la vista 3D): sigue a un corredor a 3,7 m, con los muros a su altura real. Arrastrar mira alrededor. Es solo para mirar; las órdenes se dan desde arriba. Lo no explorado se tapa con bloques oscuros, para que no dé ventaja. Si el corredor cae, se vuelve arriba.
+- Al avanzar varias celdas por segundo, el corredor se dibujaba en línea recta a través de los muros. Ahora va por el pasillo. Al seguir después de una pausa ya no retrocede, y durante un giro viaja con su suelo.
 - Si los modelos no cargan, el juego sigue con las formas simples. Comprobado con la versión de un solo archivo fuera de su carpeta.
 
 **Medido, solo muros** (193 muros, 404.000 triángulos, gráfica Intel UHD 620, pantalla de 390 x 780)
@@ -110,6 +112,7 @@ Para 60 fps hay que estar por debajo de 16,7. Publicado y probado por el autor e
 - **El destino de los modelos es Unreal.** Lo dijo el autor. Los `.gltf` y las texturas se importan allí; las reglas de `motor.js` habrá que reescribirlas.
 - **La base de las casas es piedra del laberinto.** La gente construye con lo que encuentra; lo antiguo y lo nuevo se distinguen por el material.
 - **La enfermería lleva un corazón, no una cruz roja.** La cruz roja sobre blanco es un emblema protegido.
+- **En Unreal habrá dos cámaras:** desde arriba, para dirigir, y detrás de un corredor, dentro del laberinto. Decisión del autor. Los muros se quedan altos en los modelos; bajarlos es solo un recurso de dibujo de la vista de arriba.
 - **Sombras fijas:** solo se recalculan cuando cambia lo que se ve del laberinto, y durante el giro una de cada cuatro veces.
 - **El suelo es más oscuro que los muros y lo que no está a la vista se apaga**, para que los pasillos se lean.
 
@@ -117,7 +120,10 @@ Para 60 fps hay que estar por debajo de 16,7. Publicado y probado por el autor e
 
 - La ruta planeada no se dibuja mientras el corredor sigue en la ciudad. Ya pasaba antes de esta sesión; decidir si se corrige.
 - Con los muros altos, los del sur tapan la plaza casi entera. Decidir si se bajan solo los que quedan delante de la ciudad.
-- Modelar los corredores, lo último que sigue siendo forma simple.
+- Modelar los corredores, lo último que sigue siendo forma simple. Con esqueleto y detalle para verlos de cerca, y una versión liviana para la web.
+- Que el autor pruebe la cámara de adentro en el celular: si emociona o marea, si el ancho del pasillo se siente bien y qué modelos piden más detalle.
+- Los corredores que salen del pueblo atraviesan las casas. Desde arriba no se nota; desde adentro sí.
+- Reparto: la sesión de la computadora hace modelos y arte; la de la nube, la jugabilidad y las reglas. Pedido del autor, para no pisarse.
 
 ---
 

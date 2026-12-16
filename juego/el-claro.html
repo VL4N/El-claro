@@ -72,6 +72,9 @@
   .controles3d { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 5px; }
   .controles3d button { width: 32px; height: 32px; padding: 0; font-size: 16px; line-height: 1; background: var(--tarjeta); opacity: .92; }
   #escena #mini { position: absolute; left: 6px; bottom: 20px; width: 112px; height: 112px; border: 1px solid var(--tinta); border-radius: 4px; opacity: .95; touch-action: manipulation; cursor: pointer; }
+  #escena.adentro .controles3d button:not(#zAdentro) { display: none; }
+  #escena.adentro .ayuda3d { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  #zAdentro svg { display: block; margin: auto; }
   .controles3d button.activo { background: var(--tinta); color: var(--papel); }
   @media (min-width: 900px) {
     body { max-width: 1180px; }
@@ -197,8 +200,8 @@
 </div>
 <div class="blq-mapa">
 <canvas id="tablero" width="600" height="600"></canvas>
-<div id="escena"><div id="aviso3d"></div><div class="ayuda3d">Arrastra para moverte · pellizca o rueda para acercar · toca para elegir</div>
-  <div class="controles3d"><button id="zMas" title="acercar">+</button><button id="zMenos" title="alejar">−</button><button id="zCasa" title="centrar en la ciudad">⌂</button><button id="zSeguir" title="seguir al corredor elegido">◎</button><button id="zArriba" title="mirar desde arriba, como la cuadrícula">▦</button><button id="zCorte" title="bajar los muros para ver los pasillos">▁</button></div>
+<div id="escena"><div id="aviso3d"></div><div class="ayuda3d" id="ayuda3d">Arrastra para moverte · pellizca o rueda para acercar · toca para elegir</div>
+  <div class="controles3d"><button id="zMas" title="acercar">+</button><button id="zMenos" title="alejar">−</button><button id="zCasa" title="centrar en la ciudad">⌂</button><button id="zSeguir" title="seguir al corredor elegido">◎</button><button id="zArriba" title="mirar desde arriba, como la cuadrícula">▦</button><button id="zCorte" title="bajar los muros para ver los pasillos">▁</button><button id="zAdentro" title="bajar al laberinto, detrás del corredor" aria-label="bajar al laberinto, detrás del corredor"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <canvas id="mini" width="132" height="132" title="mapa: toca para ir ahí"></canvas>
 </div>
 <div class="pista" id="pista"></div>
@@ -1448,6 +1451,14 @@ function tick() {
   posPrevias = new Map(s.corredores.map((k) => [k.id, { x: k.x, y: k.y, estado: k.estado }]));
   const giros = s.historial.length, eventos = s.eventos.length;
   s = M.avanzar(s);
+  const giro = s.historial.length !== giros;
+  for (const k of s.corredores) {
+    const p = posPrevias.get(k.id);
+    if (p && giro) Object.assign(p, M.desplazarCoord(p.x, p.y, s.patron, s.giro));   // el suelo lo llevó consigo
+    if (!p || Math.abs(p.x - k.x) + Math.abs(p.y - k.y) < 2) continue;
+    const r = M.camino(s.conocido, p, k, 0);
+    if (r && r.length <= M.velocidadDe(s, k)) p.pasos = [{ x: p.x, y: p.y }, ...r];
+  }
   if (s.historial.length !== giros) {
     giroVisto = null;
     if (vista3D && E) {
@@ -1463,8 +1474,8 @@ function tick() {
 function bucle(ahora) {
   requestAnimationFrame(bucle);
   if (!s || s.fin) return;
-  if (pausado) { ultimoTick = ahora; return; }
   const paso = MS_TICK / velocidadJuego;
+  if (pausado) { ultimoTick = ahora - (fraccion < 1 ? fraccion * paso : 0); return; }   // al seguir, los corredores continúan desde donde quedaron
   if (ahora - ultimoTick >= paso) { ultimoTick = ahora; tick(); }
   fraccion = Math.min(1, (ahora - ultimoTick) / paso);
   dibujar(); // el tablero se redibuja cada cuadro para interpolar el movimiento
@@ -1476,6 +1487,10 @@ function posDibujo(k) {
   const p = posPrevias.get(k.id);
   const salto = M.velocidadDe(s, k);
   if (!p || p.estado !== k.estado || Math.abs(p.x - k.x) > salto || Math.abs(p.y - k.y) > salto) return { x: k.x, y: k.y };
+  if (p.pasos) {   // avanzó varias celdas en un solo paso: se dibuja por el pasillo, no en línea recta a través de los muros
+    const t = fraccion * (p.pasos.length - 1), i = Math.min(p.pasos.length - 2, Math.floor(t)), a = p.pasos[i], b = p.pasos[i + 1];
+    return { x: a.x + (b.x - a.x) * (t - i), y: a.y + (b.y - a.y) * (t - i) };
+  }
   return { x: p.x + (k.x - p.x) * fraccion, y: p.y + (k.y - p.y) * fraccion };
 }
 function mostrarEvento(ev) {
@@ -1762,6 +1777,12 @@ function crearEscena() {
   el.addEventListener("pointermove", (e) => {
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (E.adentro) {   // adentro, arrastrar es mirar alrededor
+      const r = 2.6 / Math.max(50, el.clientWidth);
+      E.adentro.mira += dx * r; E.adentro.alza = lim(E.adentro.alza + dy * r, -0.5, 0.9); E.adentro.toque = performance.now();
+      if (pausado) cuadro3D();
+      return;
+    }
     if (pts.size === 1) {
       if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 8) movido = true;
       if (movido) { desplazar(dx, dy); if (E.seguir) { E.seguir = false; $("zSeguir").classList.remove("activo"); } }
@@ -1772,7 +1793,7 @@ function crearEscena() {
     cuadro3D();
   });
   el.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" || pts.size) return;
+    if (e.pointerType !== "mouse" || pts.size || E.adentro) return;
     const p = celdaBajo(e), antes = E.sobre;
     E.sobre = p;
     if ((p && (!antes || antes.x !== p.x || antes.y !== p.y)) || (!p && antes)) { sucia3D = true; cuadro3D(); }
@@ -1797,7 +1818,9 @@ function crearEscena() {
     sucia3D = true; cuadro3D();
   };
   try { if (localStorage.getItem("elclaro.corte") === "1") { E.corte = true; $("zCorte").classList.add("activo"); } } catch {}
+  $("zAdentro").onclick = () => { if (E.adentro) salirAdentro(); else entrarAdentro(); };
   $("mini").addEventListener("click", (e) => {
+    if (E.adentro) salirAdentro();
     const r = $("mini").getBoundingClientRect();
     E.seguir = false; $("zSeguir").classList.remove("activo");
     E.cx = lim((e.clientX - r.left) / r.width * E.n, 0, E.n); E.cz = lim((e.clientY - r.top) / r.height * E.n, 0, E.n);
@@ -1805,11 +1828,11 @@ function crearEscena() {
   });
   const soltar = (e) => {
     const p = pts.get(e.pointerId);
-    if (p && pts.size === 1 && !movido && e.type === "pointerup") tocar3D(e);
+    if (p && pts.size === 1 && !movido && e.type === "pointerup" && !E.adentro) tocar3D(e);
     pts.delete(e.pointerId);
   };
   el.addEventListener("pointerup", soltar); el.addEventListener("pointercancel", soltar);
-  el.addEventListener("wheel", (e) => { e.preventDefault(); E.tam = lim(E.tam * (e.deltaY > 0 ? 1.1 : 0.9), 3, E.n * 0.8); cuadro3D(); }, { passive: false });
+  el.addEventListener("wheel", (e) => { e.preventDefault(); if (E.adentro) return; E.tam = lim(E.tam * (e.deltaY > 0 ? 1.1 : 0.9), 3, E.n * 0.8); cuadro3D(); }, { passive: false });
   addEventListener("resize", () => { if (vista3D) { ajustar3D(); cuadro3D(); } });
 }
 // ---------- ruinas: modelos de Blender ----------
@@ -1898,7 +1921,8 @@ function ajustar3D() {
 // Escala: una celda son unos 6 metros. Los muros miden unos 8, así que la gente se ve pequeña a su lado.
 // "Corte" los baja para ver los pasillos, como en un plano; no cambia nada del juego.
 const ALTO_REAL = 1.35, ALTO_CORTE = 0.3;
-const altoMuro = () => (E && E.corte ? ALTO_CORTE : ALTO_REAL);
+const enCorte = () => E.corte && !E.adentro;   // adentro los muros van siempre a su altura
+const altoMuro = () => (E && enCorte() ? ALTO_CORTE : ALTO_REAL);
 function celdaBajo(e) {
   const r = E.renderer.domElement.getBoundingClientRect();
   const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -1943,7 +1967,7 @@ function etiqueta(letra, fondo, texto, gruesa) {
     g.fillStyle = fondo; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fill();
     g.lineWidth = gruesa ? 9 : 4; g.strokeStyle = gruesa ? "#221f1b" : "rgba(34,31,27,.55)"; g.stroke();
     g.fillStyle = texto; g.font = "bold 54px Georgia"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(letra, 48, 51);
-    mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true });
+    mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: !!E.adentro, transparent: true });
     etiquetas3D.set(clave, mat);
   }
   const sp = new THREE.Sprite(mat); sp.scale.set(0.62, 0.62, 1); sp.renderOrder = 5;
@@ -1975,6 +1999,7 @@ function fijos3D(n) {
     for (const z of [-0.55, n + 0.55]) { const t = texto3D(M.LETRAS[i], cTxt); t.position.set(i + 0.5, 0.05, z); E.fijos.add(t); }
     for (const x of [-0.55, n + 0.55]) { const t = texto3D(String(i + 1), cTxt); t.position.set(x, 0.05, i + 0.5); E.fijos.add(t); }
   }
+  E.fijos.visible = !E.adentro;
   E.scene.add(E.fijos);
 }
 function dibujarMini() {
@@ -1989,6 +2014,11 @@ function dibujarMini() {
     if (k.estado !== "fuera" && k.estado !== "caido") continue;
     g.fillStyle = colorDe(k); g.beginPath(); g.arc((k.x + 0.5) * T, (k.y + 0.5) * T, T * 0.75, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "#fff"; g.lineWidth = 1; g.stroke();
+  }
+  if (E.adentro) {   // adentro, una línea marca hacia dónde se mira
+    const k = s.corredores[E.adentro.id], a = E.adentro.rumbo + E.adentro.mira, x = (k.x + 0.5) * T, y = (k.y + 0.5) * T;
+    g.strokeStyle = css("--acento"); g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * T * 2.2, y + Math.cos(a) * T * 2.2); g.stroke();
+    return;
   }
   // dónde está mirando la cámara
   g.strokeStyle = css("--acento"); g.lineWidth = 2;
@@ -2021,9 +2051,10 @@ function reconstruir3D() {
     E.sol.shadow.camera.updateProjectionMatrix(); E.firma = "";
   }
   const R = E.ruinas; if (R) R.vaciar();
+  if (E.adentro && !siguiendo()) salirAdentro(true);   // cayó o llegó a la salida: se vuelve a la vista de arriba
   const cNiebla = new THREE.Color(RUINA.bruma), cPared = new THREE.Color(RUINA.piedra), cPiso = new THREE.Color(RUINA.losa), cCiudad = new THREE.Color(RUINA.plaza), cMusgo = new THREE.Color(RUINA.musgo), cTinta = col("--tinta"),
     cAcento = col("--acento"), cEsc = col("--escombros"), cMarca = col("--marca"), cSalida = col("--salida"), cPapel = col("--papel"), cSuave = col("--suave");
-  E.scene.background = cPapel;
+  E.scene.background = E.adentro ? E.cielo : cPapel;
   E.base.material.color = cNiebla; E.base.position.set(n / 2, R ? -0.06 : -0.04, n / 2);
   const visibles = M.visibleAhora(s), d = new THREE.Object3D();
   // durante un giro, lo que se movió arranca desde donde estaba y se desliza hasta su celda nueva
@@ -2045,7 +2076,7 @@ function reconstruir3D() {
       if (R) {
         const [ox, oy] = origenDe(x, y, s.vistoEn[y][x]), alto = 0.9 + azar2(ox, oy, s.semilla) * 0.2, tono = 0.88 + azar2(ox, oy, 3) * 0.2;
         // en corte va un muro bajo y macizo, que marca bien su celda
-        R.poner(E.corte ? "muro-bajo" : elegirTipo(MUROS, azar2(ox, oy, s.semilla + 21)), cx, 0, cz, Math.floor(azar2(ox, oy, 22) * 4) * Math.PI / 2, alto, new THREE.Color(tono, tono, tono), f);
+        R.poner(enCorte() ? "muro-bajo" : elegirTipo(MUROS, azar2(ox, oy, s.semilla + 21)), cx, 0, cz, Math.floor(azar2(ox, oy, 22) * 4) * Math.PI / 2, alto, new THREE.Color(tono, tono, tono), f);
         continue;
       }
       const alto = altoMuro() * (0.9 + azar2(x, y, s.semilla) * 0.2);   // ruinas: ninguna pared mide igual
@@ -2101,7 +2132,7 @@ function reconstruir3D() {
       if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, 1, undefined, 0, 0.5);
     }
     R.listo();
-    const firma = s.conocido.join("") + [s.giro, E.corte, s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y).join(""), resto].join();
+    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y).join(""), resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
     if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
   }
@@ -2219,10 +2250,14 @@ function reconstruir3D() {
     const color = new THREE.Color(colorDe(k));
     g.children[0].material.color.copy(color); g.children[1].material.color.copy(color.clone().lerp(new THREE.Color(0xffffff), 0.55));
     g.children[2].material.color.copy(color); g.children[2].visible = seleccion === k.id;
-    const esc = (k.fuerte === "fuerte" ? 1.25 : k.fuerte === "rapido" ? 0.85 : 1) * 0.42;
-    g.scale.set(esc, (k.fuerte === "rapido" ? 1.1 : 1) * 0.42, esc);
+    const real = E.adentro ? 0.81 : 1;   // arriba se agrandan para verlos; adentro miden 1,8 m
+    const esc = (k.fuerte === "fuerte" ? 1.25 : k.fuerte === "rapido" ? 0.85 : 1) * 0.42 * real;
+    g.scale.set(esc, (k.fuerte === "rapido" ? 1.1 : 1) * 0.42 * real, esc);
+    if (E.adentro && k.id === E.adentro.id) g.children[2].visible = false;
+    g.children[3].visible = !(E.adentro && k.id === E.adentro.id);
   }
   for (const [id, g] of E.corredores) if (!s.corredores[id]) { E.gente.remove(g); E.corredores.delete(id); }
+  if (E.adentro) taparDesconocido();
   const av = $("aviso3d");
   const hastaGiro = M.ticksHastaGiro(s);
   if (s.aviso && s.turno - s.aviso.turno < 8) { av.textContent = s.aviso.texto; av.style.display = "block"; }
@@ -2238,19 +2273,109 @@ function pos3D(k) {
   if (k.estado === "ciudad") { const c = (N - 1) / 2 + 0.5, a = k.id * Math.PI * 2 / 8; return { x: c + Math.cos(a) * 0.36, z: c + Math.sin(a) * 0.36 }; }
   const p = posDibujo(k); return { x: p.x + 0.5, z: p.y + 0.5 };
 }
+// ---------- adentro: la cámara detrás de un corredor ----------
+// Prueba de la segunda cámara prevista para Unreal. Es solo para mirar: las órdenes se dan desde arriba.
+// No da ventaja: lo no explorado se tapa, y lo recordado se ve como se recuerda, no como está ahora.
+const ADENTRO = { alto: 0.4, atras: 0.62, cielo: "#a3a48f", oscuro: "#23261f" };   // en celdas de 6 m: ojo a 2,4 m y a 3,7 m de distancia
+// Mientras el laberinto gira, quien está parado en una línea que se mueve viaja con su suelo.
+function derivaGiro(p) {
+  const an = E.anim; if (!an || pausado) return { x: 0, y: 0 };
+  const q = Math.min(1, (performance.now() - an.t0) / an.dur), resto = (1 - q) * (1 - q);
+  return { x: -(an.filas[Math.round(p.y)] || 0) * resto, y: -(an.cols[Math.round(p.x)] || 0) * resto };
+}
+function siguiendo() {
+  const k = E.adentro && E.adentro.semilla === s.semilla && s.corredores[E.adentro.id];
+  return k && (k.estado === "fuera" || k.estado === "ciudad") ? k : null;
+}
+function libreAdentro(x, z) {
+  const i = Math.floor(x), j = Math.floor(z);
+  if (!M.enTablero(i, j)) return false;
+  const o = (N - 1) / 2 - 1, e = M.edificioEn(s, Math.floor((x - o) * 2), Math.floor((z - o) * 2));
+  if (e && e.tipo !== "huerto") return false;   // los edificios del pueblo; por encima de un huerto sí se ve
+  return s.conocido[j][i] !== "#" && s.conocido[j][i] !== "?";
+}
+function entrarAdentro() {
+  const sirve = (k) => k && (k.estado === "fuera" || k.estado === "ciudad");
+  const k = sirve(s.corredores[seleccion]) ? s.corredores[seleccion] : s.corredores.find((q) => q.estado === "fuera") || s.corredores.find(sirve);
+  if (!k) return;
+  if (!E.ojo) {
+    E.ojo = new THREE.PerspectiveCamera(64, 1, 0.02, 40);
+    E.cielo = new THREE.Color(ADENTRO.cielo); E.aire = new THREE.Fog(ADENTRO.cielo, 1.5, 13);
+    E.tapas = new THREE.InstancedMesh(E.caja, new THREE.MeshBasicMaterial({ color: ADENTRO.oscuro }), 19 * 19); E.tapas.frustumCulled = false;
+    E.scene.add(E.tapas);
+  }
+  // al entrar se mira hacia el pasillo más largo que se conoce
+  const q = pos3D(k); let rumbo = 0, mejor = -1;
+  for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    let l = 0; while (libreAdentro(q.x + dx * (l + 1), q.z + dz * (l + 1))) l++;
+    if (l > mejor) { mejor = l; rumbo = Math.atan2(dx, dz); }
+  }
+  const ruta = k.estado === "fuera" && k.destino && M.camino(M.mapaPlan(s), k, k.destino, 0);
+  if (ruta && ruta.length) rumbo = Math.atan2(ruta[0].x - k.x, ruta[0].y - k.y);   // si va a algún lado, hacia allá
+  E.adentro = { id: k.id, semilla: s.semilla, rumbo, meta: rumbo, mira: 0, alza: 0, atras: ADENTRO.atras, toque: 0, antes: null, t: performance.now() };
+  vestirAdentro(true);
+}
+function salirAdentro(enDibujo) {
+  const k = s.corredores[E.adentro.id];
+  if (k) { const q = pos3D(k); E.cx = q.x; E.cz = q.z; }   // arriba se sigue mirando el mismo lugar
+  E.adentro = null; vestirAdentro(false, enDibujo);
+}
+function vestirAdentro(si, enDibujo) {
+  $("escena").classList.toggle("adentro", si); $("zAdentro").classList.toggle("activo", si);
+  $("ayuda3d").textContent = si ? "Arrastra para mirar · toca el ojo para volver arriba" : "Arrastra para moverte · pellizca o rueda para acercar · toca para elegir";
+  E.scene.fog = si ? E.aire : null; E.tapas.visible = si; E.fijos.visible = !si; E.sobre = null;
+  for (const m of etiquetas3D.values()) m.depthTest = si;
+  if (!enDibujo) { sucia3D = true; cuadro3D(); }
+}
+function taparDesconocido() {
+  const d = new THREE.Object3D(); let i = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (s.conocido[y][x] === "?") {
+    d.position.set(x + 0.5, 1, y + 0.5); d.scale.set(1, 2.2, 1); d.updateMatrix(); E.tapas.setMatrixAt(i++, d.matrix);
+  }
+  E.tapas.count = i; E.tapas.instanceMatrix.needsUpdate = true;
+  for (const o of E.cosas.children) {
+    if (o.isSprite) { o.scale.multiplyScalar(0.4); o.position.y = Math.min(o.position.y, 0.45); }
+    else if (o.isLine && !o.isLineSegments) { o.material.depthTest = true; o.position.y = -0.08; }
+  }
+}
+function camaraAdentro() {
+  const A = E.adentro, k = s.corredores[A.id], { x, z } = pos3D(k), t = performance.now();
+  const dt = Math.min(0.1, (t - A.t) / 1000); A.t = t;
+  const dx = A.antes ? x - A.antes.x : 0, dz = A.antes ? z - A.antes.z : 0, paso = Math.hypot(dx, dz); A.antes = { x, z };
+  if (paso > 1e-4 && paso < 0.8) {
+    A.meta = Math.atan2(dx, dz);
+    if (t - A.toque > 1500) { const q = Math.exp(-dt * 2); A.mira *= q; A.alza *= q; }   // al caminar, la vista vuelve sola al frente
+  }
+  A.rumbo += Math.atan2(Math.sin(A.meta - A.rumbo), Math.cos(A.meta - A.rumbo)) * (1 - Math.exp(-dt * 4));
+  const a = A.rumbo + A.mira, sx = Math.sin(a), sz = Math.cos(a);
+  // la cámara retrocede hasta donde haya lugar, sin meterse en un muro
+  let hueco = 0; const M0 = 0.1;
+  const deriva = k.estado === "fuera" ? derivaGiro(posDibujo(k)) : { x: 0, y: 0 }, tope = E.anim ? 0.35 : ADENTRO.atras;   // en el giro se queda sobre el suelo del corredor
+  while (hueco < tope) {
+    const h = hueco + 0.04, qx = x - sx * h, qz = z - sz * h;
+    if (![[M0, 0], [-M0, 0], [0, M0], [0, -M0]].every(([u, v]) => libreAdentro(qx + u, qz + v))) break;
+    hueco = h;
+  }
+  A.atras = hueco < A.atras ? hueco : A.atras + (hueco - A.atras) * (1 - Math.exp(-dt * 3));
+  const alto = ADENTRO.alto + (ADENTRO.atras - A.atras) * 0.3;   // si está pegada, sube para ver por encima del hombro
+  E.ojo.position.set(x + deriva.x - sx * A.atras, alto, z + deriva.y - sz * A.atras);
+  E.ojo.lookAt(x + deriva.x + sx, ADENTRO.alto - 0.1 + Math.tan(A.alza) * (1 + A.atras), z + deriva.y + sz);
+  const g = E.corredores.get(A.id); if (g) g.visible = A.atras > 0.2;   // pegada a un muro, no se mira a través del corredor
+}
 function cuadro3D() {
   if (!E || !s) return;
   cuidarFluidez();
   if (E.anim) sucia3D = true;
   if (sucia3D) reconstruir3D();
   for (const k of s.corredores) {
-    const g = E.corredores.get(k.id); if (!g || !g.visible) continue;
-    const p = pos3D(k); g.position.set(p.x, 0, p.z);
+    const g = E.corredores.get(k.id); if (!g || (!g.visible && !(E.adentro && E.adentro.id === k.id))) continue;
+    const p = pos3D(k), v = k.estado === "fuera" ? derivaGiro(posDibujo(k)) : { x: 0, y: 0 }; g.position.set(p.x + v.x, 0, p.z + v.y);
   }
   if (E.seguir && seleccion !== null) {
     const k = s.corredores[seleccion];
     if (k && (k.estado === "fuera" || k.estado === "ciudad")) { const p = pos3D(k); E.cx += (p.x - E.cx) * 0.15; E.cz += (p.z - E.cz) * 0.15; }
   }
+  if (E.adentro) { camaraAdentro(); E.renderer.render(E.scene, E.ojo); return; }
   const sp = Math.sin(E.pol), lejos = 120;
   E.camera.left = -E.tam; E.camera.right = E.tam; E.camera.top = E.tam; E.camera.bottom = -E.tam; E.camera.updateProjectionMatrix();
   E.camera.position.set(E.cx + lejos * sp * Math.sin(E.az), lejos * Math.cos(E.pol), E.cz + lejos * sp * Math.cos(E.az));
@@ -2473,7 +2598,7 @@ for (const b of document.querySelectorAll("#pestanas button")) b.onclick = () =>
   if (s) render();
 };
 try { const t = localStorage.getItem("elclaro.pestana"); if (t) document.querySelector(`#pestanas button[data-tab="${t}"]`)?.click(); } catch {}
-$("btnPausa").onclick = () => { pausado = !pausado; ultimoTick = performance.now(); render(); };
+$("btnPausa").onclick = () => { pausado = !pausado; render(); };
 $("btnVel").onclick = () => { velocidadJuego = velocidadJuego === 1 ? 2 : 1; render(); };
 document.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); $("btnPausa").click(); } });
 $("btnNueva").onclick = (e) => { e.preventDefault(); mostrarMenu(); };
