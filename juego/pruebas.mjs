@@ -608,7 +608,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
 // 18. el pueblo
 {
   let s = libre({ ...M.nuevaPartida(3), materiales: 60 });
-  ok(s.pueblo.length === 0 && Object.keys(M.EDIFICIOS).length === 7, "pueblo vacío al empezar, siete tipos de edificio");
+  ok(s.pueblo.length === 0 && Object.keys(M.EDIFICIOS).length === 8, "pueblo vacío al empezar, ocho tipos de edificio");
   ok(!M.puedeEdificar(s, "casa", 2, 2) && !M.puedeEdificar(s, "casa", 3, 3), "la plaza central no se edifica");
   ok(!M.puedeEdificar(s, "casa", 6, 0) && !M.puedeEdificar(s, "casa", -1, 0) && !M.puedeEdificar(s, "nada", 0, 0), "fuera del pueblo o tipo inexistente, no");
   ok(!M.puedeEdificar({ ...s, materiales: 1 }, "casa", 0, 0), "sin materiales, no");
@@ -758,6 +758,33 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   // desmontar la forja quita la llave
   let f = libre({ ...s, materiales: 30 }); f = M.edificar(f, "forja", 4, 2);
   ok(f.llave && !M.desmontar({ ...f, sinEtapas: false }, 4, 2).llave, "sin forja no hay llave");
+}
+
+// 22. el vivero, plantar y la leña de la hoguera
+{
+  const giro = (s) => { const g = s.giro; let n = 0; while (s.giro === g && !s.fin && n++ < 70) { s = { ...s, comida: 50 }; s = M.avanzar(s); } return s; };
+  let s = { ...M.nuevaPartida(3), materiales: 10, comida: 50 };
+  ok(!M.puedePlantar(s, 2, 1), "sin vivero no se planta");
+  s = M.edificar(s, "vivero", 2, 1); let n = 0; while (M.enObra(s).length && n++ < 40) s = M.avanzar(s);
+  ok(M.cuantos(s, "vivero") === 1 && M.puedePlantar(s, 4, 2) && !M.puedePlantar(s, 2, 1) && !M.puedePlantar(s, 1, 0) && !M.puedePlantar(s, 2, 2), "con vivero se planta en solares vacíos");
+  s = M.plantar(s, 4, 2);
+  ok(M.esBrote(s, 4, 2) && !M.puedeEdificar(s, "casa", 4, 2) && M.arbolesCrecidos(s) === 22, "lo plantado ocupa el solar y todavía no es un árbol");
+  s = giro(s); ok(M.esBrote(s, 4, 2), "al primer giro sigue creciendo");
+  s = giro(s); ok(!M.esBrote(s, 4, 2) && M.hayArboles(s, 4, 2) && M.arbolesCrecidos(s) === 23, `a los ${M.GIROS_ARBOL} giros es un árbol`);
+  const mat = s.materiales; let t = M.talar(s, 4, 2); n = 0; while (t.tala && n++ < 40) t = M.avanzar(t);
+  ok(t.materiales === mat + 1, "el árbol plantado se tala y da material");
+  // sin árboles la hoguera quema materiales; sin materiales, noche a oscuras
+  let p = { ...M.nuevaPartida(3), materiales: 1, comida: 50, bosque: { "0,0": "piedra" }, pueblo: [{ tipo: "casa", x: 2, y: 1 }] };
+  const bal = p.balance;
+  p = giro(p);
+  ok(p.materiales === 0 && !p.sinFuego && p.corredores.length === 4, "sin árboles la hoguera quema 1 material, y la gente sigue llegando");
+  const b1 = p.balance;
+  p = giro({ ...p, pueblo: [...p.pueblo, { tipo: "casa", x: 3, y: 4 }] });
+  ok(p.sinFuego && p.corredores.length === 4 && p.balance < b1, "sin árboles ni materiales: noche a oscuras, no llega nadie y crece el miedo");
+  p = giro({ ...p, materiales: 3 });
+  ok(!p.sinFuego && p.materiales === 2 && p.corredores.length === 5, "con leña la hoguera vuelve y la gente también");
+  let q = giro({ ...M.nuevaPartida(3), materiales: 4, comida: 50 });
+  ok(q.materiales === 4 && !q.sinFuego, "mientras quede un árbol, la hoguera no gasta nada");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

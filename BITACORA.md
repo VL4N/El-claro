@@ -26,6 +26,33 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 50: el bosque se acaba, vivero y leña
+
+**Hecho**
+
+- El autor pidió un edificio para plantar árboles y poder elegir qué espacio es para árboles: si se acaban y no lo previeron, que se note cómo les afecta.
+- **Vivero** (3 materiales, desde campamento) y herramienta **Plantar**: se elige un solar vacío y en 2 giros tiene árboles.
+- **La hoguera necesita leña.** Con algún árbol crecido en el claro, nada. Sin árboles, 1 material por giro. Sin materiales, noche a oscuras: no llega nadie y la balanza baja 2.
+- Avisos en la pestaña Pueblo cuando quedan 3 solares con árboles o menos. Prueba 22 nueva. Detalle en `docs/09-el-pueblo.md`.
+
+**Decidido**
+
+- **El castigo es la hoguera, no un recurso nuevo.** Motivo: ya existía la noche con luces; que se apague se ve y se entiende sin otro contador.
+- **Plantar es gratis; lo que cuesta es el solar y la espera.** Motivo: la decisión que pidió el autor es qué espacio se guarda para árboles.
+- **Vivero desde campamento.** Motivo: tiene que poder hacerse antes de que el problema llegue.
+- **Versión de reglas 10.**
+
+**Para la sesión de la computadora**
+
+- El vivero no tiene modelo: se dibuja con formas simples, igual que árboles, brotes y rocas.
+- `luzDelDia()` baja todos los fuegos cuando `s.sinFuego` es verdadero.
+
+**Siguiente**
+
+- Que el autor juegue y diga si quedarse sin árboles se siente como un castigo justo.
+
+---
+
 ## 2026-12-16 · Sesión 49: corredores con cuerpo y movimiento, en la computadora del autor
 
 **Hecho**

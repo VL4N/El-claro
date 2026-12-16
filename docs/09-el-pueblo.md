@@ -20,13 +20,25 @@ La partida empieza con el claro cubierto de bosque: 28 de los 32 solares tienen 
 
 Motivo: que el jugador sienta que le gana terreno al bosque, y que mandar a todos afuera tenga un costo en casa.
 
+## El bosque se acaba: vivero, plantar y la leña
+
+Los árboles del claro no vuelven solos. Son 22 solares, y cada uno que se tala es uno menos.
+
+- **La hoguera necesita leña.** Mientras quede al menos un solar con árboles crecidos, se alimenta de ramas y no cuesta nada. Sin ninguno, en cada giro quema 1 material.
+- **Sin árboles ni materiales, la hoguera se apaga.** Esa noche el pueblo queda a oscuras (se ve en las dos vistas), no llega nadie aunque haya cama y comida, y la balanza se inclina 2 hacia quedarse.
+- **Vivero** (3 materiales, desde campamento, uno solo). Habilita la herramienta «Plantar»: se toca un solar vacío y queda plantado. Plantar es gratis.
+- **Lo plantado crece en 2 giros.** Mientras crece ocupa el solar y no cuenta como árbol. Después se tala como cualquier otro y da 1 material. Con «Desmontar» se puede arrancar antes; no da nada.
+- El jugador decide cuánto del claro es bosque y cuánto es pueblo: los solares son los mismos 32.
+
+Motivo: pedido del autor. Que talar todo sin pensar tenga un costo que se note.
+
 ## Crece de a poco
 
 El pueblo pasa por tres etapas según cuántos edificios tiene, y cada etapa habilita edificios nuevos.
 
 | Etapa | Edificios | Habilita |
 |---|---|---|
-| Campamento | 0 | Casa, huerto |
+| Campamento | 0 | Casa, huerto, vivero |
 | Aldea | 3 | Taller, enfermería, atalaya, forja |
 | Pueblo | 6 | Muralla |
 
@@ -42,6 +54,7 @@ La forja se habilita en aldea para que la llave nunca quede lejos: con tres edif
 | Enfermería | E | 4 | 1 | Aldea | Los heridos se recuperan en la mitad de tiempo |
 | Atalaya | A | 3 | 2 | Aldea | Desde el pueblo se ve un anillo más de laberinto |
 | Muralla | M | 4 | 1 | Pueblo | El laberinto no puede cerrarse sobre el pueblo |
+| Vivero | V | 3 | 1 | Campamento | Permite plantar árboles en solares vacíos |
 | Forja | L | 6, 8 o 10 según el nivel | 1 | Aldea | Forja la llave de la salida |
 
 Los costos son en materiales.
@@ -124,7 +137,7 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 
 ## En el código
 
-- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`, `desmontar`, `enObra`, `listos`. Un edificio en obra lleva `obra: { tipo: "levantar" | "desmontar", hecho }`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
+- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`, `desmontar`, `enObra`, `listos`, `plantar`, `puedePlantar`, `esBrote`, `arbolesCrecidos`. El campo `sinFuego` dice si la hoguera está apagada. Un edificio en obra lleva `obra: { tipo: "levantar" | "desmontar", hecho }`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
 - Los campos de siempre (`huertos`, `taller`, `enfermeria`, `llave`) se mantienen al día a partir de esa lista, así el resto del motor no cambió. `construir(s, tipo)` sigue existiendo: coloca en el primer solar libre.
 
 ## Pendiente

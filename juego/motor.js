@@ -506,7 +506,7 @@ function brotar(s) {
 // En cada giro, si hay una cama libre y comida, llega alguien del laberinto y se queda.
 function llegar(s) {
   const vivos = s.corredores.filter(activo).length;
-  if (vivos >= capacidad(s) || s.comida < COMIDA_PARA_LLEGAR) return s;
+  if (vivos >= capacidad(s) || s.comida < COMIDA_PARA_LLEGAR || s.sinFuego) return s;
   const id = s.corredores.length;
   if (id >= NOMBRES.length) return s;
   const nino = hash(s.semilla, id, 7) % 3 === 0;   // uno de cada tres llega siendo niño
@@ -692,7 +692,36 @@ export const hayArboles = (s, lx, ly) => !!(s.bosque && s.bosque[claveSolar(lx, 
 export const TRABAJO_TALA = 18;    // árboles: 18 s con una persona en el pueblo, 9 con dos o más. Dan 1 material
 export const TRABAJO_PIEDRA = 30;  // piedras: 30 s con una, 15 con dos o más. Dan 3 materiales
 export const MATERIALES_TALA = 1, MATERIALES_PIEDRA = 3;
-export const trabajoDe = (s, lx, ly) => hayPiedras(s, lx, ly) ? TRABAJO_PIEDRA : TRABAJO_TALA;
+// Árboles plantados: "brote" recién plantado, "joven" un giro después, y al segundo giro ya es un árbol (true).
+export const esBrote = (s, lx, ly) => { const v = s.bosque && s.bosque[claveSolar(lx, ly)]; return v === "brote" || v === "joven"; };
+export const TRABAJO_BROTE = 6;    // arrancar lo plantado es rápido y no da nada
+export const trabajoDe = (s, lx, ly) => hayPiedras(s, lx, ly) ? TRABAJO_PIEDRA : esBrote(s, lx, ly) ? TRABAJO_BROTE : TRABAJO_TALA;
+export const arbolesCrecidos = (s) => Object.values(s.bosque || {}).filter((v) => v === true).length;
+// Plantar: hace falta un vivero. Se elige un solar vacío y en dos giros hay árboles para talar otra vez.
+export function puedePlantar(s, lx, ly) {
+  if (s.fin || cuantos(s, "vivero") === 0) return false;
+  if (lx < 0 || ly < 0 || lx >= SOLARES || ly >= SOLARES || esPlaza(lx, ly) || edificioEn(s, lx, ly)) return false;
+  return !(s.bosque && s.bosque[claveSolar(lx, ly)]);
+}
+export function plantar(s, lx, ly) {
+  if (!puedePlantar(s, lx, ly)) return s;
+  return log({ ...s, bosque: { ...s.bosque, [claveSolar(lx, ly)]: "brote" } }, `Plantan árboles en un solar. En ${GIROS_ARBOL} giros se pueden talar.`);
+}
+export const GIROS_ARBOL = 2;
+// En cada giro lo plantado crece. Y la hoguera: mientras quede un árbol crecido en el claro se alimenta de ramas;
+// sin árboles quema 1 material por giro, y sin materiales la noche pasa a oscuras.
+function bosqueYFuego(s) {
+  const bosque = {};
+  let crecieron = 0;
+  for (const [k, v] of Object.entries(s.bosque || {})) { bosque[k] = v === "brote" ? "joven" : v === "joven" ? true : v; if (v === "joven") crecieron++; }
+  s = { ...s, bosque };
+  if (crecieron) s = log(s, `${crecieron === 1 ? "Un solar plantado ya tiene" : `${crecieron} solares plantados ya tienen`} árboles para talar.`);
+  if (s.sinEtapas || arbolesCrecidos(s) > 0) return { ...s, sinFuego: false };
+  if (s.materiales > 0) return log({ ...s, materiales: s.materiales - 1, sinFuego: false }, "No queda ni un árbol crecido en el claro: la hoguera quema 1 material para pasar la noche. Un vivero permite plantar.");
+  s = log({ ...s, sinFuego: true, aviso: { turno: s.turno, texto: "Noche sin fuego: no hay leña" } },
+    "No hay árboles ni materiales: la hoguera se apaga y la noche pasa a oscuras. Nadie se acerca a un pueblo sin luz, y el miedo crece.");
+  return ajustarBalance(s, -2);
+}
 // trabajan los adultos y los ancianos que están en casa; los niños no
 export const enElPueblo = (s) => s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) !== "nino").length;
 export function puedeTalar(s, lx, ly) { return !s.fin && !s.tala && hayArboles(s, lx, ly) && enElPueblo(s) > 0; }
@@ -713,6 +742,7 @@ export const EDIFICIOS = {
   enfermeria: { nombre: "Enfermería", letra: "E", costo: () => COSTO_ENFERMERIA, etapa: 2, max: 1, balance: -1, texto: "Los heridos se recuperan en la mitad de tiempo." },
   atalaya: { nombre: "Atalaya", letra: "A", costo: () => 3, etapa: 2, max: 2, balance: 1, texto: "Desde el pueblo se ve un anillo más de laberinto." },
   muralla: { nombre: "Muralla", letra: "M", costo: () => 4, etapa: 3, max: 1, balance: -2, texto: "El laberinto ya no puede cerrarse sobre el pueblo." },
+  vivero: { nombre: "Vivero", letra: "V", costo: () => 3, etapa: 1, max: 1, balance: 0, texto: "Permite plantar árboles en los solares vacíos que elijas. Sin árboles, la hoguera quema materiales." },
   forja: { nombre: "Forja", letra: "L", costo: (s) => costoLlave(s), etapa: 2, max: 1, balance: 2, texto: "Forja la llave de la salida." },
 };
 export const cuantos = (s, tipo) => listos(s).filter((e) => e.tipo === tipo).length;
@@ -1090,9 +1120,10 @@ export function avanzar(s) {
     const manos = obra ? Math.max(0, manosTotal - 1) : manosTotal;
     const hecho = s.tala.hecho + manos;
     if (hecho >= trabajoDe(s, s.tala.x, s.tala.y)) {
-      const piedra = hayPiedras(s, s.tala.x, s.tala.y), gana = piedra ? MATERIALES_PIEDRA : MATERIALES_TALA;
+      const piedra = hayPiedras(s, s.tala.x, s.tala.y), brote = esBrote(s, s.tala.x, s.tala.y), gana = piedra ? MATERIALES_PIEDRA : brote ? 0 : MATERIALES_TALA;
       const bosque = { ...s.bosque }; delete bosque[claveSolar(s.tala.x, s.tala.y)];
-      s = log({ ...s, bosque, tala: null, materiales: s.materiales + gana }, piedra ? `Sacan las piedras de un solar: +${gana} materiales. Ya se puede construir ahí.` : `Un solar del claro queda despejado: +${gana} material de la madera. Ya se puede construir ahí.`);
+      if (!piedra && !brote && arbolesCrecidos({ bosque }) === 0) s = log({ ...s, aviso: { turno: s.turno, texto: "Era el último árbol del claro" } }, "Era el último árbol crecido del claro. Desde el próximo giro la hoguera va a quemar materiales, salvo que se plante.");
+      s = log({ ...s, bosque, tala: null, materiales: s.materiales + gana }, piedra ? `Sacan las piedras de un solar: +${gana} materiales. Ya se puede construir ahí.` : brote ? "Arrancan lo plantado: el solar queda vacío." : `Un solar del claro queda despejado: +${gana} material de la madera. Ya se puede construir ahí.`);
     } else s = { ...s, tala: { ...s.tala, hecho } };
   }
   // 2. expediciones
@@ -1194,7 +1225,7 @@ export function avanzar(s) {
       const filas = [...new Set(cambios.map((p) => p.y + 1))].sort((a, b) => a - b);
       s = log(s, `A la vista cambiaron ${cambios.length} celdas, en ${filas.length === 1 ? "la fila" : "las filas"} ${filas.join(", ")}. Compara con el mapa de antes del giro.`);
     }
-    s = revelar(reaccionar(brotar(llegar(envejecer(s))), salidas));
+    s = revelar(reaccionar(brotar(llegar(envejecer(bosqueYFuego(s)))), salidas));
   }
   // 5. fin
   if (s.salidaAlcanzada) {
