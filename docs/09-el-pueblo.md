@@ -45,7 +45,7 @@ Es poco a propósito: la primera versión tiene que dejar claro que el lugar imp
 
 - **Pestaña Pueblo:** a la izquierda los 36 solares, a la derecha la lista de edificios. Se elige un edificio y se toca un solar marcado.
 - **Vista de cuadrados:** cada edificio es un cuadrito de color con su letra, dentro del claro.
-- **Vista 3D:** casa, huerto, taller y enfermería usan los modelos hechos en Blender, a media escala porque un solar es media celda. Atalaya, muralla y forja todavía son formas simples: no tienen modelo. La muralla además rodea el claro con una puerta en cada lado. Los corredores que están en el pueblo se ven en corro alrededor de la hoguera.
+- **Vista 3D:** los siete edificios usan modelos hechos en Blender, a media escala porque un solar es media celda. La muralla además rodea el claro con una puerta en cada lado. Los corredores que están en el pueblo se ven en corro alrededor de la hoguera.
 
 ## En el código
 
@@ -54,7 +54,6 @@ Es poco a propósito: la primera versión tiene que dejar claro que el lugar imp
 
 ## Pendiente
 
-- Modelos de Blender para atalaya, muralla y forja.
 - Demoler o mover un edificio.
 - Más reglas de vecindad, y habitantes que no sean corredores.
 - Que los edificios se vean levantarse en vez de aparecer.

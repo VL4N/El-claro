@@ -11,7 +11,7 @@ ARTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(os.path.dirname(ARTE), "juego", "arte")
 os.makedirs(SALIDA, exist_ok=True)
 MODELOS = ["muro-bajo", "muro-liviano-1", "muro-liviano-2", "muro-gigante", "muro-cornisa", "muro-nicho", "muro-derrumbe", "muro-musgo", "losa-liviana-limpia", "losa-liviana-musgo", "losa-liviana-hundida", "losa-liviana-levantada", "losa-liviana-tierra", "losa-liviana-tallada",
-           "marca-liviana-clara", "marca-liviana-borrosa", "escombros-livianos-monton", "escombros-livianos-pesado", "arco-liviano", "casa-1", "casa-2", "casa-3", "huerto", "taller", "enfermeria"]
+           "marca-liviana-clara", "marca-liviana-borrosa", "escombros-livianos-monton", "escombros-livianos-pesado", "arco-liviano", "casa-1", "casa-2", "casa-3", "huerto", "taller", "enfermeria", "atalaya", "muralla", "muralla-tramo", "forja"]
 TIPO = {5126: "f", 5123: "H", 5125: "I", 5121: "B"}
 CUANTOS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 

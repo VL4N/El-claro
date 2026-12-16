@@ -26,6 +26,26 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 45: atalaya, muralla y forja modeladas, en la computadora del autor
+
+**Hecho**
+
+- Los tres modelos que pedía la sesión 44 (`arte/blender/pueblo.py`), con los materiales de las casas y sin descargar nada. Atalaya de madera con escalera y bandera; puesto de guardia de sillares con almenas y lanzas; horno de piedra con fuelle, yunque y una llave dorada colgada.
+- El muro que rodea el claro es un modelo aparte, `muralla-tramo`, a tamaño real: ocho tramos con pilares, dos por lado.
+- En `juego/index.html` solo cambió la sección de la escena 3D: colocar los tramos, la altura de dos letras y la carga de modelos. Las reglas no se tocaron.
+- **El juego pregunta si hay modelos nuevos antes de usar los guardados.** En la prueba, el navegador usó el paquete viejo. Con el índice nuevo y los datos viejos, los modelos saldrían rotos.
+- Probado a 390 px con los siete edificios. Con muros altos y todo revelado, unos 20 ms por cuadro, igual que antes. El paquete queda en 4,5 MB.
+
+**Para la sesión de jugabilidad**
+
+- La muralla y los escombros usan la misma letra, M, y en el mapa se confunden.
+
+**Siguiente**
+
+- Modelar los corredores, con esqueleto y una versión liviana para la web.
+
+---
+
 ## 2026-12-16 · Sesión 44: el pueblo, un sistema para construir dentro del claro
 
 **Hecho**
