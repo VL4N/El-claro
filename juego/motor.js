@@ -410,6 +410,7 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     aviso: null,          // { turno, texto }: lo último que hizo el laberinto, para mostrarlo
     comida: 14, materiales: 0, conocimiento: 0, hambre: 0, marcas: 0,
     huertos: 0, taller: false, enfermeria: false, llave: false,
+    bosque: bosqueInicial(), tala: null,
     pueblo: [],           // edificios colocados: { tipo, x, y } en la cuadrícula de 6 x 6 solares
     marcasNecesarias: gen.marcasNecesarias, nivel: dificultad || gen.patron.dificultad,
     costoLlave: costoLlaveDe(dificultad || gen.patron.dificultad),
@@ -491,6 +492,17 @@ function brotar(s) {
   }
   if (!nuevos) return s;
   return log({ ...s, mapa }, `Con el giro, el laberinto deja ${nuevos} ${nuevos === 1 ? "montón de escombros nuevo" : "montones de escombros nuevos"} en alguna parte.`);
+}
+
+// En cada giro, si hay una cama libre y comida, llega alguien del laberinto y se queda.
+function llegar(s) {
+  const vivos = s.corredores.filter(activo).length;
+  if (vivos >= capacidad(s) || s.comida < COMIDA_PARA_LLEGAR) return s;
+  const id = s.corredores.length;
+  if (id >= NOMBRES.length) return s;
+  const nuevo = crearCorredor(id, crearRng(s.semilla * 13 + id), s.corredores);
+  return log({ ...s, corredores: [...s.corredores, nuevo], aviso: { turno: s.turno, texto: `Llega ${nuevo.nombre} desde el laberinto` } },
+    `Con el giro llega ${nuevo.nombre} desde el laberinto y se queda en el pueblo. ${nuevo.historia.join(" ")} Ahora el pueblo come ${consumo({ ...s, corredores: [...s.corredores, nuevo] })} por periodo.`);
 }
 
 function reaccionar(s, salidas) {
@@ -628,18 +640,40 @@ export const CONSUMO = 2;
 // Los cuatro del centro son la plaza, donde se reúnen los corredores; en los otros 32 se edifica.
 export const SOLARES = 6;
 export const esPlaza = (lx, ly) => lx >= 2 && lx <= 3 && ly >= 2 && ly <= 3;
+// Al empezar el claro es bosque: solo la plaza y cuatro solares junto a ella están despejados.
+const DESPEJADOS = ["2,1", "4,2", "3,4", "1,3"];
+export const claveSolar = (lx, ly) => lx + "," + ly;
+export function bosqueInicial() {
+  const b = {};
+  for (let y = 0; y < SOLARES; y++) for (let x = 0; x < SOLARES; x++) if (!esPlaza(x, y) && !DESPEJADOS.includes(claveSolar(x, y))) b[claveSolar(x, y)] = true;
+  return b;
+}
+export const hayArboles = (s, lx, ly) => !!(s.bosque && s.bosque[claveSolar(lx, ly)]);
+export const TRABAJO_TALA = 12;    // un solar se despeja en 12 s con una persona en el pueblo, en 6 con dos o más
+export const enElPueblo = (s) => s.corredores.filter((c) => c.estado === "ciudad").length;
+export function puedeTalar(s, lx, ly) { return !s.fin && !s.tala && hayArboles(s, lx, ly) && enElPueblo(s) > 0; }
+export function talar(s, lx, ly) {
+  if (!puedeTalar(s, lx, ly)) return s;
+  return log({ ...s, tala: { x: lx, y: ly, hecho: 0 } }, "Empiezan a talar un solar del claro. Avanza mientras haya alguien en el pueblo.");
+}
+// Las etapas del pueblo: crece con lo que se construye, y cada etapa permite edificios nuevos.
+export const ETAPAS = [{ nombre: "Campamento", desde: 0 }, { nombre: "Aldea", desde: 3 }, { nombre: "Pueblo", desde: 6 }];
+export const etapa = (s) => { const n = (s.pueblo || []).length; return n >= ETAPAS[2].desde ? 3 : n >= ETAPAS[1].desde ? 2 : 1; };
+export const COMIDA_PARA_LLEGAR = 3;   // con menos comida que esto, nadie se queda
 export const EDIFICIOS = {
-  casa: { nombre: "Casa", letra: "C", costo: () => 2, max: 4, balance: 0, texto: "Sitio para un corredor más. El pueblo empieza con cuatro camas." },
-  huerto: { nombre: "Huerto", letra: "H", costo: () => COSTO_HUERTO, max: 6, balance: -1, texto: "+2 de comida por periodo, y +1 más si tiene una casa al lado." },
-  taller: { nombre: "Taller", letra: "T", costo: () => COSTO_TALLER, max: 1, balance: 0, texto: "Los corredores caminan una celda más por segundo." },
-  enfermeria: { nombre: "Enfermería", letra: "E", costo: () => COSTO_ENFERMERIA, max: 1, balance: -1, texto: "Los heridos se recuperan en la mitad de tiempo." },
-  atalaya: { nombre: "Atalaya", letra: "A", costo: () => 3, max: 2, balance: 1, texto: "Desde el pueblo se ve un anillo más de laberinto." },
-  muralla: { nombre: "Muralla", letra: "M", costo: () => 4, max: 1, balance: -2, texto: "El laberinto ya no puede cerrarse sobre el pueblo." },
-  forja: { nombre: "Forja", letra: "L", costo: (s) => costoLlave(s), max: 1, balance: 2, texto: "Forja la llave de la salida." },
+  casa: { nombre: "Casa", letra: "C", costo: () => 2, max: 5, etapa: 1, balance: 0, texto: "Una cama más. Con cama libre y comida, en el próximo giro llega alguien del laberinto." },
+  huerto: { nombre: "Huerto", letra: "H", costo: () => COSTO_HUERTO, etapa: 1, max: 6, balance: -1, texto: "+2 de comida por periodo, y +1 más si tiene una casa al lado." },
+  taller: { nombre: "Taller", letra: "T", costo: () => COSTO_TALLER, etapa: 2, max: 1, balance: 0, texto: "Los corredores caminan una celda más por segundo." },
+  enfermeria: { nombre: "Enfermería", letra: "E", costo: () => COSTO_ENFERMERIA, etapa: 2, max: 1, balance: -1, texto: "Los heridos se recuperan en la mitad de tiempo." },
+  atalaya: { nombre: "Atalaya", letra: "A", costo: () => 3, etapa: 2, max: 2, balance: 1, texto: "Desde el pueblo se ve un anillo más de laberinto." },
+  muralla: { nombre: "Muralla", letra: "M", costo: () => 4, etapa: 3, max: 1, balance: -2, texto: "El laberinto ya no puede cerrarse sobre el pueblo." },
+  forja: { nombre: "Forja", letra: "L", costo: (s) => costoLlave(s), etapa: 2, max: 1, balance: 2, texto: "Forja la llave de la salida." },
 };
 export const cuantos = (s, tipo) => (s.pueblo || []).filter((e) => e.tipo === tipo).length;
 export const edificioEn = (s, lx, ly) => (s.pueblo || []).find((e) => e.x === lx && e.y === ly) || null;
-export const capacidad = (s) => Math.min(CORREDORES_MAX, 4 + cuantos(s, "casa"));
+export const capacidad = (s) => Math.min(CORREDORES_MAX, 3 + cuantos(s, "casa"));
+// Cada persona de más come: los tres primeros entran en el consumo base.
+export const consumo = (s) => CONSUMO + Math.max(0, s.corredores.filter(activo).length - 3);
 // Huertos que tienen una casa pegada (arriba, abajo o a los lados): alguien los cuida.
 export function huertosCuidados(s) {
   const p = s.pueblo || [];
@@ -649,12 +683,15 @@ export function puedeEdificar(s, tipo, lx, ly) {
   const d = EDIFICIOS[tipo];
   if (!d || s.fin) return false;
   if (lx < 0 || ly < 0 || lx >= SOLARES || ly >= SOLARES || esPlaza(lx, ly) || edificioEn(s, lx, ly)) return false;
+  if (hayArboles(s, lx, ly)) return false;                       // primero hay que talar
+  if (s.tala && s.tala.x === lx && s.tala.y === ly) return false;
+  if (!s.sinEtapas && d.etapa > etapa(s)) return false;          // sinEtapas: interruptor para pruebas y modo libre
   if (cuantos(s, tipo) >= d.max) return false;
   return s.materiales >= d.costo(s);
 }
 export function edificar(s, tipo, lx, ly) {
   if (!puedeEdificar(s, tipo, lx, ly)) return s;
-  const d = EDIFICIOS[tipo];
+  const d = EDIFICIOS[tipo], antesEtapa = etapa(s);
   const pueblo = [...(s.pueblo || []), { tipo, x: lx, y: ly }];
   s = { ...s, materiales: s.materiales - d.costo(s), pueblo };
   // los campos de siempre se mantienen al día: el resto del motor los sigue leyendo
@@ -664,6 +701,12 @@ export function edificar(s, tipo, lx, ly) {
     : tipo === "forja" ? " Cualquier corredor puede cruzar la salida cuando sepan dónde está." : "";
   s = log(s, `Se levanta ${tipo === "enfermeria" || tipo === "muralla" || tipo === "atalaya" || tipo === "casa" || tipo === "forja" ? "una" : "un"} ${d.nombre.toLowerCase()} en el pueblo. ${d.texto}${extra}`);
   s = d.balance ? ajustarBalance(s, d.balance) : s;
+  const e1 = etapa(s);
+  if (e1 > antesEtapa) {
+    const nuevos = Object.values(EDIFICIOS).filter((x) => x.etapa === e1).map((x) => x.nombre.toLowerCase()).join(", ");
+    s = log({ ...s, aviso: { turno: s.turno, texto: `El ${ETAPAS[antesEtapa - 1].nombre.toLowerCase()} ya es ${e1 === 2 ? "una aldea" : "un pueblo"}` } },
+      `El ${ETAPAS[antesEtapa - 1].nombre.toLowerCase()} crece: ya es ${e1 === 2 ? "una aldea" : "un pueblo"}. Ahora se puede levantar: ${nuevos}.`);
+  }
   return revelar(s);
 }
 // Forma corta de siempre: construye en el primer solar libre. "llave" es la forja.
@@ -925,7 +968,7 @@ export function avanzar(s) {
   const economia = s.turno % TICK_ECONOMIA === 0;
   // 1. ciudad
   if (economia) {
-    let comida = Math.max(0, s.comida + produccion(s) - CONSUMO);
+    let comida = Math.max(0, s.comida + produccion(s) - consumo(s));
     const hambre = comida === 0 ? s.hambre + 1 : 0;
     s = { ...s, comida, hambre };
     if (hambre >= 2) {
@@ -933,6 +976,15 @@ export function avanzar(s) {
         registro: [...s.registro, "Sigue sin haber comida. La ciudad cae."] };
     }
     if (hambre === 1) s = log(s, "No queda comida. Si sigue así, la ciudad cae.");
+  }
+  // 1b. la tala avanza mientras haya gente en el pueblo
+  if (s.tala) {
+    const manos = Math.min(2, enElPueblo(s));
+    const hecho = s.tala.hecho + manos;
+    if (hecho >= TRABAJO_TALA) {
+      const bosque = { ...s.bosque }; delete bosque[claveSolar(s.tala.x, s.tala.y)];
+      s = log({ ...s, bosque, tala: null }, "Un solar del claro queda despejado. Ya se puede construir ahí.");
+    } else s = { ...s, tala: { ...s.tala, hecho } };
   }
   // 2. expediciones
   let corredores = s.corredores.slice();
@@ -1033,7 +1085,7 @@ export function avanzar(s) {
       const filas = [...new Set(cambios.map((p) => p.y + 1))].sort((a, b) => a - b);
       s = log(s, `A la vista cambiaron ${cambios.length} celdas, en ${filas.length === 1 ? "la fila" : "las filas"} ${filas.join(", ")}. Compara con el mapa de antes del giro.`);
     }
-    s = revelar(reaccionar(brotar(s), salidas));
+    s = revelar(reaccionar(brotar(llegar(s)), salidas));
   }
   // 5. fin
   if (s.salidaAlcanzada) {

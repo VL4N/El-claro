@@ -104,6 +104,12 @@
   .solares button.plaza { border: 0; background: var(--ciudad); opacity: .55; }
   .solares button.puede { border: 2px solid var(--acento); background: color-mix(in srgb, var(--acento) 14%, transparent); }
   .solares button.hecho { border: 0; }
+  .solares button.arbol { border: 0; background: #2f5d3a; color: #9fd0a0; font-size: 15px; }
+  .solares button.arbol.talando { background: repeating-linear-gradient(45deg, #2f5d3a 0 5px, #6b4a2b 5px 10px); color: #fff; font-size: 10px; }
+  .etapa { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--suave); }
+  .etapa b { font-size: 15px; color: var(--tinta); }
+  .etapa .pasos { margin-left: auto; white-space: nowrap; }
+  .paleta button .candado { margin-left: auto; color: var(--acento); font-size: 11px; white-space: nowrap; }
   .paleta { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr; gap: 3px; }
   .paleta button { display: flex; align-items: center; gap: 6px; padding: 3px 6px; font-size: 12px; text-align: left; border: 1px solid var(--borde); }
   .paleta button.sel { border: 2px solid var(--tinta); }
@@ -221,16 +227,17 @@
 </nav>
 
 <section class="panel" id="tab-ciudad">
+  <div class="etapa" id="etapaPueblo"></div>
   <div class="pueblo">
     <div class="solares" id="solares"></div>
     <div class="paleta" id="paleta"></div>
   </div>
   <p class="nota" id="puebloNota"></p>
-  <div class="fila-extra"><button id="btnReclutar"></button></div>
+  <p class="nota" id="genteNota"></p>
   <div class="balanza">
     <div class="barra"><div class="aguja" id="aguja"></div></div>
     <div class="etiquetas"><span>Quedarse</span><span id="balanzaTexto"></span><span>Salir</span></div>
-    <p class="nota">Inclinan hacia salir: forjar la llave, cada recluta y rescate, y cuatro o más expediciones en un mismo giro. Inclinan hacia quedarse: cada huerto, la enfermería, cada muerte, y un giro entero sin que nadie salga. A ±5 y ±9 pasa algo.</p>
+    <p class="nota">Inclinan hacia salir: forjar la llave, cada rescate, y cuatro o más expediciones en un mismo giro. Inclinan hacia quedarse: cada huerto, la enfermería, cada muerte, y un giro entero sin que nadie salga. A ±5 y ±9 pasa algo.</p>
   </div>
 </section>
 
@@ -267,9 +274,11 @@
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
     <p><b>El árbol.</b> El conocimiento de las marcas se gasta en la pestaña Árbol, en tres ramas. Corredores: cargar más, ver más, caminar más rápido. Cartografía: ver qué líneas se movieron, hacia dónde va cada una, y qué va a cambiar antes de que gire. Ciudad: expediciones más baratas, heridos que sanan antes, caídos que aguantan más. No alcanza para todo: hay que elegir. Un punto junto al nombre de la pestaña avisa cuando puedes comprar algo.</p>
     <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2.</p>
-    <p><b>El pueblo.</b> El claro del centro tiene 6 por 6 solares; los cuatro del medio son la plaza. En la pestaña Pueblo eliges un edificio y tocas el solar donde lo quieres. Casa: una cama más, el pueblo empieza con cuatro. Huerto: +2 de comida, y +1 si tiene una casa pegada. Taller: los corredores caminan más rápido. Enfermería: los heridos sanan antes. Atalaya: se ve más laberinto desde el pueblo. Muralla: el laberinto no puede cerrarse sobre el pueblo. Forja: hace la llave de la salida. Reclutar cuesta 1 material y 2 de comida, y necesita una cama libre.</p>
+    <p><b>El pueblo.</b> El claro del centro es el lugar seguro. Tiene 6 por 6 solares, con la plaza en medio, y al empezar casi todo es bosque. En la pestaña Pueblo tocas un solar con árboles para talarlo: tarda 12 segundos con una persona en el pueblo y 6 con dos o más, y se tala de a uno. En un solar despejado eliges un edificio y lo levantas.</p>
+    <p><b>Crece de a poco.</b> Empieza como campamento, con casas y huertos. Con tres edificios es una aldea y aparecen taller, enfermería, atalaya y forja. Con seis es un pueblo y se puede levantar la muralla. Casa: una cama más. Huerto: +2 de comida, y +1 si tiene una casa pegada. Taller: caminan más rápido. Enfermería: los heridos sanan antes. Atalaya: se ve más laberinto. Muralla: el laberinto no puede cerrarse sobre el pueblo. Forja: hace la llave.</p>
+    <p><b>La gente llega.</b> Empiezan tres personas y tres camas. Cuando hay una cama libre y al menos 3 de comida, en el siguiente giro llega alguien desde el laberinto y se queda. Cada persona de más come 1 por periodo, así que crecer pide huertos.</p>
     <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
-    <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
+    <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
     <p><b>El laberinto responde.</b> Reacciona a cómo juegas, siempre igual. Si en todo un giro no sale nadie, se cierra: levanta un muro pegado a la ciudad. Si en un giro exploras mucho, se abre: cae un muro en algún lugar, pero el giro siguiente llega a los 45 segundos en vez de 60. Y si alguien muere dentro, se lo queda: donde cayó aparece un muro.</p>
     <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Se elige en el menú de inicio, del 1 al 5. El juego recomienda un nivel que sube con cada victoria, pero puedes elegir cualquiera. Desde el nivel 3 el laberinto es más grande (19 por 19) y pide más marcas. Abajo se puede fijar a mano.</p>
     <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Hay justo esas marcas claras y dos borrosas de reserva. Para cruzarla hace falta además la llave, que hace la forja del pueblo con materiales: 6 en los niveles 1 y 2, 8 en el 3 y el 4, y 10 en el 5. Cada dos giros el laberinto deja escombros nuevos en alguna parte, así que siempre hay de dónde sacar. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
@@ -321,7 +330,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 6; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 7; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -516,6 +525,12 @@ function dibujar2D() {
   // corredores
   {
     const c0 = (N - 1) / 2 - 1, L = TAM / 2;
+    for (const k of Object.keys(s.bosque || {})) {
+      const [lx, ly] = k.split(",").map(Number), x0 = (c0 + lx * 0.5) * TAM, y0 = (c0 + ly * 0.5) * TAM;
+      const talando = s.tala && s.tala.x === lx && s.tala.y === ly;
+      ctx.fillStyle = talando ? "#6b4a2b" : "#2f5d3a"; ctx.fillRect(x0 + 1, y0 + 1, L - 2, L - 2);
+      ctx.fillStyle = "#8fc592"; ctx.beginPath(); ctx.arc(x0 + L / 2, y0 + L / 2, L * 0.26, 0, Math.PI * 2); ctx.fill();
+    }
     for (const e of s.pueblo || []) {
       const x0 = (c0 + e.x * 0.5) * TAM, y0 = (c0 + e.y * 0.5) * TAM;
       ctx.fillStyle = COLOR_EDIF[e.tipo]; ctx.fillRect(x0 + 1.5, y0 + 1.5, L - 3, L - 3);
@@ -591,7 +606,7 @@ function recuperarEnCurso() {
     if (!g || g.version !== VERSION_REGLAS || !g.estado || g.estado.fin) return false;
     const e = g.estado;
     if (!e.mapa || !e.patron || !Array.isArray(e.corredores) || typeof e.salidasCiclo !== "number") return false;
-    if (typeof e.llave !== "boolean" || !e.marcasNecesarias || typeof e.proximoGiro !== "number" || !e.arbol || !Array.isArray(e.lineasMovidas) || !Array.isArray(e.pueblo)) return false;
+    if (typeof e.llave !== "boolean" || !e.marcasNecesarias || typeof e.proximoGiro !== "number" || !e.arbol || !Array.isArray(e.lineasMovidas) || !Array.isArray(e.pueblo) || !e.bosque) return false;
     s = e;
     medir();
     seleccion = null; pendiente = null; raciones = null; giroVisto = null;
@@ -1044,11 +1059,28 @@ function reconstruir3D() {
       if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, 1, undefined, 0, 0.5);
     }
     R.listo();
-    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y).join(""), resto].join();
+    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y).join(""), Object.keys(s.bosque || {}).length, !!s.tala, resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
     if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
   }
   for (const m of [E.suelo, E.muros]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  // el bosque del claro: dos o tres árboles por solar sin talar
+  {
+    const O = (n - 1) / 2 - 1, cTronco = new THREE.Color("#5b4028");
+    if (!E.geo.copa) { E.geo.copa = new THREE.ConeGeometry(0.5, 1, 7); E.geo.tronco = new THREE.CylinderGeometry(0.5, 0.6, 1, 6); }
+    for (const k of Object.keys(s.bosque || {})) {
+      const [lx, ly] = k.split(",").map(Number), talando = s.tala && s.tala.x === lx && s.tala.y === ly;
+      const cuantosArb = talando ? 1 : 2 + (azar2(lx, ly, s.semilla) < 0.5 ? 1 : 0);
+      for (let i = 0; i < cuantosArb; i++) {
+        const wx = O + (lx + 0.2 + azar2(lx, ly, 40 + i) * 0.6) * 0.5, wz = O + (ly + 0.2 + azar2(lx, ly, 50 + i) * 0.6) * 0.5;
+        const alto = 0.55 + azar2(lx, ly, 60 + i) * 0.45, verde = new THREE.Color("#35683f").multiplyScalar(0.8 + azar2(lx, ly, 70 + i) * 0.45);
+        const tronco = pieza(E.geo.tronco, cTronco, wx, alto * 0.18, wz, 0.045, alto * 0.36, 0.045);
+        const copa = pieza(E.geo.copa, verde, wx, alto * 0.36 + alto * 0.4, wz, 0.2 + alto * 0.08, alto * 0.8, 0.2 + alto * 0.08);
+        tronco.castShadow = copa.castShadow = true;
+        E.cosas.add(tronco, copa);
+      }
+    }
+  }
   // el pueblo: cada edificio en su solar, a escala (un solar son 3 m)
   {
     const c0 = (n - 1) / 2, O = c0 - 1;   // esquina del claro
@@ -1326,15 +1358,22 @@ function render() {
     ? (s.llave ? `Salida en ${sp ? M.coord(sp) : "?"} y llave lista. Lleva un corredor hasta la S.` : `Salida en ${sp ? M.coord(sp) : "?"}, pero está cerrada: levanta la forja en la pestaña Pueblo (${M.costoLlave(s)} materiales).`)
     : `Salida desconocida: ${s.marcas} de ${s.marcasNecesarias} marcas leídas. ${s.llave ? "Llave lista." : `Llave sin forjar (${M.costoLlave(s)} materiales).`}`;
   se.className = "salida-estado" + (abierta && s.llave ? " abierta" : "");
-  $("comidaNota").textContent = `comida, +${M.produccion(s) - M.CONSUMO} cada ${M.TICK_ECONOMIA} s`;
+  $("comidaNota").textContent = `comida, ${M.produccion(s) - M.consumo(s) >= 0 ? "+" : ""}${M.produccion(s) - M.consumo(s)} cada ${M.TICK_ECONOMIA} s`;
   $("materiales").textContent = s.materiales;
   $("conocimiento").textContent = s.conocimiento;
   $("semilla").textContent = s.semilla;
   $("dificultadActual").textContent = `${s.nivel} (${NIVELES[s.nivel - 1].nombre})`;
   // el pueblo: paleta de edificios y solares
+  const et = M.etapa(s);
+  {
+    const sig = M.ETAPAS[et], n = s.pueblo.length;
+    $("etapaPueblo").innerHTML = `<b>${M.ETAPAS[et - 1].nombre}</b><span>${n} ${n === 1 ? "edificio" : "edificios"}</span><span class="pasos">${sig ? `faltan ${sig.desde - n} para ${sig.nombre.toLowerCase()}` : "etapa máxima"}</span>`;
+  }
   $("paleta").innerHTML = Object.entries(M.EDIFICIOS).map(([tipo, d]) => {
-    const n = M.cuantos(s, tipo), lleno = n >= d.max, falta = s.materiales < d.costo(s);
-    return `<button data-edif="${tipo}" class="${edificioElegido === tipo ? "sel" : ""}" title="${d.texto}" ${s.fin ? "disabled" : ""} style="${lleno || falta ? "opacity:.55" : ""}"><span class="chip" style="background:${COLOR_EDIF[tipo]}">${d.letra}</span>${d.nombre}<span class="cuanto">${lleno ? (d.max === 1 ? "hecho" : `${n}/${d.max}`) : `${d.costo(s)} mat${d.max > 1 ? ` · ${n}/${d.max}` : ""}`}</span></button>`;
+    const n = M.cuantos(s, tipo), lleno = n >= d.max, falta = s.materiales < d.costo(s), cerrado = d.etapa > et;
+    const derecha = cerrado ? `<span class="candado">en ${M.ETAPAS[d.etapa - 1].nombre.toLowerCase()}</span>`
+      : `<span class="cuanto">${lleno ? (d.max === 1 ? "hecho" : `${n}/${d.max}`) : `${d.costo(s)} mat${d.max > 1 ? ` · ${n}/${d.max}` : ""}`}</span>`;
+    return `<button data-edif="${tipo}" class="${edificioElegido === tipo ? "sel" : ""}" title="${d.texto}" ${s.fin ? "disabled" : ""} style="${lleno || falta || cerrado ? "opacity:.55" : ""}"><span class="chip" style="background:${COLOR_EDIF[tipo]}">${d.letra}</span>${d.nombre}${derecha}</button>`;
   }).join("");
   for (const b of document.querySelectorAll("[data-edif]")) b.onclick = () => { edificioElegido = b.dataset.edif; render(); };
   let sol = "";
@@ -1342,9 +1381,12 @@ function render() {
     const e = M.edificioEn(s, lx, ly);
     if (M.esPlaza(lx, ly)) sol += `<button class="plaza" disabled title="la plaza"></button>`;
     else if (e) sol += `<button class="hecho" disabled style="background:${COLOR_EDIF[e.tipo]}" title="${M.EDIFICIOS[e.tipo].nombre}">${M.EDIFICIOS[e.tipo].letra}</button>`;
+    else if (s.tala && s.tala.x === lx && s.tala.y === ly) sol += `<button class="arbol talando" disabled title="talando">${Math.round(s.tala.hecho / M.TRABAJO_TALA * 100)}%</button>`;
+    else if (M.hayArboles(s, lx, ly)) { const pt = M.puedeTalar(s, lx, ly); sol += `<button class="arbol" data-tala="${lx},${ly}" ${pt ? "" : "disabled"} title="árboles: toca para talar">♣</button>`; }
     else { const puede = M.puedeEdificar(s, edificioElegido, lx, ly); sol += `<button class="${puede ? "puede" : ""}" data-solar="${lx},${ly}" ${puede ? "" : "disabled"} title="solar libre"></button>`; }
   }
   $("solares").innerHTML = sol;
+  for (const b of document.querySelectorAll("[data-tala]")) b.onclick = () => { const [lx, ly] = b.dataset.tala.split(",").map(Number); s = M.talar(s, lx, ly); render(); };
   for (const b of document.querySelectorAll("[data-solar]")) b.onclick = () => {
     const [lx, ly] = b.dataset.solar.split(",").map(Number), n = s.eventos.length;
     s = M.edificar(s, edificioElegido, lx, ly);
@@ -1353,17 +1395,18 @@ function render() {
   };
   {
     const d = M.EDIFICIOS[edificioElegido], n = M.cuantos(s, edificioElegido);
-    const por = n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : "Toca un solar marcado para levantarlo ahí.";
-    $("puebloNota").innerHTML = `<b>${d.nombre}.</b> ${d.texto} ${por} El pueblo produce ${M.produccion(s)} de comida y consume ${M.CONSUMO} cada ${M.TICK_ECONOMIA} s.`;
+    const por = d.etapa > et ? `Se puede levantar cuando el lugar sea ${d.etapa === 2 ? "una aldea" : "un pueblo"}.` : n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : "Toca un solar despejado para levantarlo ahí.";
+    const tala = s.tala ? ` Talando un solar: ${Math.round(s.tala.hecho / M.TRABAJO_TALA * 100)}%${M.enElPueblo(s) ? "" : ", parado porque no hay nadie en el pueblo"}.` : " Toca un solar con árboles (♣) para talarlo.";
+    $("puebloNota").innerHTML = `<b>${d.nombre}.</b> ${d.texto} ${por}${tala}`;
   }
   $("aguja").style.left = `${(s.balance + 10) * 5}%`;
   $("agujaMini").style.left = `${(s.balance + 10) * 5}%`;
   $("balanzaTexto").textContent = s.balance === 0 ? "equilibrio" : s.balance > 0 ? `+${s.balance} hacia salir` : `${s.balance} hacia quedarse`;
-  const br = $("btnReclutar");
-  const vivos = s.corredores.filter((k) => k.estado !== "perdido" && k.estado !== "salio").length;
-  const vivosAct = s.corredores.filter(M.activo).length;
-  br.textContent = vivosAct >= M.capacidad(s) ? `Reclutar: no hay camas (${vivosAct} de ${M.capacidad(s)}). Levanta una casa` : `Reclutar corredor (${M.COSTO_RECLUTA.materiales} mat + ${M.COSTO_RECLUTA.comida} comida) · ${vivosAct} de ${M.capacidad(s)} camas`;
-  br.disabled = !!s.fin || vivosAct >= M.capacidad(s) || s.materiales < M.COSTO_RECLUTA.materiales || s.comida < M.COSTO_RECLUTA.comida;
+  {
+    const gente = s.corredores.filter(M.activo).length, camas = M.capacidad(s);
+    const llega = gente < camas ? (s.comida >= M.COMIDA_PARA_LLEGAR ? "Hay una cama libre: en el próximo giro llega alguien." : `Hay cama libre, pero con menos de ${M.COMIDA_PARA_LLEGAR} de comida nadie se queda.`) : "No hay camas libres: levanta una casa para que llegue más gente.";
+    $("genteNota").innerHTML = `<b>${gente} personas, ${camas} camas.</b> ${llega} El pueblo produce ${M.produccion(s)} de comida y come ${M.consumo(s)} cada ${M.TICK_ECONOMIA} s.`;
+  }
   const h = entradaHistorial();
   const idx = h ? s.historial.indexOf(h) : -1;
   $("giroTitulo").textContent = h ? `Giro ${h.giro} de ${s.historial.length}` : "Historial de giros";
@@ -1499,7 +1542,6 @@ cv.addEventListener("click", (ev) => {
 $("btnVista").onclick = () => ponerVista(!vista3D);
 try { if (localStorage.getItem("elclaro.vista") === "3d") ponerVista(true); } catch {}
 
-$("btnReclutar").onclick = () => { s = M.reclutar(s); render(); };
 $("btnEventoOk").onclick = () => { $("evento").style.display = "none"; };
 $("giroPrev").onclick = () => { const i = s.historial.indexOf(entradaHistorial()); giroVisto = Math.max(0, i - 1); render(); };
 $("giroNext").onclick = () => { const i = s.historial.indexOf(entradaHistorial()); giroVisto = i + 1 >= s.historial.length - 1 ? null : i + 1; render(); };

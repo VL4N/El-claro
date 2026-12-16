@@ -13,7 +13,7 @@ Cada corredor tiene un **rasgo**, que fija sus tres atributos, y una **historia*
 | Buen ojo | 1 | 3 | 2 |
 | Sin destacar | 1 | 3 | 1 |
 
-- Los tres corredores iniciales tienen rasgos distintos: uno rápido, uno fuerte, uno de buen ojo. Los reclutas salen al azar entre los cuatro.
+- Los tres corredores iniciales tienen rasgos distintos: uno rápido, uno fuerte, uno de buen ojo. Los que llegan después salen al azar entre los cuatro.
 - El taller suma 1 de velocidad a todos.
 - **Mejorar:** con 2 de conocimiento, un corredor en la ciudad sube un atributo (velocidad hasta 2, carga hasta 5, vista hasta 2).
 - La recomendación de raciones y el tiempo restante se calculan con la velocidad de cada uno.
@@ -42,7 +42,7 @@ En la ciudad hay quienes quieren salir y quienes quieren quedarse. Se representa
 |---|---|
 | Cuatro o más expediciones en un mismo giro | +1 |
 | Un giro entero sin que nadie salga | −1 |
-| Reclutar | +1 |
+| Reclutar (ya no está en pantalla: la gente llega sola y no mueve la balanza) | +1 |
 | Forjar la llave de la salida | +2 |
 | Rescatar a un caído (levantarlo) | +1 |
 | Construir un huerto | −1 |

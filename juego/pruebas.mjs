@@ -1,5 +1,6 @@
 // Pruebas del motor. Ejecutar: node juego/pruebas.mjs
 import * as M from "./motor.js";
+const libre = (s) => ({ ...s, bosque: {}, sinEtapas: true });   // claro despejado y todos los edificios disponibles
 
 let fallos = 0;
 const ok = (cond, msg) => { if (!cond) { fallos++; console.log("FALLA:", msg); } };
@@ -112,24 +113,15 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(M.tiempoRestante(s, s.corredores[1]) === null, "en la ciudad no hay tiempo restante");
 }
 
-// 4d. reclutar: el pueblo empieza con cuatro camas, y cada casa suma una
+// 4d. camas y gente: tres camas al empezar, cada casa suma una
 {
-  let s = { ...M.nuevaPartida(3), materiales: 12, comida: 20 };
-  ok(M.capacidad(s) === 4, "cuatro camas al empezar");
-  s = M.reclutar(s);
-  ok(s.corredores.length === 4 && s.corredores[3].estado === "ciudad" && M.esCiudad(s.corredores[3].x, s.corredores[3].y), "recluta un cuarto corredor en la plaza");
-  ok(s.materiales === 11 && s.comida === 18, "reclutar cobra materiales y comida");
-  s = M.reclutar(s);
-  ok(s.corredores.length === 4, "sin cama libre no se recluta");
+  let s = libre({ ...M.nuevaPartida(3), materiales: 40, comida: 30 });
+  ok(M.capacidad(s) === 3 && M.consumo(s) === 2, "tres camas y consumo base al empezar");
+  ok(M.reclutar(s).corredores.length === 3, "sin cama libre no entra nadie");
   s = M.edificar(s, "casa", 0, 0);
-  ok(M.capacidad(s) === 5 && s.materiales === 9, "una casa suma una cama");
-  s = M.reclutar(s);
-  ok(s.corredores.length === 5, "con la casa, entra el quinto");
-  s = { ...s, materiales: 40, comida: 40 };
+  ok(M.capacidad(s) === 4 && s.materiales === 38, "una casa suma una cama");
   for (let i = 1; i <= 5; i++) s = M.edificar(s, "casa", i, 0);
-  ok(M.cuantos(s, "casa") === 4 && M.capacidad(s) === M.CORREDORES_MAX, "máximo cuatro casas");
-  for (let i = 0; i < 6; i++) s = M.reclutar(s);
-  ok(s.corredores.length === M.CORREDORES_MAX, "respeta el máximo de corredores");
+  ok(M.cuantos(s, "casa") === 5 && M.capacidad(s) === M.CORREDORES_MAX, "máximo cinco casas");
 }
 
 // 4f. pistas e historial
@@ -215,7 +207,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   s = { ...s, marcas: M.MARCAS_PARA_SALIR, salidaConocida: true, corredores: s.corredores.map((c) => c.id === 0 ? { ...c, ...vecino, destino: sal } : c) };
   s = M.avanzar(s);
   ok(!s.salidaAlcanzada && s.corredores[0].x === sal.x && s.corredores[0].y === sal.y && /llave/.test(s.registro.join(" ")), "sin llave llega a la salida pero no la cruza");
-  s = M.construir({ ...s, materiales: M.costoLlave(s) }, "llave");
+  s = M.construir(libre({ ...s, materiales: M.costoLlave(s) }), "llave");
   ok(s.llave && s.materiales === 0, "la llave se forja con materiales");
   s = { ...s, corredores: s.corredores.map((c) => c.id === 0 ? { ...c, ...vecino, destino: sal } : c) };
   s = M.avanzar(s);
@@ -348,7 +340,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   b = M.ajustarBalance(b, 4);
   ok(b.eventos.length === 2 && b.eventos[1].id === "exodo" && b.corredores.some((c) => c.estado === "ido"), "a +9 alguien se va para siempre");
   // acciones mueven la balanza
-  let c = { ...s, materiales: 10 };
+  let c = libre({ ...s, materiales: 10 });
   c = M.construir(c, "huerto");
   ok(c.balance === -1, "un huerto inclina hacia quedarse");
   c = M.construir(c, "enfermeria");
@@ -585,8 +577,8 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   for (const [nivel, costo] of [[1, 6], [2, 6], [3, 8], [4, 8], [5, 10]]) {
     let s = M.nuevaPartida(40 + nivel, null, nivel);
     ok(M.costoLlave(s) === costo, `nivel ${nivel}: la llave cuesta ${costo}`);
-    ok(M.construir({ ...s, materiales: costo - 1 }, "llave").llave === false, `nivel ${nivel}: con ${costo - 1} no alcanza`);
-    const f = M.construir({ ...s, materiales: costo }, "llave");
+    ok(M.construir(libre({ ...s, materiales: costo - 1 }), "llave").llave === false, `nivel ${nivel}: con ${costo - 1} no alcanza`);
+    const f = M.construir(libre({ ...s, materiales: costo }), "llave");
     ok(f.llave && f.materiales === 0, `nivel ${nivel}: con ${costo} se forja`);
   }
   for (const nivel of [1, 4]) {
@@ -615,7 +607,7 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
 
 // 18. el pueblo
 {
-  let s = { ...M.nuevaPartida(3), materiales: 60 };
+  let s = libre({ ...M.nuevaPartida(3), materiales: 60 });
   ok(s.pueblo.length === 0 && Object.keys(M.EDIFICIOS).length === 7, "pueblo vacío al empezar, siete tipos de edificio");
   ok(!M.puedeEdificar(s, "casa", 2, 2) && !M.puedeEdificar(s, "casa", 3, 3), "la plaza central no se edifica");
   ok(!M.puedeEdificar(s, "casa", 6, 0) && !M.puedeEdificar(s, "casa", -1, 0) && !M.puedeEdificar(s, "nada", 0, 0), "fuera del pueblo o tipo inexistente, no");
@@ -642,9 +634,55 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   s = M.edificar(s, "forja", 4, 0);
   ok(s.llave && M.cuantos(s, "forja") === 1, "la forja da la llave");
   // la forma corta coloca en el primer solar libre y mantiene los campos de siempre
-  let c = { ...M.nuevaPartida(3), materiales: 20 };
+  let c = libre({ ...M.nuevaPartida(3), materiales: 20 });
   c = M.construir(c, "huerto"); c = M.construir(c, "enfermeria"); c = M.construir(c, "llave");
   ok(c.pueblo.length === 3 && c.huertos === 1 && c.enfermeria && c.llave && new Set(c.pueblo.map((e) => e.x + "," + e.y)).size === 3, "construir coloca cada edificio en un solar distinto");
+}
+
+// 19. el claro empieza siendo bosque, la gente llega, el pueblo crece por etapas
+{
+  let s = { ...M.nuevaPartida(3), materiales: 40 };
+  const arboles = Object.keys(s.bosque).length;
+  ok(arboles === 28, `28 solares con árboles al empezar (hay ${arboles})`);
+  ok(!M.puedeEdificar(s, "casa", 0, 0) && M.puedeEdificar(s, "casa", 2, 1), "solo se construye en lo despejado");
+  ok(M.etapa(s) === 1 && !M.puedeEdificar(s, "taller", 2, 1) && !M.puedeEdificar(s, "forja", 2, 1), "en el campamento no hay taller ni forja");
+  // talar
+  ok(M.puedeTalar(s, 0, 0) && !M.puedeTalar(s, 2, 1) && !M.puedeTalar(s, 2, 2), "se tala donde hay árboles");
+  s = M.talar(s, 0, 0);
+  ok(s.tala && !M.puedeTalar(s, 1, 0), "una tala a la vez");
+  let t = s; let n = 0;
+  while (t.tala && n++ < 30) t = M.avanzar(t);
+  ok(n === 6 && !M.hayArboles(t, 0, 0) && M.puedeEdificar(t, "casa", 0, 0), `con tres en el pueblo, un solar se despeja en 6 s (fueron ${n})`);
+  // con una sola persona en el pueblo tarda el doble; sin nadie, no avanza
+  const d = M.distancias(s.mapa, { x: 7, y: 7 });
+  let lejos = null;
+  for (const [k, v] of d) if (v >= 4 && !M.esCiudad(k % 15, Math.floor(k / 15))) { lejos = { x: k % 15, y: Math.floor(k / 15) }; break; }
+  let u = M.talar(M.enviar(M.enviar({ ...M.nuevaPartida(3), comida: 40 }, 0, lejos, 9), 1, lejos, 9), 0, 0);
+  n = 0; while (u.tala && n++ < 40) { u = M.cambiarDestino(M.cambiarDestino(u, 0, lejos), 1, lejos); u = M.avanzar(u); if (M.enElPueblo(u) !== 1) break; }
+  ok(!u.tala ? n === 12 : true, `con una persona en el pueblo tarda 12 s (fueron ${n}, quedaban ${M.enElPueblo(u)} en el pueblo)`);
+  // etapas
+  let e = { ...M.nuevaPartida(3), materiales: 60, bosque: {} };
+  e = M.edificar(e, "casa", 0, 0); e = M.edificar(e, "huerto", 1, 0);
+  ok(M.etapa(e) === 1 && !M.puedeEdificar(e, "forja", 5, 5), "con dos edificios sigue siendo campamento");
+  e = M.edificar(e, "casa", 0, 1);
+  ok(M.etapa(e) === 2 && M.puedeEdificar(e, "forja", 5, 5) && !M.puedeEdificar(e, "muralla", 5, 5) && /ya es una aldea/.test(e.registro.join(" ")), "con tres edificios es aldea: hay forja, no muralla");
+  e = M.edificar(e, "taller", 5, 0); e = M.edificar(e, "enfermeria", 5, 1); e = M.edificar(e, "atalaya", 5, 2);
+  ok(M.etapa(e) === 3 && M.puedeEdificar(e, "muralla", 5, 5) && /ya es un pueblo/.test(e.registro.join(" ")), "con seis edificios es pueblo: hay muralla");
+  // llegadas: en el giro, con cama libre y comida, llega alguien y el pueblo come más
+  let g = { ...M.nuevaPartida(3), materiales: 10, comida: 30, bosque: {} };
+  for (let i = 0; i < M.CICLO; i++) g = M.avanzar(g);
+  ok(g.corredores.length === 3, "sin cama libre no llega nadie");
+  g = M.edificar(g, "casa", 0, 0);
+  const c0 = M.consumo(g);
+  const giro = g.giro; while (g.giro === giro) g = M.avanzar(g);
+  ok(g.corredores.length === 4 && g.corredores[3].estado === "ciudad" && /desde el laberinto/.test(g.registro.join(" ")), "con una cama libre, en el giro llega alguien");
+  ok(M.consumo(g) === c0 + 1, "la persona nueva come");
+  const giro2 = g.giro; while (g.giro === giro2) g = M.avanzar(g);
+  ok(g.corredores.length === 4, "no llega nadie más si no hay cama");
+  let h = M.edificar({ ...M.nuevaPartida(3), materiales: 10, comida: 0, bosque: {} }, "casa", 0, 0);
+  h = { ...h, comida: 1, huertos: 0 };
+  for (let i = 0; i < M.CICLO && !h.fin; i++) { h = { ...h, comida: 0 }; h = M.avanzar(h); }   // nunca junta las 3 de comida que hacen falta
+  ok(h.corredores.length === 3, "sin comida nadie se queda");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

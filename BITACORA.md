@@ -26,6 +26,31 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 45: el claro empieza con bosque y la gente llega sola
+
+**Hecho**
+
+- El autor pidió que el pueblo mejore de a poco: que la partida empiece en un lugar lleno de árboles, que vaya llegando más gente y que el centro sea el lugar seguro de los encerrados hasta encontrar la salida.
+- **Bosque.** El claro empieza con 28 de los 32 solares cubiertos de árboles. Se despejan tocándolos: 12 segundos de trabajo, hasta dos personas a la vez, solo los que están en el pueblo.
+- **Etapas.** Campamento, aldea (3 edificios) y pueblo (6). Cada una habilita edificios.
+- **La gente llega sola.** En cada giro llega una persona si hay cama libre y 3 de comida. Se quitó el botón de reclutar. Cada persona de más come 1 por periodo.
+- Los árboles se ven en las dos vistas. Prueba 19 nueva. Detalle en `docs/09-el-pueblo.md`.
+
+**Decidido**
+
+- **Despejar cuesta tiempo de la gente, no materiales.** Motivo: al empezar no hay materiales, y así dejar gente en casa vale algo.
+- **Tres camas al empezar, no cuatro, y casas hasta cinco.** Motivo: que la primera casa sea lo que trae al primer recién llegado.
+- **La forja se habilita en aldea.** Motivo: las etapas no deben alargar la partida, solo ordenarla.
+- **Llegar es gratis pero se paga en comida para siempre.** Motivo: que crecer sea una decisión con costo y que los huertos importen.
+- **Versión de reglas 7.** Las partidas guardadas con la anterior se descartan.
+
+**Siguiente**
+
+- Que el autor juegue y diga si el arranque con bosque se siente bien o lento, y si la gente llega muy rápido o muy despacio.
+- Ideas anotadas en el documento del pueblo: habitantes que no salen, oficios, etapas que se vean.
+
+---
+
 ## 2026-12-16 · Sesión 44: el pueblo, un sistema para construir dentro del claro
 
 **Hecho**
