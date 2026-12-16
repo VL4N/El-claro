@@ -26,6 +26,33 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 49: corredores con cuerpo y movimiento, en la computadora del autor
+
+**Hecho**
+
+- **Tres cuerpos en Blender** (`arte/blender/corredores.py`): rápido, fuerte y buen ojo. El autor los aprobó quietos antes de animarlos.
+- **Esqueleto de 17 huesos y ocho movimientos:** quieto, caminar, correr, cargar, esperar con la canasta, caer, ser llevado al hombro y anciano.
+- **En el juego**, en las dos cámaras: corren hacia donde van, llevan una canasta si traen materiales, caen de rodillas y quedan en el suelo, y quien es rescatado va al hombro del que lo trae. Si los modelos no cargan, se ven las formas simples de antes.
+- Niños y ancianos usan los mismos cuerpos: los niños más chicos y con la cabeza más grande, los ancianos encorvados y con canas.
+- Solo se tocó la escena 3D de `juego/index.html`. Ni reglas ni controles.
+
+**Decidido**
+
+- **La silueta dice el rasgo y el color de la ropa dice quién es.** Motivo: los rasgos se sortean en cada partida, y el color ya identifica a cada corredor en las tarjetas y el mapa.
+- **Desde arriba se dibujan casi al doble de su tamaño (1,9).** Motivo: a tamaño real, en el celular no se distinguía el color. En la vista de adentro miden 1,8 m.
+- **Sin versión liviana aparte.** Motivo: con ocho personas en pantalla el cuadro pasa de 19,7 a 21,4 ms en esta computadora. Falta confirmarlo en el celular.
+- **Sombra pintada bajo los pies.** Motivo: la sombra de verdad se calcula solo cuando cambia el laberinto; hacerlo en cada cuadro es lo más caro de la escena.
+- **De noche los corredores brillan más que el suelo.** Motivo: con la noche de la sesión 48 casi no se veían, y hay que poder encontrarlos.
+- **Nombres de huesos del maniquí de Unreal**, para poder usar allí sus animaciones.
+
+**Siguiente**
+
+- Que el autor mire en el celular si va fluido y si se distinguen.
+- En la vista de adentro el cielo sigue claro de noche: falta oscurecerlo.
+- Modelar árboles y rocas, que el pueblo todavía dibuja con conos.
+
+---
+
 ## 2026-12-16 · Sesión 48: obras con tiempo, desmontar y mover, día y noche
 
 **Hecho**

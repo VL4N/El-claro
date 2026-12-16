@@ -52,12 +52,25 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 
 Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con piedra por fórmulas.
 
-Pendiente: corredor animado.
+## Los corredores
+
+| Cuerpo | Archivo | Triángulos |
+|---|---|---|
+| Rápido, fuerte, buen ojo | `corredor-rapido`, `-fuerte`, `-ojo` | 6.344, 6.560, 6.799 |
+
+- Los hace `corredores.py`. Con `-- exportar` escribe los tres `.gltf`; con el nombre de un movimiento (`correr`, `cargar`, `caer`…) dibuja una tira de seis cuadros en `vistas/mov-*.png`.
+- **Esqueleto:** 17 huesos con los nombres del maniquí de Unreal (`pelvis`, `spine_01`, `thigh_l`…). El hueso `carga` sostiene la canasta: con escala 0 no se ve.
+- **Movimientos:** `quieto`, `caminar`, `correr`, `cargar`, `esperar` (con la canasta), `caer`, `llevado` (al hombro de otro) y `anciano`. Son fórmulas, no grabaciones.
+- **Color:** los materiales que empiezan con `prenda`, `piel` y `pelo` se tiñen. El juego pone en `prenda` el color del corredor.
+- Niños y ancianos usan estos mismos cuerpos con otra escala, postura y pelo.
+
+Pendiente: modelos de árbol y de rocas.
 
 ## Cómo llegan al juego
 
 ```
 blender --background --python arte/blender/empaquetar_web.py
+python arte/blender/empaquetar_corredores.py
 python juego/herramientas-empaquetar.py
 ```
 

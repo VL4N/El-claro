@@ -826,6 +826,7 @@ async function cargarRuinas() {
           gl_FragColor.rgb = pow(luz, vec3(1.0 / 2.2));`);
     };
   }));
+  E.mats = mats;
   const MAXC = 19 * 19, modelos = {}, d = new THREE.Object3D(), blanco = new THREE.Color(1, 1, 1);
   for (const [nombre, partes] of Object.entries(indice)) {
     // las partes de un modelo comparten posición, tono y bruma: se escriben una sola vez
@@ -864,6 +865,120 @@ async function cargarRuinas() {
   E.n = 0;                                      // obliga a recolocar el sol y la base para este tablero
   E.nitidez = Math.min(devicePixelRatio || 1, 1.5); E.renderer.setPixelRatio(E.nitidez); ajustar3D();
   sucia3D = true; if (vista3D && s) dibujar();
+}
+// ---------- corredores: cuerpos con esqueleto ----------
+// Vienen empaquetados por arte/blender/empaquetar_corredores.py. Un cuerpo por rasgo; el color de la ropa es el del corredor.
+const AGRANDE = 1.9;                                                 // desde arriba se agrandan para verlos; adentro van a tamaño real
+const ZANCADA = { caminar: 1.4, correr: 2.8, cargar: 1.75 };         // metros que avanza cada ciclo, para que los pies no patinen
+const PIELES = [0xc99a76, 0x9a6a48, 0xe0b596, 0x6f4730, 0xb5835d], PELOS = [0x3a2c22, 0x1f1a17, 0x8a5230, 0x5a4330, 0xb08a55], CANAS = 0xd9d6cf;
+async function cargarCorredores() {
+  const [indice, datos] = await Promise.all([
+    fetch(URL_RUINAS + "corredores.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("sin corredores"); return r.json(); }),
+    fetch(URL_RUINAS + "corredores.bin", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("sin corredores"); return r.arrayBuffer(); })]);
+  const num = (d, n) => new Float32Array(datos, d, n), cuerpos = {};
+  for (const [nombre, q] of Object.entries(indice)) {
+    cuerpos[nombre] = {
+      huesos: q.huesos, inversas: q.huesos.map((_, i) => new THREE.Matrix4().fromArray(num(q.inversas, q.huesos.length * 16), i * 16)),
+      partes: q.partes.map((p) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(num(p.pos, p.n * 3), 3));
+        g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(datos, p.nor, p.n * 4), 4, true));
+        g.setAttribute("uv", new THREE.BufferAttribute(num(p.uv, p.n * 2), 2));
+        g.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(datos, p.color, p.n * 4), 4, true));
+        g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint8Array(datos, p.hu, p.n * 4), 4));
+        g.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(datos, p.pe, p.n * 4), 4, true));
+        g.setIndex(new THREE.BufferAttribute(new Uint16Array(datos, p.idx, p.i), 1));
+        return { g, foto: p.foto, tinte: p.tinte };
+      }),
+      clips: Object.entries(q.clips).map(([n, k]) => new THREE.AnimationClip(n, k.dura, k.pistas.map((p) =>
+        new (p.q === "quaternion" ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(`${p.h}.${p.q}`, num(p.t, p.n), num(p.v, p.n * (p.q === "quaternion" ? 4 : 3)))))),
+    };
+  }
+  // sombra blanda bajo los pies: la de verdad se calcula solo cuando cambia el laberinto
+  const lz = document.createElement("canvas"); lz.width = lz.height = 64;
+  const x = lz.getContext("2d"), gr = x.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,0.55)"); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  E.sombraPie = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lz), transparent: true, depthWrite: false });
+  E.tintes = new Map(); E.cuerpos = cuerpos; sucia3D = true; if (vista3D && s) dibujar();
+}
+// Copia del material de las ruinas que se dobla con el esqueleto, teñida si hace falta.
+function materialCuerpo(foto, tono) {
+  const clave = foto + (tono ? tono.getHexString() : "");
+  if (!E.tintes.has(clave)) {
+    const m = E.mats[foto].clone(); m.onBeforeCompile = E.mats[foto].onBeforeCompile; m.skinning = true;
+    if (tono) m.color.copy(tono).convertSRGBToLinear().multiplyScalar(1.9);   // la foto y el sombreado oscurecen: se compensa
+    m.userData.tono = m.color.clone(); E.tintes.set(clave, m); E.brilloGente = -1;
+  }
+  return E.tintes.get(clave);
+}
+function crearCuerpo(k, tipo, edad) {
+  const q = E.cuerpos[tipo], raiz = new THREE.Group(), huesos = q.huesos.map((h) => { const b = new THREE.Bone(); b.name = h.n; b.position.fromArray(h.t); b.quaternion.fromArray(h.r); return b; });
+  q.huesos.forEach((h, i) => (h.padre < 0 ? raiz : huesos[h.padre]).add(huesos[i]));
+  const ropa = new THREE.Color(colorDe(k)), gris = (ropa.r + ropa.g + ropa.b) / 3; ropa.lerp(new THREE.Color(gris, gris, gris), 0.12);      // tela teñida, no plástico
+  const tonos = { prenda: ropa, piel: new THREE.Color(PIELES[k.id % PIELES.length]), pelo: new THREE.Color(edad === "anciano" ? CANAS : PELOS[(k.id * 3 + 1) % PELOS.length]) };
+  const esqueleto = new THREE.Skeleton(huesos, q.inversas);
+  for (const p of q.partes) {
+    const m = new THREE.SkinnedMesh(p.g, materialCuerpo(p.foto, tonos[p.tinte])); m.bind(esqueleto, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; raiz.add(m);
+  }
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), E.sombraPie); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.05; raiz.add(sombra);
+  const mixer = new THREE.AnimationMixer(raiz), actos = {};
+  for (const clip of q.clips) { const a = actos[clip.name] = mixer.clipAction(clip); if (clip.name === "caer") { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
+  const hueso = (n) => huesos[q.huesos.findIndex((h) => h.n === n)];
+  if (edad === "nino") hueso("head").scale.setScalar(1.3);           // proporción de niño
+  return { raiz, sombra, mixer, actos, carga: hueso("carga"), clave: tipo + edad, esqueleto, vel: 0, clip: null };
+}
+function alumbrarGente() {                                          // de noche resaltan más que el suelo, para no perderlos de vista
+  const b = 1 + 2.6 * noche(); if (!E.tintes || Math.abs(b - E.brilloGente) < 0.02) return;
+  E.brilloGente = b; for (const m of E.tintes.values()) m.color.copy(m.userData.tono).multiplyScalar(b);
+}
+// Pone a cada corredor el cuerpo que le toca. Devuelve falso si los modelos no cargaron: entonces se ven las formas simples.
+function vestir(k, g) {
+  if (!E.cuerpos) return false;
+  const edad = M.edadDe(k), tipo = edad === "nino" ? "rapido" : edad === "anciano" ? "ojo" : E.cuerpos[k.fuerte] ? k.fuerte : "ojo";
+  let c = g.userData.cuerpo;
+  if (!c || c.clave !== tipo + edad) {
+    if (c) { c.mixer.stopAllAction(); c.esqueleto.dispose(); c.sombra.geometry.dispose(); g.remove(c.raiz); }
+    c = g.userData.cuerpo = crearCuerpo(k, tipo, edad); g.add(c.raiz); g.children[0].visible = g.children[1].visible = false;
+  }
+  const esc = 0.42 * (E.adentro ? 0.81 : 1); g.scale.setScalar(esc); g.children[3].position.y = E.adentro ? 1.12 : 1.75; g.children[3].scale.setScalar(E.adentro ? 0.24 : 0.5);
+  c.talla = (edad === "nino" ? 0.62 : edad === "anciano" ? 0.95 : 1) * (E.adentro ? 1 : AGRANDE); c.raiz.scale.setScalar(METROS * c.talla / esc);
+  const cae = k.estado === "caido" && s.conocido[k.y][k.x] !== "?", lo = k.estado === "llevado" && s.corredores.some((q) => q.lleva === k.id && q.estado === "fuera");
+  g.visible = k.estado === "ciudad" || k.estado === "fuera" || cae || lo; g.children[3].visible = g.children[3].visible && !lo && k.estado !== "caido";
+  return true;
+}
+function moverCuerpo(k, g, p) {
+  const c = g.userData.cuerpo; if (!c) return;
+  const t = performance.now(), dt = Math.min(0.1, (t - (c.t || t)) / 1000); c.t = t;
+  let dx = c.x === undefined ? 0 : p.x - c.x, dz = c.x === undefined ? 0 : p.z - c.z, d = Math.hypot(dx, dz); c.x = p.x; c.z = p.z;
+  if (d > 0.8) d = 0;                                                // apareció en otro lado: no es una caminata
+  if (!pausado && dt > 0) c.vel += (d / dt / METROS - c.vel) * (1 - Math.exp(-dt * 9));
+  if (k.estado !== "fuera") c.vel = 0;
+  const lleva = k.estado === "fuera" && k.lleva !== null && k.lleva !== undefined, carga = k.estado === "fuera" && k.carga > 0 && !lleva, anda = c.vel > 0.4;
+  if (k.estado === "ciudad") c.meta = Math.atan2(E.n / 2 - p.x, E.n / 2 - p.z);      // en la plaza miran la hoguera
+  else if (d > 1e-4 && k.estado === "fuera") c.meta = Math.atan2(dx, dz);
+  if (c.meta === undefined || (E.adentro && E.adentro.id === k.id && k.estado === "fuera" && !anda && d <= 1e-4)) c.meta = E.adentro && E.adentro.id === k.id ? E.adentro.meta : k.id * 2.4;
+  if (c.rumbo === undefined) c.rumbo = c.meta;
+  c.rumbo += Math.atan2(Math.sin(c.meta - c.rumbo), Math.cos(c.meta - c.rumbo)) * (1 - Math.exp(-dt * 10));
+  // si van dos por la misma celda, uno se corre a un lado; al que sigue la cámara no se lo mueve
+  const dentro = E.adentro ? E.adentro.id : -1, juntos = k.estado !== "fuera" || k.id === dentro ? 0 : s.corredores.filter((o) => o.estado === "fuera" && o.id !== k.id && (o.id === dentro || o.id < k.id) && Math.hypot(pos3D(o).x - p.x, pos3D(o).z - p.z) < 0.25).length;
+  c.lado = (c.lado || 0) + (Math.min(juntos, 2) - (c.lado || 0)) * (1 - Math.exp(-dt * 6));
+  const aun = c.lado * 0.17 / g.scale.x * (E.adentro ? 0.7 : 1);
+  c.raiz.rotation.y = c.rumbo; c.raiz.position.set(Math.cos(c.rumbo) * aun, 0, -Math.sin(c.rumbo) * aun);
+  g.children[3].position.x = c.raiz.position.x; g.children[3].position.z = c.raiz.position.z;
+  c.carga.scale.setScalar(carga ? 1 : 1e-4);
+  if (k.estado === "llevado") {                                      // al hombro de quien lo trae
+    const q = s.corredores.find((o) => o.lleva === k.id), u = q && E.corredores.get(q.id), v = u && u.userData.cuerpo;
+    if (v) { const e = c.raiz.scale.x; c.raiz.rotation.y = v.rumbo + Math.PI; c.raiz.position.copy(v.raiz.position).add(new THREE.Vector3(Math.cos(v.rumbo) * 0.2 * e, 0.66 * e, -Math.sin(v.rumbo) * 0.2 * e)); }
+  }
+  c.sombra.visible = k.estado !== "llevado";
+  const clip = k.estado === "caido" ? "caer" : k.estado === "llevado" ? "llevado" : M.edadDe(k) === "anciano" ? "anciano" : carga || lleva ? (anda ? "cargar" : "esperar") : !anda ? "quieto" : c.vel < 3 * c.talla ? "caminar" : "correr";
+  if (clip !== c.clip) {
+    const a = c.actos[clip], antes = c.clip && c.actos[c.clip]; a.reset().play();
+    if (clip === "caer" && !antes) a.time = a.getClip().duration;    // ya estaba en el suelo al abrir la partida
+    else if (antes) { a.fadeIn(0.18); antes.fadeOut(0.18); } else a.time = (k.id * 0.37 % 1) * a.getClip().duration;
+    c.clip = clip;
+  }
+  if (ZANCADA[clip]) c.actos[clip].timeScale = Math.min(3.2, c.vel / (ZANCADA[clip] * c.talla)) * c.actos[clip].getClip().duration;
+  c.mixer.update(pausado ? 0 : dt);
 }
 // Si el dispositivo no llega, se baja la nitidez de a poco hasta que el juego vaya fluido.
 function cuidarFluidez() {
@@ -1194,7 +1309,7 @@ function reconstruir3D() {
     if (et >= 3) for (const [dx, dz] of [[-1.58, -0.3], [-1.58, 0.3], [1.58, -0.3], [1.58, 0.3], [-0.3, -1.58], [0.3, -1.58], [-0.3, 1.58], [0.3, 1.58]]) antorcha(mid + dx, mid + dz, 0.5, 0.5);
   }
   // corredores caídos, celdas que cambiaron, destino y ruta, líneas conocidas
-  for (const k of s.corredores) if (k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
+  for (const k of s.corredores) if (!E.cuerpos && k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
     const t = pieza(E.geo.cil, new THREE.Color(colorDe(k)), k.x + 0.5, 0.2, k.y + 0.5); t.rotation.z = Math.PI / 2; E.cosas.add(t);
   }
   if (s.turno - s.cambiosEn < 6) for (const p of s.cambiosGiro) {
@@ -1273,6 +1388,7 @@ function reconstruir3D() {
     if (ed === "anciano") g.children[1].material.color.set(0xe8e8e8);   // canas
     if (E.adentro && k.id === E.adentro.id) g.children[2].visible = false;
     g.children[3].visible = !(E.adentro && k.id === E.adentro.id);
+    vestir(k, g);
   }
   for (const [id, g] of E.corredores) if (!s.corredores[id]) { E.gente.remove(g); E.corredores.delete(id); }
   if (E.adentro) taparDesconocido();
@@ -1397,9 +1513,11 @@ function cuadro3D() {
   cuidarFluidez();
   if (E.anim) sucia3D = true;
   if (sucia3D) reconstruir3D();
+  alumbrarGente();
   for (const k of s.corredores) {
     const g = E.corredores.get(k.id); if (!g || (!g.visible && !(E.adentro && E.adentro.id === k.id))) continue;
-    const p = pos3D(k), v = k.estado === "fuera" ? derivaGiro(posDibujo(k)) : { x: 0, y: 0 }; g.position.set(p.x + v.x, 0, p.z + v.y);
+    const p = pos3D(k), v = k.estado === "ciudad" ? { x: 0, y: 0 } : derivaGiro(posDibujo(k)); g.position.set(p.x + v.x, 0, p.z + v.y);
+    moverCuerpo(k, g, p);
   }
   if (E.seguir && seleccion !== null) {
     const k = s.corredores[seleccion];
@@ -1415,7 +1533,7 @@ function cuadro3D() {
 }
 async function ponerVista(en3D) {
   if (en3D) {
-    try { await cargarThree(); if (!E) { crearEscena(); cargarRuinas().catch((err) => console.warn("Se sigue con las formas simples:", err)); } }
+    try { await cargarThree(); if (!E) { crearEscena(); cargarRuinas().then(cargarCorredores).catch((err) => console.warn("Se sigue con las formas simples:", err)); } }
     catch (err) { $("pista").textContent = "La vista 3D no está disponible en este dispositivo."; en3D = false; }
   }
   vista3D = en3D;

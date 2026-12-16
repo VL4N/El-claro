@@ -63,7 +63,7 @@ Con esta dirección, lo que hay que hacer en Blender:
 | Escombros | Sillares caídos. Los pesados, un bloque entero |
 | Casa | Madera y tela, pequeña frente al muro |
 | Campo del huerto, taller, enfermería | En el estilo de la gente, no en el de las ruinas |
-| Corredor | Tres siluetas: fino, ancho, normal. Animación de caminar, cargar y caer |
+| Corredor (hecho) | Tres siluetas: fino, ancho, normal. La silueta dice el rasgo y el color de la ropa dice quién es. Animación de caminar, correr, cargar, caer y ser llevado |
 
 ## Qué está hecho y qué no
 
