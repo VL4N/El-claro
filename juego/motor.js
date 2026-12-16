@@ -70,6 +70,7 @@ export function crearCorredor(id, rng, existentes, fuerteId = null, forzarVincul
     id, nombre: NOMBRES[id % NOMBRES.length], ...casa(id), raciones: 0, carga: 0, destino: null, estado: "ciudad", atajo: false,
     fuerte, velocidad: f.velocidad, fuerza: f.fuerza, ojo: f.ojo, historia, vinculo,
     lleva: null, caidoEn: null, heridoEn: null, lutoHasta: 0,
+    edad: "adulto", anios: 0, equipo: false,   // anios: giros que lleva en su edad
   };
 }
 
@@ -77,6 +78,14 @@ export function crearCorredor(id, rng, existentes, fuerteId = null, forzarVincul
 export function unidos(a, b) {
   return (a.vinculo && a.vinculo.id === b.id) || (b.vinculo && b.vinculo.id === a.id);
 }
+// ---------- las edades ----------
+// Cada giro del laberinto es un año. Los niños no salen y crecen; los adultos son los corredores;
+// los ancianos ya no salen, pero trabajan en el pueblo y se alimentan solos cuidando la huerta.
+export const GIROS_NINO = 2;       // giros hasta que un niño es adulto
+export const GIROS_ADULTO = 7;     // giros que un adulto puede salir al laberinto
+export const edadDe = (c) => c.edad || "adulto";
+export const puedeSalir = (c) => edadDe(c) === "adulto";
+export const girosQueLeQuedan = (c) => edadDe(c) === "nino" ? GIROS_NINO - (c.anios || 0) : edadDe(c) === "adulto" ? GIROS_ADULTO - (c.anios || 0) : null;
 export const CORREDORES_MAX = 8;                           // tope absoluto; el real depende de las casas
 export const COSTO_RECLUTA = { materiales: 1, comida: 2 };
 // lugar de cada corredor en la plaza cuando está en la ciudad
@@ -399,7 +408,7 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
   const fuertes = ["rapido", "fuerte", "ojo"];
   for (let i = 2; i > 0; i--) { const j = Math.floor(rngGente() * (i + 1)); [fuertes[i], fuertes[j]] = [fuertes[j], fuertes[i]]; }
   const corredores = [];
-  for (let i = 0; i < 3; i++) corredores.push(crearCorredor(i, rngGente, corredores, fuertes[i], i === 2));
+  for (let i = 0; i < 3; i++) corredores.push({ ...crearCorredor(i, rngGente, corredores, fuertes[i], i === 2), anios: i });   // no envejecen todos a la vez
   const s = {
     semilla, turno: 1, mapa: gen.mapa, patron: gen.patron, conocido, vistoEn, giro: 0,
     pistas: pistasDePatron(gen.patron, crearRng(semilla + 7)), pistasLeidas: [],
@@ -500,9 +509,37 @@ function llegar(s) {
   if (vivos >= capacidad(s) || s.comida < COMIDA_PARA_LLEGAR) return s;
   const id = s.corredores.length;
   if (id >= NOMBRES.length) return s;
-  const nuevo = crearCorredor(id, crearRng(s.semilla * 13 + id), s.corredores);
-  return log({ ...s, corredores: [...s.corredores, nuevo], aviso: { turno: s.turno, texto: `Llega ${nuevo.nombre} desde el laberinto` } },
-    `Con el giro llega ${nuevo.nombre} desde el laberinto y se queda en el pueblo. ${nuevo.historia.join(" ")} Ahora el pueblo come ${consumo({ ...s, corredores: [...s.corredores, nuevo] })} por periodo.`);
+  const nino = hash(s.semilla, id, 7) % 3 === 0;   // uno de cada tres llega siendo niño
+  const nuevo = { ...crearCorredor(id, crearRng(s.semilla * 13 + id), s.corredores), edad: nino ? "nino" : "adulto" };
+  const come = consumo({ ...s, corredores: [...s.corredores, nuevo] });
+  return log({ ...s, corredores: [...s.corredores, nuevo], aviso: { turno: s.turno, texto: nino ? `Llega ${nuevo.nombre}, que todavía es un niño` : `Llega ${nuevo.nombre} desde el laberinto` } },
+    nino ? `Con el giro llega ${nuevo.nombre} desde el laberinto. Es un niño todavía: no sale, y en ${GIROS_NINO} giros será corredor. Ahora el pueblo come ${come} por periodo.`
+      : `Con el giro llega ${nuevo.nombre} desde el laberinto y se queda en el pueblo. ${nuevo.historia.join(" ")} Ahora el pueblo come ${come} por periodo.`);
+}
+
+// Con cada giro pasa un año para todos.
+function envejecer(s) {
+  const notas = [];
+  let conocimiento = s.conocimiento, aviso = s.aviso;
+  const corredores = s.corredores.map((c) => {
+    if (!activo(c)) return c;
+    const anios = (c.anios || 0) + 1, edad = edadDe(c);
+    if (edad === "nino" && anios >= GIROS_NINO) {
+      notas.push(`${c.nombre} ya tiene edad de salir al laberinto. ${c.historia[0]}`);
+      aviso = { turno: s.turno, texto: `${c.nombre} creció: ya es corredor` };
+      return { ...c, edad: "adulto", anios: 0 };
+    }
+    if (edad === "adulto" && anios >= GIROS_ADULTO && c.estado === "ciudad") {   // si está fuera, se retira cuando vuelva y gire
+      conocimiento += 1;
+      notas.push(`${c.nombre} ya no tiene piernas para el laberinto. Se queda en el pueblo: cuida la huerta, ayuda a despejar y cuenta lo que aprendió (+1 de conocimiento).`);
+      aviso = { turno: s.turno, texto: `${c.nombre} envejeció: ya no sale` };
+      return { ...c, edad: "anciano", anios: 0 };
+    }
+    return { ...c, anios };
+  });
+  s = { ...s, corredores, conocimiento, aviso };
+  for (const n of notas) s = log(s, n);
+  return s;
 }
 
 function reaccionar(s, salidas) {
@@ -616,7 +653,7 @@ export function investigar(s, id) {
   return revelar(log(s, `Se investiga ${n.nombre}. ${n.texto}`));
 }
 export const fuerzaDe = (s, c) => (c.fuerza || CAPACIDAD) + (tiene(s, "mochilas") ? 1 : 0);
-export const ojoDe = (s, c) => tiene(s, "ojo") ? 2 : (c.ojo || VISION);
+export const ojoDe = (s, c) => Math.max(c.ojo || VISION, tiene(s, "ojo") ? 2 : 1);
 export const ticksCaido = (s) => tiene(s, "vigias") ? 90 : TICKS_CAIDO;
 export const ticksHerido = (s) => Math.round((s.enfermeria ? TICKS_HERIDO_ENFERMERIA : TICKS_HERIDO) / (tiene(s, "curanderos") ? 2 : 1));
 export const costoEnvio = (s, raciones) => tiene(s, "despensa") ? Math.max(1, raciones - 1) : raciones;
@@ -631,7 +668,8 @@ export function presagio(s) {
 
 export function velocidadDe(s, c) { return (c && c.velocidad ? c.velocidad : 1) + (s.taller ? 1 : 0) + (tiene(s, "paso") ? 1 : 0); }
 export const activo = (c) => c.estado === "ciudad" || c.estado === "fuera" || c.estado === "herido" || c.estado === "caido" || c.estado === "llevado";
-export function produccion(s) { return 3 + 2 * s.huertos + huertosCuidados(s); }
+export const ancianosEnCasa = (s) => s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) === "anciano").length;
+export function produccion(s) { return 3 + 2 * s.huertos + huertosCuidados(s) + (s.pueblo || []).filter((e) => e.tipo === "huerto" && e.nivel === 2).length + ancianosEnCasa(s); }
 export const CONSUMO = 2;
 
 // ---------- acciones del jugador (durante el turno) ----------
@@ -643,18 +681,24 @@ export const esPlaza = (lx, ly) => lx >= 2 && lx <= 3 && ly >= 2 && ly <= 3;
 // Al empezar el claro es bosque: solo la plaza y cuatro solares junto a ella están despejados.
 const DESPEJADOS = ["2,1", "4,2", "3,4", "1,3"];
 export const claveSolar = (lx, ly) => lx + "," + ly;
+const PIEDRAS = ["0,0", "5,0", "0,5", "5,5", "3,0", "2,5"];   // solares con piedras en vez de árboles
 export function bosqueInicial() {
   const b = {};
-  for (let y = 0; y < SOLARES; y++) for (let x = 0; x < SOLARES; x++) if (!esPlaza(x, y) && !DESPEJADOS.includes(claveSolar(x, y))) b[claveSolar(x, y)] = true;
+  for (let y = 0; y < SOLARES; y++) for (let x = 0; x < SOLARES; x++) if (!esPlaza(x, y) && !DESPEJADOS.includes(claveSolar(x, y))) b[claveSolar(x, y)] = PIEDRAS.includes(claveSolar(x, y)) ? "piedra" : true;
   return b;
 }
+export const hayPiedras = (s, lx, ly) => !!(s.bosque && s.bosque[claveSolar(lx, ly)] === "piedra");
 export const hayArboles = (s, lx, ly) => !!(s.bosque && s.bosque[claveSolar(lx, ly)]);
-export const TRABAJO_TALA = 12;    // un solar se despeja en 12 s con una persona en el pueblo, en 6 con dos o más
-export const enElPueblo = (s) => s.corredores.filter((c) => c.estado === "ciudad").length;
+export const TRABAJO_TALA = 18;    // árboles: 18 s con una persona en el pueblo, 9 con dos o más. Dan 1 material
+export const TRABAJO_PIEDRA = 30;  // piedras: 30 s con una, 15 con dos o más. Dan 3 materiales
+export const MATERIALES_TALA = 1, MATERIALES_PIEDRA = 3;
+export const trabajoDe = (s, lx, ly) => hayPiedras(s, lx, ly) ? TRABAJO_PIEDRA : TRABAJO_TALA;
+// trabajan los adultos y los ancianos que están en casa; los niños no
+export const enElPueblo = (s) => s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) !== "nino").length;
 export function puedeTalar(s, lx, ly) { return !s.fin && !s.tala && hayArboles(s, lx, ly) && enElPueblo(s) > 0; }
 export function talar(s, lx, ly) {
   if (!puedeTalar(s, lx, ly)) return s;
-  return log({ ...s, tala: { x: lx, y: ly, hecho: 0 } }, "Empiezan a talar un solar del claro. Avanza mientras haya alguien en el pueblo.");
+  return log({ ...s, tala: { x: lx, y: ly, hecho: 0 } }, hayPiedras(s, lx, ly) ? "Empiezan a sacar las piedras de un solar. Avanza mientras haya alguien en el pueblo." : "Empiezan a talar un solar del claro. Avanza mientras haya alguien en el pueblo.");
 }
 // Las etapas del pueblo: crece con lo que se construye, y cada etapa permite edificios nuevos.
 export const ETAPAS = [{ nombre: "Campamento", desde: 0 }, { nombre: "Aldea", desde: 3 }, { nombre: "Pueblo", desde: 6 }];
@@ -671,7 +715,7 @@ export const EDIFICIOS = {
 };
 export const cuantos = (s, tipo) => (s.pueblo || []).filter((e) => e.tipo === tipo).length;
 export const edificioEn = (s, lx, ly) => (s.pueblo || []).find((e) => e.x === lx && e.y === ly) || null;
-export const capacidad = (s) => Math.min(CORREDORES_MAX, 3 + cuantos(s, "casa"));
+export const capacidad = (s) => Math.min(CORREDORES_MAX, 3 + cuantos(s, "casa") + (s.pueblo || []).filter((e) => e.tipo === "casa" && e.nivel === 2).length);
 // Cada persona de más come: los tres primeros entran en el consumo base.
 export const consumo = (s) => CONSUMO + Math.max(0, s.corredores.filter(activo).length - 3);
 // Huertos que tienen una casa pegada (arriba, abajo o a los lados): alguien los cuida.
@@ -709,6 +753,33 @@ export function edificar(s, tipo, lx, ly) {
   }
   return revelar(s);
 }
+// Mejorar un edificio ya levantado, con materiales. Desde que el lugar es aldea.
+export const MEJORAS_EDIFICIO = {
+  casa: { costo: 3, texto: "Casa grande: una cama más." },
+  huerto: { costo: 3, texto: "Huerto con riego: +1 de comida por periodo." },
+};
+export function puedeMejorar(s, lx, ly) {
+  const e = edificioEn(s, lx, ly), m = e && MEJORAS_EDIFICIO[e.tipo];
+  return !!m && !s.fin && e.nivel !== 2 && (s.sinEtapas || etapa(s) >= 2) && s.materiales >= m.costo;
+}
+export function mejorar(s, lx, ly) {
+  if (!puedeMejorar(s, lx, ly)) return s;
+  const e = edificioEn(s, lx, ly), m = MEJORAS_EDIFICIO[e.tipo];
+  s = { ...s, materiales: s.materiales - m.costo, pueblo: s.pueblo.map((k) => k === e ? { ...k, nivel: 2 } : k) };
+  return log(s, `Mejoran ${e.tipo === "casa" ? "una casa" : "un huerto"} del pueblo. ${m.texto}`);
+}
+// Equipar a un corredor, con materiales: una vez cada uno.
+export const COSTO_EQUIPO = 3;
+export function puedeEquipar(s, id) {
+  const c = s.corredores[id];
+  return !!c && !s.fin && c.estado === "ciudad" && puedeSalir(c) && !c.equipo && s.materiales >= COSTO_EQUIPO;
+}
+export function equipar(s, id) {
+  if (!puedeEquipar(s, id)) return s;
+  const c = s.corredores[id];
+  return log({ ...s, materiales: s.materiales - COSTO_EQUIPO, corredores: s.corredores.map((k) => k.id === id ? { ...k, equipo: true, fuerza: (k.fuerza || CAPACIDAD) + 1, ojo: (k.ojo || VISION) + 1 } : k) },
+    `${c.nombre} recibe equipo: morral y farol. Carga 1 material más y ve 1 celda más lejos.`);
+}
 // Forma corta de siempre: construye en el primer solar libre. "llave" es la forja.
 export function construir(s, que) {
   const tipo = que === "llave" ? "forja" : que;
@@ -737,7 +808,7 @@ function dispararEvento(s, id) {
   const ev = EVENTOS[id];
   s = { ...s, eventosDisparados: [...s.eventosDisparados, id] };
   let detalle = "", afectado = null;
-  const enCasa = s.corredores.filter((c) => c.estado === "ciudad" && c.lutoHasta <= s.turno);
+  const enCasa = s.corredores.filter((c) => c.estado === "ciudad" && c.lutoHasta <= s.turno && puedeSalir(c));
   if (id === "impaciencia" && enCasa.length) {
     const c = enCasa[Math.floor(hash(s.semilla, s.turno, 1) % enCasa.length)];
     const plan = mapaPlan(s);
@@ -800,7 +871,7 @@ export function enviar(s, id, destino, raciones) {
   fijarTamano(s.mapa.length);
   if (s.fin) return s;
   const c = s.corredores[id];
-  if (c.estado !== "ciudad") return s;
+  if (c.estado !== "ciudad" || !puedeSalir(c)) return s;
   if (c.lutoHasta > s.turno || s.encierroHasta > s.turno) return s;
   const plan = mapaPlan(s);
   if (!pasable(plan, destino.x, destino.y) || celda(plan, destino.x, destino.y) === "C") return s;
@@ -981,9 +1052,10 @@ export function avanzar(s) {
   if (s.tala) {
     const manos = Math.min(2, enElPueblo(s));
     const hecho = s.tala.hecho + manos;
-    if (hecho >= TRABAJO_TALA) {
+    if (hecho >= trabajoDe(s, s.tala.x, s.tala.y)) {
+      const piedra = hayPiedras(s, s.tala.x, s.tala.y), gana = piedra ? MATERIALES_PIEDRA : MATERIALES_TALA;
       const bosque = { ...s.bosque }; delete bosque[claveSolar(s.tala.x, s.tala.y)];
-      s = log({ ...s, bosque, tala: null }, "Un solar del claro queda despejado. Ya se puede construir ahí.");
+      s = log({ ...s, bosque, tala: null, materiales: s.materiales + gana }, piedra ? `Sacan las piedras de un solar: +${gana} materiales. Ya se puede construir ahí.` : `Un solar del claro queda despejado: +${gana} material de la madera. Ya se puede construir ahí.`);
     } else s = { ...s, tala: { ...s.tala, hecho } };
   }
   // 2. expediciones
@@ -1085,13 +1157,13 @@ export function avanzar(s) {
       const filas = [...new Set(cambios.map((p) => p.y + 1))].sort((a, b) => a - b);
       s = log(s, `A la vista cambiaron ${cambios.length} celdas, en ${filas.length === 1 ? "la fila" : "las filas"} ${filas.join(", ")}. Compara con el mapa de antes del giro.`);
     }
-    s = revelar(reaccionar(brotar(llegar(s)), salidas));
+    s = revelar(reaccionar(brotar(llegar(envejecer(s))), salidas));
   }
   // 5. fin
   if (s.salidaAlcanzada) {
     s = { ...s, fin: { tipo: "victoria", motivo: "Un corredor encontró la salida." } };
-  } else if (!s.corredores.some((c) => c.estado === "ciudad" || c.estado === "fuera" || c.estado === "herido")) {
-    s = { ...s, fin: { tipo: "derrota", motivo: "No quedan corredores." } };
+  } else if (!s.corredores.some((c) => (c.estado === "ciudad" || c.estado === "fuera" || c.estado === "herido") && edadDe(c) !== "anciano")) {
+    s = { ...s, fin: { tipo: "derrota", motivo: s.corredores.some((c) => c.estado === "ciudad") ? "Solo quedan ancianos: ya nadie puede salir al laberinto." : "No quedan corredores." } };
   } else if (s.turno >= TURNOS_MAX) {
     s = { ...s, fin: { tipo: "tiempo", motivo: "Se acabaron los turnos." } };
   }

@@ -12,8 +12,10 @@ El laberinto no cambia: el claro sigue ocupando las mismas 3 por 3 celdas, así 
 
 La partida empieza con el claro cubierto de bosque: 28 de los 32 solares tienen árboles y solo cuatro están despejados, uno por cada lado de la plaza. Para edificar en un solar con árboles primero hay que **despejarlo**.
 
-- Despejar no cuesta materiales, cuesta tiempo: 12 segundos de trabajo de una persona.
-- Trabajan los que están en el pueblo, hasta dos a la vez. Con dos o más en casa un solar se despeja en 6 segundos; si todos salieron al laberinto, la tala queda detenida.
+- Despejar no cuesta materiales, cuesta tiempo, y **da materiales**.
+- **Árboles** (22 solares): 18 segundos de trabajo de una persona, dan 1 material.
+- **Piedras** (6 solares, en las esquinas y dos bordes): 30 segundos, dan 3 materiales.
+- Trabajan los adultos y ancianos que están en el pueblo, hasta dos a la vez: con dos o más el tiempo baja a la mitad. Si todos salieron al laberinto, queda detenido. Los niños no trabajan.
 - Se despeja un solar por vez. Se toca un solar con árboles en la pestaña Pueblo.
 
 Motivo: que el jugador sienta que le gana terreno al bosque, y que mandar a todos afuera tenga un costo en casa.
@@ -51,6 +53,29 @@ Los costos son en materiales.
 
 Es poco a propósito: la primera versión tiene que dejar claro que el lugar importa sin volverse un rompecabezas. Otras reglas de vecindad se suman cuando se vea cómo se juega esta.
 
+## Mejorar con materiales
+
+- **Edificios.** Desde que el lugar es aldea, una casa o un huerto se mejora una vez por 3 materiales, tocándolo en la pestaña Pueblo. Casa grande: una cama más. Huerto con riego: +1 de comida por periodo.
+- **Corredores.** A un adulto que está en el pueblo se lo equipa una vez por 3 materiales (morral y farol): carga 1 material más y ve 1 celda más lejos. Se suma a su rasgo y a las mejoras del árbol.
+
+Hay un solo tipo de material: la madera y la piedra van a la misma cuenta. Separarlos queda pendiente hasta ver si hace falta.
+
+## Las edades
+
+Cada giro del laberinto es un año.
+
+| Edad | Dura | Qué hace |
+|---|---|---|
+| Niño | 2 giros | No sale ni trabaja. Come como todos. Después es corredor |
+| Adulto | 7 giros | Es corredor: sale al laberinto y trabaja en el pueblo |
+| Anciano | el resto de la partida | No sale. Cuida la huerta (+1 de comida, o sea que se alimenta solo) y ayuda a despejar |
+
+- Los tres primeros empiezan adultos con 0, 1 y 2 años encima, así no envejecen todos a la vez: se retiran en los giros 5, 6 y 7.
+- Uno de cada tres que llega es niño.
+- Al retirarse, un corredor deja 1 de conocimiento: cuenta lo que aprendió.
+- Un corredor que está fuera cuando le toca envejecer se retira en el primer giro que lo encuentre en casa.
+- **Si solo quedan ancianos, la partida se pierde:** nadie puede salir. Por eso hace falta que siga llegando gente.
+
 ## Población: la gente llega sola
 
 Los que viven en el claro están encerrados en el laberinto. El pueblo es su lugar seguro hasta que encuentren la salida, y de a poco aparece más gente perdida que llega desde los pasillos.
@@ -75,13 +100,15 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 
 ## En el código
 
-- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `llegar`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
+- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
 - Los campos de siempre (`huertos`, `taller`, `enfermeria`, `llave`) se mantienen al día a partir de esa lista, así el resto del motor no cambió. `construir(s, tipo)` sigue existiendo: coloca en el primer solar libre.
 
 ## Pendiente
 
-- Que talar dé algo de materiales, si el arranque se siente lento.
-- Habitantes que no salen al laberinto (niños, ancianos) y oficios dentro del pueblo.
+- Separar madera y piedra como recursos distintos, si un solo material se queda corto.
+- Nacimientos dentro del pueblo, y que los vínculos (madre, hijo) coincidan con las edades.
+- Más equipo y más niveles de edificio.
+- Oficios dentro del pueblo para niños y ancianos.
 - Etapas que se vean: empalizada, caminos, más luz en la plaza.
 - Demoler o mover un edificio.
 - Más reglas de vecindad, y habitantes que no sean corredores.

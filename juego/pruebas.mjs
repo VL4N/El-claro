@@ -644,22 +644,22 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   let s = { ...M.nuevaPartida(3), materiales: 40 };
   const arboles = Object.keys(s.bosque).length;
   ok(arboles === 28, `28 solares con árboles al empezar (hay ${arboles})`);
-  ok(!M.puedeEdificar(s, "casa", 0, 0) && M.puedeEdificar(s, "casa", 2, 1), "solo se construye en lo despejado");
+  ok(!M.puedeEdificar(s, "casa", 1, 0) && M.puedeEdificar(s, "casa", 2, 1), "solo se construye en lo despejado");
   ok(M.etapa(s) === 1 && !M.puedeEdificar(s, "taller", 2, 1) && !M.puedeEdificar(s, "forja", 2, 1), "en el campamento no hay taller ni forja");
   // talar
-  ok(M.puedeTalar(s, 0, 0) && !M.puedeTalar(s, 2, 1) && !M.puedeTalar(s, 2, 2), "se tala donde hay árboles");
-  s = M.talar(s, 0, 0);
+  ok(M.puedeTalar(s, 1, 0) && !M.puedeTalar(s, 2, 1) && !M.puedeTalar(s, 2, 2), "se tala donde hay árboles");
+  s = M.talar(s, 1, 0);
   ok(s.tala && !M.puedeTalar(s, 1, 0), "una tala a la vez");
   let t = s; let n = 0;
   while (t.tala && n++ < 30) t = M.avanzar(t);
-  ok(n === 6 && !M.hayArboles(t, 0, 0) && M.puedeEdificar(t, "casa", 0, 0), `con tres en el pueblo, un solar se despeja en 6 s (fueron ${n})`);
+  ok(n === 9 && t.materiales === 41 && !M.hayArboles(t, 1, 0) && M.puedeEdificar(t, "casa", 1, 0), `con tres en el pueblo, un solar se despeja en 9 s y da 1 material (fueron ${n})`);
   // con una sola persona en el pueblo tarda el doble; sin nadie, no avanza
   const d = M.distancias(s.mapa, { x: 7, y: 7 });
   let lejos = null;
   for (const [k, v] of d) if (v >= 4 && !M.esCiudad(k % 15, Math.floor(k / 15))) { lejos = { x: k % 15, y: Math.floor(k / 15) }; break; }
-  let u = M.talar(M.enviar(M.enviar({ ...M.nuevaPartida(3), comida: 40 }, 0, lejos, 9), 1, lejos, 9), 0, 0);
+  let u = M.talar(M.enviar(M.enviar({ ...M.nuevaPartida(3), comida: 40 }, 0, lejos, 9), 1, lejos, 9), 1, 0);
   n = 0; while (u.tala && n++ < 40) { u = M.cambiarDestino(M.cambiarDestino(u, 0, lejos), 1, lejos); u = M.avanzar(u); if (M.enElPueblo(u) !== 1) break; }
-  ok(!u.tala ? n === 12 : true, `con una persona en el pueblo tarda 12 s (fueron ${n}, quedaban ${M.enElPueblo(u)} en el pueblo)`);
+  ok(!u.tala ? n === 18 : true, `con una persona en el pueblo tarda 18 s (fueron ${n}, quedaban ${M.enElPueblo(u)} en el pueblo)`);
   // etapas
   let e = { ...M.nuevaPartida(3), materiales: 60, bosque: {} };
   e = M.edificar(e, "casa", 0, 0); e = M.edificar(e, "huerto", 1, 0);
@@ -683,6 +683,50 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   h = { ...h, comida: 1, huertos: 0 };
   for (let i = 0; i < M.CICLO && !h.fin; i++) { h = { ...h, comida: 0 }; h = M.avanzar(h); }   // nunca junta las 3 de comida que hacen falta
   ok(h.corredores.length === 3, "sin comida nadie se queda");
+}
+
+// 20. piedras, mejoras con materiales y edades
+{
+  let s = M.nuevaPartida(3);
+  ok(Object.values(s.bosque).filter((v) => v === "piedra").length === 6 && M.hayPiedras(s, 0, 0), "seis solares tienen piedras");
+  let t = M.talar(s, 0, 0), n = 0;
+  while (t.tala && n++ < 40) t = M.avanzar(t);
+  ok(n === 15 && t.materiales === M.MATERIALES_PIEDRA && M.puedeEdificar({ ...t, materiales: 9 }, "casa", 0, 0), `las piedras tardan 15 s con tres en casa y dan 3 materiales (fueron ${n} s, ${t.materiales} mat.)`);
+  // equipo
+  let e = { ...s, materiales: 5 };
+  const antes = e.corredores[1];
+  ok(M.puedeEquipar(e, 1), "con 3 materiales se equipa a un corredor");
+  e = M.equipar(e, 1);
+  ok(e.materiales === 2 && M.fuerzaDe(e, e.corredores[1]) === M.fuerzaDe(s, antes) + 1 && M.ojoDe(e, e.corredores[1]) === M.ojoDe(s, antes) + 1, "el equipo da 1 de carga y 1 de vista");
+  ok(!M.puedeEquipar({ ...e, materiales: 9 }, 1), "el equipo es una vez por corredor");
+  // mejorar edificios: desde aldea
+  let p = libre({ ...s, materiales: 40 });
+  p = M.edificar(M.edificar(p, "casa", 2, 1), "huerto", 4, 2);
+  const camas = M.capacidad(p), prod = M.produccion(p);
+  ok(M.puedeMejorar(p, 2, 1) && !M.puedeMejorar({ ...p, sinEtapas: false }, 2, 1), "las mejoras de edificio llegan con la aldea");
+  p = M.mejorar(M.mejorar(p, 2, 1), 4, 2);
+  ok(M.capacidad(p) === camas + 1 && M.produccion(p) === prod + 1 && !M.puedeMejorar(p, 2, 1), "casa grande: una cama más; huerto con riego: +1 de comida");
+  // edades
+  ok(s.corredores.every((c) => M.puedeSalir(c)) && s.corredores.map((c) => c.anios).join() === "0,1,2", "empiezan adultos y con edades distintas");
+  let g = s;
+  const giros = M.GIROS_ADULTO - 2;
+  while (g.giro < giros && !g.fin) { g = { ...g, comida: 50 }; g = M.avanzar(g); }
+  const viejo = g.corredores[2];
+  ok(viejo.edad === "anciano" && g.corredores[0].edad === "adulto", `tras ${giros} giros el mayor ya es anciano y el menor no`);
+  ok(g.conocimiento === 1, "al retirarse deja 1 de conocimiento");
+  const d = M.distancias(M.mapaPlan(g), { x: 7, y: 7 });
+  let cerca = null;
+  for (const [k, v] of d) if (v >= 2 && v <= 4 && !M.esCiudad(k % 15, Math.floor(k / 15))) { cerca = { x: k % 15, y: Math.floor(k / 15) }; break; }
+  ok(cerca && M.enviar(g, 2, cerca, 3) === g && M.enviar(g, 0, cerca, 3) !== g, "un anciano no sale al laberinto; un adulto sí");
+  ok(M.produccion(g) === M.produccion({ ...g, corredores: g.corredores.map((c) => c.id === 2 ? { ...c, edad: "adulto" } : c) }) + 1, "un anciano en casa suma 1 de comida");
+  // niños
+  let k = { ...s, corredores: s.corredores.map((c) => c.id === 1 ? { ...c, edad: "nino", anios: 0 } : c) };
+  ok(M.enElPueblo(k) === 2 && !M.puedeEquipar({ ...k, materiales: 9 }, 1), "un niño no trabaja ni se equipa");
+  while (k.giro < M.GIROS_NINO && !k.fin) { k = { ...k, comida: 50 }; k = M.avanzar(k); }
+  ok(k.corredores[1].edad === "adulto" && k.corredores[1].anios === 0, `un niño crece en ${M.GIROS_NINO} giros`);
+  // solo ancianos: nadie puede salir
+  let f = M.avanzar({ ...s, corredores: s.corredores.map((c) => ({ ...c, edad: "anciano" })) });
+  ok(f.fin && f.fin.tipo === "derrota", "si solo quedan ancianos, la partida se pierde");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

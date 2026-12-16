@@ -26,6 +26,32 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 47: despejar da materiales, mejoras y edades
+
+**Hecho**
+
+- El autor pidió que talar dé materiales, que haya piedras y cosas así para mejorar a los corredores y al pueblo, y que con el tiempo la gente envejezca: niños y ancianos que no salen al laberinto.
+- **Despejar da materiales.** Árboles: 1 material. Seis solares tienen piedras: tardan más y dan 3.
+- **Mejoras con materiales.** Casa grande y huerto con riego (3 materiales, desde aldea). Equipo para un corredor (3 materiales, una vez): +1 de carga y +1 de vista.
+- **Edades.** Cada giro es un año. Niño 2 giros, adulto 7, después anciano. Detalle en `docs/09-el-pueblo.md`.
+- Prueba 20 nueva. Se ven piedras, niños (más chicos) y ancianos (canas) en la vista 3D con formas simples.
+
+**Decidido**
+
+- **Talar pasa de 12 a 18 segundos de trabajo.** Motivo: ahora da materiales, y quedarse en casa talando no debe rendir más que salir al laberinto.
+- **Un solo tipo de material.** Motivo: en el teléfono ya hay tres contadores; madera y piedra separadas se prueban después si hace falta.
+- **Los ancianos se alimentan solos (+1 de comida).** Motivo: envejecer no debe ser un castigo doble; lo que se pierde es un corredor, no comida.
+- **Los primeros tres se retiran en los giros 5, 6 y 7.** Las partidas ganadas hasta ahora duran entre 2 y 5 minutos, así que una partida rápida no lo nota y una larga obliga a renovar la gente.
+- **Solo ancianos es derrota.**
+- **Versión de reglas 8.**
+
+**Siguiente**
+
+- Que el autor juegue y diga si envejecer se siente bien o apura demasiado, y si los materiales de talar hacen el arranque muy fácil.
+- Para la sesión de la computadora: modelos de árbol, rocas, niño y anciano.
+
+---
+
 ## 2026-12-16 · Sesión 46: el claro empieza con bosque y la gente llega sola
 
 **Hecho**
