@@ -26,6 +26,23 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 53: el vivero, en la computadora del autor
+
+**Hecho**
+
+- **Vivero modelado en Blender** (`arte/blender/vivero.py`): tres canteros con pinos y robles chicos, túnel de tela para los brotes y cobertizo con la mesa de macetas. 3.472 triángulos, como los demás edificios.
+- Con él, todos los edificios del pueblo tienen modelo propio. `juego/index.html` no cambió: el juego lo toma por su nombre.
+
+**Decidido**
+
+- **Los arbolitos usan las mismas hojas que el bosque.** Motivo: se entiende que de ahí salen los árboles del claro, y no suma imágenes.
+
+**Siguiente**
+
+- El equipo de los corredores (morral y farol) no se ve en 3D: falta modelarlo.
+
+---
+
 ## 2026-12-16 · Sesión 52: hoguera, antorchas, candiles y faroles, en la computadora del autor
 
 **Hecho**

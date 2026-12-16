@@ -13,8 +13,8 @@ Juego de estrategia en tiempo real con pausa, para un jugador: una ciudad encerr
 ## Dónde está el proyecto
 
 - La estrategia está implementada: niebla, patrones de giro, corredores con rasgos, facciones, árbol de conocimiento, cinco niveles.
-- La vista 3D ya usa las ruinas modeladas en Blender (`juego/arte/`, ver `arte/README.md`). Los siete edificios del pueblo también. Los corredores también, con esqueleto y animaciones. Dirección de arte decidida: ruinas antiguas de piedra tallada, muros de 8 m, una celda son 6 m.
-- Los árboles, las rocas y las luces del claro (hoguera, antorcha, candil, farol) también. En curso: modelar en Blender lo que falta: el vivero.
+- La vista 3D ya usa las ruinas modeladas en Blender (`juego/arte/`, ver `arte/README.md`). Los ocho edificios del pueblo también. Los corredores también, con esqueleto y animaciones. Dirección de arte decidida: ruinas antiguas de piedra tallada, muros de 8 m, una celda son 6 m.
+- Los árboles, las rocas y las luces del claro (hoguera, antorcha, candil, farol) también. Falta modelar en Blender el equipo de los corredores (morral y farol).
 - Meta a futuro del autor: un aspecto parecido a Manor Lords, posiblemente en Unreal Engine. El motor de reglas se portaría; los modelos `.glb` sirven igual.
 
 ## Blender
