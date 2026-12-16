@@ -26,6 +26,34 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 52: hoguera, antorchas, candiles y faroles, en la computadora del autor
+
+**Hecho**
+
+- El autor pidió la hoguera, que era una esfera, y los tipos de iluminación.
+- **Cuatro modelos en Blender** (`arte/blender/luces.py`): hoguera de piedras y leños, antorcha de plaza, candil para cada edificio y farol de puerta.
+- **Fuego que se mueve** en todos. La hoguera arde también de día, más baja; las demás luces se encienden al anochecer.
+- **Sin leña se apaga todo:** quedan los leños negros y los faroles oscuros (regla de la sesión 50).
+- En la vista de adentro el fuego alumbra la mitad, porque encandilaba el suelo.
+- Solo se tocó la escena 3D de `juego/index.html`. Ni reglas ni controles. Las etapas y lo que enciende cada una no cambiaron.
+
+**Decidido**
+
+- **Todas las llamas son un solo dibujo, calculado en la tarjeta gráfica** (`crearLlamas`). Motivo: el teléfono.
+- **Siguen siendo tres luces de verdad**; el resto alumbra con un destello pintado. Motivo: el mismo de la sesión 48.
+- **Los modelos van apagados y la llama aparte.** Motivo: en Unreal la llama será un sistema de partículas sobre el mismo modelo.
+
+**Medido**
+
+- En esta computadora, un pueblo completo de noche pasa de 18 a 21 ms por cuadro. Es el caso más cargado. Falta el celular.
+
+**Siguiente**
+
+- Modelar el vivero.
+- Que el autor mire en el celular si va fluido.
+
+---
+
 ## 2026-12-16 · Sesión 51: árboles, rocas y cielo de noche, en la computadora del autor
 
 **Hecho**

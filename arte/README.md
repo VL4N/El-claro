@@ -48,6 +48,7 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 | Muro que rodea el claro | `muralla-tramo` | 1.274 |
 | Árboles: encina, pino, joven | `arbol-1` a `3` | 331, 333, 190 |
 | Tocón con leña, rocas | `tocon`, `roca-1`, `roca-2` | 266, 320, 320 |
+| Luces: hoguera, antorcha, candil, farol | `hoguera`, `antorcha`, `candil`, `farol` | 542, 256, 176, 276 |
 
 - El arco trae dos nodos, `Arco` y `Puerta`. Para abrirlo se baja la puerta 5,6 m.
 - Las losas no se giran: el dibujo del suelo sigue de una celda a la otra. Las piedras sueltas siguen las juntas de la foto, anotadas en `FILAS` (`losa_liviana.py`): si se cambia la foto, hay que medirlas otra vez.
@@ -71,6 +72,12 @@ Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con pie
 - `hojas.py` pinta `texturas/hojas.png`: un ramo de encina a la izquierda y una rama de pino a la derecha, con transparencia. `bosque.py` arma los modelos: con `-- vista` saca la vista previa y con `-- exportar` escribe los `.gltf`.
 - Las hojas son planos con esa imagen. Sus normales son las de la copa entera: si se recalculan (Blender y Unreal lo ofrecen al importar), los planos se notan.
 - El material `hojas` va con recorte por transparencia y a dos caras. En Unreal: modo *Masked* y *Two Sided*.
+
+## Las luces
+
+- Las hace `luces.py`, con `-- vista` o `-- exportar`. Van apagadas: la llama la pone el juego.
+- `LLAMAS` dice en qué punto del modelo nace el fuego, en metros. `LUCES`, en `juego/index.html`, usa esos puntos con un pequeño ajuste de altura y agrega el tamaño de la llama.
+- Cuándo aparece cada una: `docs/09-el-pueblo.md`, "Día y noche".
 
 Pendiente: modelo del vivero.
 

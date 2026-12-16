@@ -84,8 +84,8 @@ Anochece unos segundos antes de cada giro y amanece unos segundos después: el l
 
 | Etapa | De noche |
 |---|---|
-| Campamento | Solo la hoguera de la plaza |
-| Aldea | Antorchas en las esquinas de la plaza y una luz en cada edificio |
+| Campamento | Solo la hoguera de la plaza, que de día arde más baja |
+| Aldea | Antorchas en las esquinas de la plaza y un candil en cada edificio |
 | Pueblo | Además, faroles en las cuatro puertas, y la luz llega más lejos |
 
 En la vista de cuadrados el laberinto se oscurece y queda un círculo de luz alrededor del claro, más grande en cada etapa. El reloj muestra ☀ o ☾.

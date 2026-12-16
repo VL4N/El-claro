@@ -1134,6 +1134,59 @@ function quedanEnSolar(x, y, total) {
   if (!s.tala || s.tala.x !== x || s.tala.y !== y) return total;
   return Math.max(1, Math.ceil(total * (1 - s.tala.hecho / M.trabajoDe(s, x, y)) - 1e-6));
 }
+// Las luces del pueblo. Crecen con él: campamento, solo la hoguera; aldea, antorchas en la plaza y un candil en cada edificio;
+// pueblo, faroles en las cuatro puertas. `llama`: dónde nace, en metros, como en arte/blender/luces.py; `ancho` y `alto` también.
+const LUCES = {
+  hoguera: { llama: [0, 0.12], ancho: 1.5, alto: 1.75, dia: 0.62 },     // de día también arde, más baja
+  antorcha: { llama: [0, 1.9], ancho: 0.42, alto: 0.75, dia: 0 },
+  candil: { llama: [0, 1.2], ancho: 0.1, alto: 0.17, dia: 0 },
+  farol: { llama: [0.62, 2.25], ancho: 0.15, alto: 0.25, dia: 0 },
+};
+function lucesDelPueblo() {
+  const et = M.etapa(s), c0 = (N - 1) / 2, mid = c0 + 0.5, L = [{ tipo: "hoguera", x: mid, z: mid, giro: 0, brillo: 0.7 + 0.25 * et }];
+  if (et >= 2) {
+    for (const [dx, dz] of [[-0.56, -0.56], [0.56, -0.56], [-0.56, 0.56], [0.56, 0.56]]) L.push({ tipo: "antorcha", x: mid + dx, z: mid + dz, giro: dx * 5 + dz, brillo: 0.34 });
+    for (const e of M.listos(s)) L.push({ tipo: "candil", x: c0 - 1 + (e.x + 0.5) * 0.5 + 0.2, z: c0 - 1 + (e.y + 0.5) * 0.5 + 0.22, giro: e.x + e.y, brillo: 0.26 });
+  }
+  if (et >= 3) for (const g of [0, 1, 2, 3]) for (const l of [-0.3, 0.3]) {   // a los lados de cada puerta, con el brazo hacia el paso
+    const a = g * Math.PI / 2, x = l, z = 1.44; L.push({ tipo: "farol", x: mid + x * Math.cos(a) + z * Math.sin(a), z: mid - x * Math.sin(a) + z * Math.cos(a), giro: a + (l > 0 ? Math.PI : 0), brillo: 0.42 });
+  }
+  for (const q of L) { const d = LUCES[q.tipo]; q.fx = q.x + Math.cos(q.giro) * d.llama[0] * METROS; q.fz = q.z - Math.sin(q.giro) * d.llama[0] * METROS; q.fy = d.llama[1] * METROS; }
+  return L;
+}
+// Todas las llamas en un solo dibujo: planos que miran a la cámara, con el fuego calculado en la tarjeta gráfica.
+function crearLlamas() {
+  const g = new THREE.InstancedBufferGeometry(), MAX = 64;
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setAttribute("aLugar", new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3)); g.setAttribute("aForma", new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4));   // medio ancho, alto, semilla, fuerza de día
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uNoche: { value: 0 }, uLena: { value: 1 } }, transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
+    vertexShader: `attribute vec3 aLugar; attribute vec4 aForma; uniform float uNoche, uLena; varying vec3 vP; varying float vFuerza;
+      void main() {
+        vFuerza = max(aForma.w, uNoche) * uLena; vP = vec3(position.xy, aForma.z);
+        vec3 lado = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), arriba = normalize(vec3(0.0, 1.0, 0.0) + 0.5 * vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]));
+        vec3 p = aLugar + lado * position.x * aForma.x * (0.55 + 0.45 * vFuerza) + arriba * position.y * aForma.y * vFuerza;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: `uniform float uT; varying vec3 vP; varying float vFuerza;
+      float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y); }
+      void main() {
+        if (vFuerza < 0.03) discard;
+        float y = vP.y, s = vP.z * 17.0, a = ruido(vec2(vP.x * 1.6 + s, y * 2.2 - uT * 1.9)), b = ruido(vec2(vP.x * 4.5 - s, y * 4.5 - uT * 3.4));
+        float x = vP.x + (a - 0.5) * 1.1 * y, ancho = 0.72 * sqrt(min(1.0, y * 5.0 + 0.12)) * pow(1.0 - y, 0.75);
+        float d = 1.0 - abs(x) / (ancho + 0.001) - (b - 0.35) * 1.3 * y, alfa = smoothstep(0.0, 0.3, d) * smoothstep(0.0, 0.06, y);
+        float calor = clamp(d * 1.25 - y * 0.55 + 0.25, 0.0, 1.0);
+        vec3 c = mix(vec3(0.85, 0.16, 0.02), vec3(1.0, 0.55, 0.1), smoothstep(0.0, 0.45, calor)); c = mix(c, vec3(1.0, 0.92, 0.62), smoothstep(0.45, 0.95, calor));
+        gl_FragColor = vec4(c * alfa, alfa * (0.35 + 0.5 * calor));
+      }` });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 2; E.scene.add(o); return o;
+}
+function ponerLlamas(L) {
+  const g = (E.llamas = E.llamas || crearLlamas()).geometry, p = g.attributes.aLugar, f = g.attributes.aForma;
+  L.slice(0, 64).forEach((q, i) => { const d = LUCES[q.tipo]; p.setXYZ(i, q.fx, q.fy, q.fz); f.setXYZW(i, d.ancho / 2 * METROS, d.alto * METROS, i * 0.37 % 1, d.dia); });
+  g.instanceCount = Math.min(64, L.length); p.needsUpdate = f.needsUpdate = true;
+}
 function reconstruir3D() {
   const n = N;
   if (E.n !== n) {
@@ -1235,12 +1288,13 @@ function reconstruir3D() {
         const q = az(60 + i); if (i < quedan) R.poner("arbol-" + (crece < 0.5 ? 3 : q < 0.4 ? 1 : q < 0.75 ? 2 : 3), wx, 0, wz, az(50 + i) * 6.28, 0.9 + az(55 + i) * 0.25, luz, 0, (0.78 + az(65 + i) * 0.3) * crece); else if (crece === 1) R.poner("tocon", wx, 0, wz, az(50 + i) * 6.28, 1, luz, 0, 0.8);
       }
     }
+    if (R.tiene("hoguera")) for (const q of lucesDelPueblo()) R.poner(q.tipo, q.x, 0, q.z, q.giro);
     // la muralla: dos tramos por lado, con la puerta en medio
     if (M.cuantos(s, "muralla") && R.tiene("muralla-tramo")) for (const d of [-0.925, 0.925]) for (const l of [-1.56, 1.56]) {
       R.poner("muralla-tramo", c0 + 0.5 + d, 0, c0 + 0.5 + l, d * l > 0 ? 0 : Math.PI); R.poner("muralla-tramo", c0 + 0.5 + l, 0, c0 + 0.5 + d, d * l > 0 ? Math.PI / 2 : -Math.PI / 2);
     }
     R.listo();
-    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y + (e.obra ? e.obra.tipo[0] + e.obra.hecho : "")).join(""), Object.entries(s.bosque || {}).join(";"), s.tala ? s.tala.x + "," + s.tala.y + "," + quedanEnSolar(s.tala.x, s.tala.y, 3) + quedanEnSolar(s.tala.x, s.tala.y, 2) : "", resto].join();
+    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, M.etapa(s), (s.pueblo || []).map((e) => e.tipo + e.x + e.y + (e.obra ? e.obra.tipo[0] + e.obra.hecho : "")).join(""), Object.entries(s.bosque || {}).join(";"), s.tala ? s.tala.x + "," + s.tala.y + "," + quedanEnSolar(s.tala.x, s.tala.y, 3) + quedanEnSolar(s.tala.x, s.tala.y, 2) : "", resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
     if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
   }
@@ -1318,8 +1372,6 @@ function reconstruir3D() {
       }
     }
     // la plaza: una hoguera en el centro
-    E.cosas.add(pieza(E.geo.bola, new THREE.Color("#d9792b"), c0 + 0.5, 0.1, c0 + 0.5, 0.8, 0.8, 0.8));
-    // las luces de la noche crecen con el pueblo: campamento, solo la hoguera; aldea, antorchas en la plaza y luz en cada edificio; pueblo, faroles en las cuatro puertas
     const et = M.etapa(s), F = E.scene.userData.fuegos, mid = c0 + 0.5;
     E.etapaLuz = et;
     F[0].position.set(mid, 0.55, mid); F[1].position.set(mid - 1.0, 0.8, mid + 1.0); F[2].position.set(mid + 1.0, 0.8, mid - 1.0);
@@ -1331,13 +1383,13 @@ function reconstruir3D() {
       E.matBrillo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cvb), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
     }
     const brillo = (x, y, z, tam) => { const sp = new THREE.Sprite(E.matBrillo); sp.position.set(x, y, z); sp.scale.set(tam, tam, 1); E.cosas.add(sp); };
-    const antorcha = (x, z, alto, tam) => { E.cosas.add(pieza(E.caja, new THREE.Color("#4a3320"), x, alto / 2, z, 0.035, alto, 0.035)); brillo(x, alto + 0.04, z, tam); };
-    brillo(mid, 0.28, mid, 0.7 + 0.25 * et);
-    if (et >= 2) {
-      for (const [dx, dz] of [[-0.56, -0.56], [0.56, -0.56], [-0.56, 0.56], [0.56, 0.56]]) antorcha(mid + dx, mid + dz, 0.34, 0.34);
-      for (const e of M.listos(s)) brillo(c0 - 1 + (e.x + 0.5) * 0.5, e.tipo === "huerto" ? 0.16 : 0.3, c0 - 1 + (e.y + 0.5) * 0.5 + 0.2, e.tipo === "huerto" ? 0.2 : 0.36);
+    const luces = lucesDelPueblo(), modelos = R && R.tiene("hoguera");
+    if (!modelos) E.cosas.add(pieza(E.geo.bola, new THREE.Color("#d9792b"), mid, 0.1, mid, 0.8, 0.8, 0.8));      // sin modelos: una bola y palos
+    for (const q of luces) {
+      const alto = q.fy + LUCES[q.tipo].alto * METROS * 0.4; brillo(q.fx, alto, q.fz, q.brillo);
+      if (!modelos && q.tipo !== "hoguera") E.cosas.add(pieza(E.caja, new THREE.Color("#4a3320"), q.x, q.fy / 2, q.z, 0.035, q.fy, 0.035));
     }
-    if (et >= 3) for (const [dx, dz] of [[-1.58, -0.3], [-1.58, 0.3], [1.58, -0.3], [1.58, 0.3], [-0.3, -1.58], [0.3, -1.58], [-0.3, 1.58], [0.3, 1.58]]) antorcha(mid + dx, mid + dz, 0.5, 0.5);
+    ponerLlamas(luces);
   }
   // corredores caídos, celdas que cambiaron, destino y ruta, líneas conocidas
   for (const k of s.corredores) if (!E.cuerpos && k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
@@ -1534,9 +1586,10 @@ function luzDelDia() {
   u.hemi.intensity = 0.7 - 0.4 * n; u.hemi.color.set(C_DIA.cielo).lerp(tmp.set(C_NOCHE.cielo), n);
   E.sol.intensity = 0.6 - 0.46 * n; E.sol.color.set(C_DIA.sol).lerp(tmp.set(C_NOCHE.sol), n);
   const titila = 0.93 + 0.07 * Math.sin(performance.now() / 95);
-  const lena = s.sinFuego ? 0.06 : 1;   // sin leña el pueblo queda casi a oscuras
+  const lena = (s.sinFuego ? 0.06 : 1) * (E.adentro ? 0.5 : 1);   // sin leña el pueblo queda casi a oscuras; de cerca, la misma luz encandila
   u.fuegos[0].intensity = n * (0.7 + 0.45 * et) * titila * lena; u.fuegos[0].distance = 1.4 + 1.2 * et;
   for (const i of [1, 2]) { u.fuegos[i].intensity = et >= 2 ? n * (0.35 + 0.35 * (et - 1)) * titila * lena : 0; u.fuegos[i].distance = 1.2 + 1.1 * et; }
+  if (E.llamas) { const q = E.llamas.material.uniforms; q.uT.value = performance.now() / 1000 % 1000; q.uNoche.value = n; q.uLena.value = s.sinFuego ? 0 : 1; }
   if (E.matBrillo) E.matBrillo.opacity = n * titila * lena;
   if (E.adentro) { E.cielo.set(ADENTRO.cielo).lerp(tmp.set(C_NOCHE.fondo), n * 0.88); E.aire.color.copy(E.cielo); }
   if (!E.adentro && E.papel) { E.fondo = E.fondo || new THREE.Color(); E.scene.background = E.fondo.copy(E.papel).lerp(tmp.set(C_NOCHE.fondo), n * 0.85); }
