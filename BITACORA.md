@@ -26,6 +26,35 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 53: la obra se ve como en un juego de estrategia
+
+**Hecho**
+
+- El autor no veía que la construcción creciera como en Age of Empires, y aclaró la idea: quiere dos juegos en uno, la parte de pueblo al estilo Age of Empires y la nuestra de salir del laberinto.
+- **Por qué no se veía:** la obra duraba 6 segundos, era solo el modelo estirándose, el pueblo se miraba de lejos y el bosque la tapaba.
+- **Ahora:** cimientos con estacas y soga, acopio de materiales, hasta dos personas que caminan de la plaza al solar y trabajan ahí, paredes que suben dentro de un andamio, barra de avance y aviso al terminar. Sube sin saltos.
+- **Cada edificio tiene su tiempo:** de 12 segundos de trabajo (huerto) a 32 (forja, muralla). Desmontar, la mitad.
+- **Vista del pueblo:** ⌂ acerca la cámara al claro; la cámara ahora llega mucho más cerca.
+- Los árboles entre la cámara y una obra se dibujan bajos.
+
+**Decidido**
+
+- **«Dos juegos en uno» queda como dirección del proyecto.** El pueblo no es un menú del laberinto: tiene que poder mirarse y jugarse como un juego de construcción.
+- **Las obras son más largas.** Motivo: en 6 segundos no hay nada que mirar.
+
+**Para la sesión de la computadora**
+
+- En `juego/index.html` se tocó la escena 3D: `pos3D` manda a los que trabajan al pie de la obra (`puestoDeTrabajo`), en `cuadro3D` los que están en el pueblo caminan en vez de saltar, y `moverCuerpo` ya no pone la velocidad en cero en la ciudad, mira hacia donde camina y se inclina al trabajar (`rotation.order = "YXZ"`). No hay movimiento de martillar: es una inclinación. Un clip «trabajar» lo mejoraría mucho.
+- En el bosque se agregó el factor `abre`, que achica los árboles delante de una obra.
+- Faltan modelos de cimientos y andamio; hoy son cajas.
+
+**Siguiente**
+
+- Que el autor mire una obra con ⌂ y diga si ya se siente como quería.
+- Propuesto: que el jugador reparta a la gente entre oficios.
+
+---
+
 ## 2026-12-16 · Sesión 52: hoguera, antorchas, candiles y faroles, en la computadora del autor
 
 **Hecho**

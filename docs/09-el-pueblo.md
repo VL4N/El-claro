@@ -70,8 +70,10 @@ Es poco a propósito: la primera versión tiene que dejar claro que el lugar imp
 
 Nada aparece ni desaparece de golpe: lo hace la gente que está en el pueblo.
 
-- **Levantar.** Se pagan los materiales al empezar y la obra lleva 12 segundos de trabajo: 12 con una persona en casa, 6 con dos o más. El edificio no cuenta ni funciona hasta que termina.
-- **Desmontar.** Con la herramienta «Desmontar» se toca un edificio. Deja de servir en el momento y se va desarmando, otros 12 segundos de trabajo. Al terminar el solar queda vacío y vuelven todos los materiales, también los de la mejora.
+- **Levantar.** Se pagan los materiales al empezar. Cada edificio lleva su trabajo, en segundos de una persona: huerto y vivero 12, casa 16, atalaya 20, taller y enfermería 24, muralla y forja 32. Con dos personas en la obra, la mitad. El edificio no cuenta ni funciona hasta que termina.
+- **Se ve como en un juego de estrategia.** Primero los cimientos: tierra removida, estacas y soga, con el acopio de materiales al lado. Hasta dos personas del pueblo caminan de la plaza al solar y trabajan ahí. Después las paredes suben dentro de un andamio que crece con ellas. Arriba, una barra de avance verde (naranja al desmontar). Al terminar sale el aviso «Casa lista». Los árboles que quedan entre la cámara y la obra se dibujan bajos para no taparla.
+- **Vista del pueblo.** El botón ⌂ de la vista 3D acerca la cámara al claro para ver las obras; tocándolo otra vez vuelve a mostrar todo el laberinto.
+- **Desmontar.** Con la herramienta «Desmontar» se toca un edificio. Deja de servir en el momento y se va desarmando, en la mitad del trabajo que llevó levantarlo. Al terminar el solar queda vacío y vuelven todos los materiales, también los de la mejora.
 - **Mover.** No hay botón aparte: es desmontar y volver a levantar en otro solar. Cuesta tiempo, no materiales.
 - Las obras se hacen de a una, en el orden en que se pidieron. Si además se está despejando un solar, una mano va a la obra y la otra a despejar; con una sola persona en casa, primero la obra.
 - Desmontar la forja quita la llave; desmontar una casa no echa a nadie, pero deja de llegar gente si faltan camas.
@@ -137,7 +139,7 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 
 ## En el código
 
-- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`, `desmontar`, `enObra`, `listos`, `plantar`, `puedePlantar`, `esBrote`, `arbolesCrecidos`. El campo `sinFuego` dice si la hoguera está apagada. Un edificio en obra lleva `obra: { tipo: "levantar" | "desmontar", hecho }`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
+- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`, `desmontar`, `enObra`, `listos`, `trabajoObra`, `avanceObra`, `obreros`, `plantar`, `puedePlantar`, `esBrote`, `arbolesCrecidos`. El campo `sinFuego` dice si la hoguera está apagada. Un edificio en obra lleva `obra: { tipo: "levantar" | "desmontar", hecho }`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
 - Los campos de siempre (`huertos`, `taller`, `enfermeria`, `llave`) se mantienen al día a partir de esa lista, así el resto del motor no cambió. `construir(s, tipo)` sigue existiendo: coloca en el primer solar libre.
 
 ## Pendiente
@@ -149,4 +151,4 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 - Etapas que se vean: empalizada, caminos, más luz en la plaza.
 - Más reglas de vecindad, y habitantes que no sean corredores.
 - Que de noche pase algo en las reglas (ver menos, algo que ronda el laberinto), si el día y la noche gustan.
-- Gente que se vea trabajando en la obra.
+- La otra mitad de un juego de estrategia: que el jugador reparta a la gente entre oficios (leñador, cantero, huerta, obra) en vez de que el pueblo trabaje solo.

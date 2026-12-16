@@ -737,17 +737,19 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(s.materiales === 8 && M.enObra(s).length === 1 && M.cuantos(s, "casa") === 0 && M.capacidad(s) === 3, "una casa en obra todavía no da cama");
   ok(!M.puedeEdificar(s, "huerto", 2, 1) && !M.puedeDesmontar(s, 2, 1), "un solar en obra está ocupado");
   let n = 0; while (M.enObra(s).length && n++ < 40) s = M.avanzar(s);
-  ok(n === 6 && M.cuantos(s, "casa") === 1 && M.capacidad(s) === 4, `con tres en casa la obra tarda 6 s (fueron ${n})`);
+  ok(n === 8 && M.cuantos(s, "casa") === 1 && M.capacidad(s) === 4, `con tres en casa la casa tarda 8 s (fueron ${n})`);
+  ok(M.trabajoObra({ tipo: "forja" }) > M.trabajoObra({ tipo: "casa" }) && M.trabajoObra({ tipo: "casa", obra: { tipo: "desmontar" } }) === 8, "los edificios grandes tardan más, y desmontar la mitad");
+  { const o = M.obreros(M.talar(M.edificar(s, "huerto", 4, 2), 1, 0)); ok(o.length === 2 && o[0].que === "levantar" && o[0].x === 4 && o[1].que === "despejar" && o[1].x === 1, "se sabe quién trabaja en la obra y quién despeja"); }
   // obra y tala a la vez se reparten las manos
   let r = M.talar(M.edificar(s, "huerto", 4, 2), 1, 0); n = 0;
   while (M.enObra(r).length && n++ < 40) r = M.avanzar(r);
-  ok(n === 12 && r.tala && r.tala.hecho === 12, `con obra y tala a la vez, una mano para cada una (obra en ${n} s, tala ${r.tala && r.tala.hecho})`);
+  ok(n === 12 && r.tala && r.tala.hecho === 12 && M.trabajoObra({ tipo: "huerto" }) === 12, `con obra y tala a la vez, una mano para cada una (obra en ${n} s, tala ${r.tala && r.tala.hecho})`);
   // desmontar: deja de servir enseguida, y al terminar devuelve los materiales
   const mat = s.materiales;
   let d = M.desmontar(s, 2, 1);
   ok(M.capacidad(d) === 3 && M.edificioEn(d, 2, 1) && !M.puedeEdificar(d, "huerto", 2, 1), "al empezar a desmontar la casa deja de servir, pero el solar sigue ocupado");
   n = 0; while (M.enObra(d).length && n++ < 40) d = M.avanzar(d);
-  ok(n === 6 && !M.edificioEn(d, 2, 1) && d.materiales === mat + 2, `desmontar tarda 6 s, deja el solar vacío y devuelve los materiales (${d.materiales})`);
+  ok(n === 4 && !M.edificioEn(d, 2, 1) && d.materiales === mat + 2, `desmontar tarda la mitad que levantar (${n} s), deja el solar vacío y devuelve los materiales (${d.materiales})`);
   // mover: se vuelve a levantar en otro solar
   d = M.edificar(d, "casa", 3, 4); n = 0; while (M.enObra(d).length && n++ < 40) d = M.avanzar(d);
   ok(M.edificioEn(d, 3, 4) && !M.edificioEn(d, 3, 4).obra && d.materiales === mat, "mover es desmontar y volver a levantar: cuesta tiempo, no materiales");

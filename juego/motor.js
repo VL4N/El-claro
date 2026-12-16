@@ -767,7 +767,21 @@ export function puedeEdificar(s, tipo, lx, ly) {
   return s.materiales >= d.costo(s);
 }
 // Levantar y desmontar llevan trabajo de la gente que está en el pueblo, igual que despejar.
-export const TRABAJO_OBRA = 12;    // 12 s con una persona, 6 con dos o más
+export const TRABAJO_OBRA = 12;    // valor de referencia; cada edificio tiene el suyo en TRABAJO_EDIFICIO
+// Segundos de trabajo de una persona para levantar cada edificio. Con dos en la obra, la mitad. Desmontar lleva la mitad.
+export const TRABAJO_EDIFICIO = { casa: 16, huerto: 12, vivero: 12, atalaya: 20, taller: 24, enfermeria: 24, muralla: 32, forja: 32 };
+export const trabajoObra = (e) => Math.ceil((TRABAJO_EDIFICIO[e.tipo] || TRABAJO_OBRA) * (e.obra && e.obra.tipo === "desmontar" ? 0.5 : 1));
+export const avanceObra = (e) => e.obra ? Math.min(1, e.obra.hecho / trabajoObra(e)) : 1;
+// Quién está trabajando ahora y dónde: hasta dos personas del pueblo. Primero la obra; si hay dos manos y también
+// se despeja un solar, una va a cada cosa. Lo usa la pantalla para mostrar a la gente en su tarea.
+export function obreros(s) {
+  const gente = s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) !== "nino").slice(0, 2), obra = enObra(s)[0];
+  return gente.map((c, i) => {
+    if (obra && !(s.tala && gente.length === 2 && i === 1)) return { id: c.id, x: obra.x, y: obra.y, que: obra.obra.tipo };
+    if (s.tala) return { id: c.id, x: s.tala.x, y: s.tala.y, que: "despejar" };
+    return null;
+  }).filter(Boolean);
+}
 export const enObra = (s) => (s.pueblo || []).filter((e) => e.obra);
 // los campos de siempre se mantienen al día: el resto del motor los sigue leyendo
 const sincronizar = (s) => ({ ...s, huertos: cuantos(s, "huerto"), taller: cuantos(s, "taller") > 0, enfermeria: cuantos(s, "enfermeria") > 0, llave: cuantos(s, "forja") > 0 });
@@ -803,7 +817,7 @@ function terminarObra(s, lx, ly) {
   const extra = tipo === "huerto" ? ` Producción: ${produccion(s)} de comida por periodo.`
     : tipo === "casa" ? ` Caben ${capacidad(s)} corredores.${huertosCuidados(s) ? ` Producción: ${produccion(s)} de comida por periodo.` : ""}`
     : tipo === "forja" ? " Cualquier corredor puede cruzar la salida cuando sepan dónde está." : "";
-  s = log(s, `Se levanta ${articulo(tipo)} ${d.nombre.toLowerCase()} en el pueblo. ${d.texto}${extra}`);
+  s = log({ ...s, aviso: { turno: s.turno, texto: `${d.nombre} lista` } }, `Se levanta ${articulo(tipo)} ${d.nombre.toLowerCase()} en el pueblo. ${d.texto}${extra}`);
   s = d.balance ? ajustarBalance(s, d.balance) : s;
   const e1 = etapa(s);
   if (e1 > antesEtapa) {
@@ -1113,7 +1127,7 @@ export function avanzar(s) {
   const manosTotal = Math.min(2, enElPueblo(s)), obra = enObra(s)[0];
   if (obra && manosTotal) {
     const hecho = obra.obra.hecho + (s.tala && manosTotal === 2 ? 1 : manosTotal);
-    if (hecho >= TRABAJO_OBRA) s = terminarObra(s, obra.x, obra.y);
+    if (hecho >= trabajoObra(obra)) s = terminarObra(s, obra.x, obra.y);
     else s = { ...s, pueblo: s.pueblo.map((k) => k === obra ? { ...k, obra: { ...k.obra, hecho } } : k) };
   }
   if (s.tala) {

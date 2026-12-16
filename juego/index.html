@@ -213,7 +213,7 @@
 <div class="blq-mapa">
 <canvas id="tablero" width="600" height="600"></canvas>
 <div id="escena"><div id="aviso3d"></div><div class="ayuda3d" id="ayuda3d">Arrastra para moverte · pellizca o rueda para acercar · toca para elegir</div>
-  <div class="controles3d"><button id="zMas" title="acercar">+</button><button id="zMenos" title="alejar">−</button><button id="zCasa" title="centrar en la ciudad">⌂</button><button id="zSeguir" title="seguir al corredor elegido">◎</button><button id="zArriba" title="mirar desde arriba, como la cuadrícula">▦</button><button id="zCorte" title="bajar los muros para ver los pasillos">▁</button><button id="zAdentro" title="bajar al laberinto, detrás del corredor" aria-label="bajar al laberinto, detrás del corredor"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <div class="controles3d"><button id="zMas" title="acercar">+</button><button id="zMenos" title="alejar">−</button><button id="zCasa" title="ver el pueblo de cerca / volver a ver todo">⌂</button><button id="zSeguir" title="seguir al corredor elegido">◎</button><button id="zArriba" title="mirar desde arriba, como la cuadrícula">▦</button><button id="zCorte" title="bajar los muros para ver los pasillos">▁</button><button id="zAdentro" title="bajar al laberinto, detrás del corredor" aria-label="bajar al laberinto, detrás del corredor"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <canvas id="mini" width="132" height="132" title="mapa: toca para ir ahí"></canvas>
 </div>
 <div class="pista" id="pista"></div>
@@ -279,8 +279,8 @@
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
     <p><b>El árbol.</b> El conocimiento de las marcas se gasta en la pestaña Árbol, en tres ramas. Corredores: cargar más, ver más, caminar más rápido. Cartografía: ver qué líneas se movieron, hacia dónde va cada una, y qué va a cambiar antes de que gire. Ciudad: expediciones más baratas, heridos que sanan antes, caídos que aguantan más. No alcanza para todo: hay que elegir. Un punto junto al nombre de la pestaña avisa cuando puedes comprar algo.</p>
     <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2.</p>
-    <p><b>El pueblo.</b> El claro del centro es el lugar seguro. Tiene 6 por 6 solares, con la plaza en medio, y al empezar casi todo es bosque. En la pestaña Pueblo tocas un solar con árboles para talarlo: tarda 18 segundos con una persona en el pueblo y 9 con dos o más, y da 1 material. Los solares con piedras (◆) tardan 30 y 15 segundos y dan 3. Se despeja de a uno. En un solar despejado eliges un edificio y lo levantas: la obra tarda 12 segundos con una persona en casa y 6 con dos, y el edificio no sirve hasta que termina.</p>
-    <p><b>Desmontar y mover.</b> Con «Desmontar» tocas un edificio: deja de servir enseguida y se va desarmando, 12 segundos con uno y 6 con dos. Al terminar el solar queda vacío y vuelven los materiales. Para mover un edificio lo desmontas y lo levantas en otro solar: cuesta tiempo, no materiales.</p>
+    <p><b>El pueblo.</b> El claro del centro es el lugar seguro. Tiene 6 por 6 solares, con la plaza en medio, y al empezar casi todo es bosque. En la pestaña Pueblo tocas un solar con árboles para talarlo: tarda 18 segundos con una persona en el pueblo y 9 con dos o más, y da 1 material. Los solares con piedras (◆) tardan 30 y 15 segundos y dan 3. Se despeja de a uno. En un solar despejado eliges un edificio y lo levantas: primero se marcan los cimientos, dos personas del pueblo caminan hasta el solar y las paredes suben dentro del andamio, con una barra de avance. Una casa lleva 16 segundos de trabajo y una forja 32; con dos personas, la mitad. El edificio no sirve hasta que termina. En la vista 3D se ve todo el proceso.</p>
+    <p><b>Desmontar y mover.</b> Con «Desmontar» tocas un edificio: deja de servir enseguida y se va desarmando, en la mitad del tiempo que llevó levantarlo. Al terminar el solar queda vacío y vuelven los materiales. Para mover un edificio lo desmontas y lo levantas en otro solar: cuesta tiempo, no materiales.</p>
     <p><b>El bosque se acaba.</b> Los árboles del claro no vuelven solos. Mientras quede al menos un solar con árboles crecidos, la hoguera se alimenta de ramas. Sin ninguno, quema 1 material en cada giro; y sin materiales se apaga: la noche pasa a oscuras, nadie llega al pueblo y la balanza se inclina 2 hacia quedarse. Con un <b>vivero</b> (3 materiales) aparece «Plantar»: eliges los solares vacíos que quieres que sean bosque y en 2 giros tienen árboles para talar otra vez.</p>
     <p><b>Día y noche.</b> Anochece antes de cada giro y amanece después: el laberinto gira de noche. No cambia ninguna regla. De noche el campamento solo tiene la hoguera; la aldea enciende antorchas y luces en cada edificio; el pueblo suma faroles en sus cuatro puertas y su luz llega más lejos.</p>
     <p><b>Mejorar con materiales.</b> Desde que el lugar es aldea, una casa o un huerto con el signo + se mejora tocándolo, por 3 materiales: la casa grande da una cama más y el huerto con riego +1 de comida. A un corredor que está en la ciudad puedes equiparlo por 3 materiales, una vez: carga 1 material más y ve 1 celda más lejos.</p>
@@ -439,6 +439,12 @@ function noche() {
   const falta = M.ticksHastaGiro(s) - fraccion, desde = s.turno + fraccion - s.cambiosEn;
   return Math.max(1 - sm(10, 18, falta), 1 - sm(5, 13, desde));
 }
+// Avance de una obra para dibujarla: suma lo que se trabaja dentro del segundo en curso, así sube sin saltos.
+function avanceVisto(e) {
+  if (!e.obra) return 1;
+  const manos = pausado ? 0 : M.obreros(s).filter((o) => o.x === e.x && o.y === e.y && o.que !== "despejar").length;
+  return Math.min(1, (e.obra.hecho + manos * fraccion) / M.trabajoObra(e));
+}
 function actualizarReloj() {
   $("reloj").textContent = `${noche() > 0.5 ? "☾" : "☀"} ${mmss(M.TURNOS_MAX - s.turno + 1)} · gira en ${M.ticksHastaGiro(s)} s`;
 }
@@ -563,7 +569,7 @@ function dibujar2D() {
     for (const e of s.pueblo || []) {
       const x0 = (c0 + e.x * 0.5) * TAM, y0 = (c0 + e.y * 0.5) * TAM;
       if (e.obra) {   // en obra: se llena o se vacía según avanza
-        const av = e.obra.hecho / M.TRABAJO_OBRA, h = (L - 3) * (e.obra.tipo === "levantar" ? av : 1 - av);
+        const av = avanceVisto(e), h = (L - 3) * (e.obra.tipo === "levantar" ? av : 1 - av);
         ctx.strokeStyle = COLOR_EDIF[e.tipo]; ctx.setLineDash([2, 2]); ctx.strokeRect(x0 + 1.5, y0 + 1.5, L - 3, L - 3); ctx.setLineDash([]);
         ctx.fillStyle = COLOR_EDIF[e.tipo]; ctx.fillRect(x0 + 1.5, y0 + 1.5 + (L - 3 - h), L - 3, h);
         continue;
@@ -753,7 +759,7 @@ function crearEscena() {
       if (movido) { desplazar(dx, dy); if (E.seguir) { E.seguir = false; $("zSeguir").classList.remove("activo"); } }
     } else if (pts.size === 2) {
       const [a, b] = [...pts.values()];
-      E.tam = lim(dist0 * pinch0 / (Math.hypot(a.x - b.x, a.y - b.y) || 1), 3, E.n * 0.8);
+      E.tam = lim(dist0 * pinch0 / (Math.hypot(a.x - b.x, a.y - b.y) || 1), CERCA_MIN, E.n * 0.8);
     }
     cuadro3D();
   });
@@ -764,10 +770,14 @@ function crearEscena() {
     if ((p && (!antes || antes.x !== p.x || antes.y !== p.y)) || (!p && antes)) { sucia3D = true; cuadro3D(); }
   });
   el.addEventListener("pointerleave", () => { if (E.sobre) { E.sobre = null; sucia3D = true; cuadro3D(); } });
-  const zoom = (f) => { E.tam = lim(E.tam * f, 3, E.n * 0.8); cuadro3D(); };
+  const zoom = (f) => { E.tam = lim(E.tam * f, CERCA_MIN, E.n * 0.8); cuadro3D(); };
   $("zMas").onclick = () => zoom(0.8);
   $("zMenos").onclick = () => zoom(1.25);
-  $("zCasa").onclick = () => { E.seguir = false; E.cx = E.n / 2; E.cz = E.n / 2; $("zSeguir").classList.remove("activo"); cuadro3D(); };
+  // ⌂: va al pueblo y se acerca para ver las obras; si ya está cerca, vuelve a la vista de todo el laberinto
+  $("zCasa").onclick = () => {
+    const yaCerca = E.tam <= CERCA_PUEBLO + 0.1 && Math.hypot(E.cx - E.n / 2, E.cz - E.n / 2) < 0.3;
+    E.seguir = false; E.cx = E.n / 2; E.cz = E.n / 2; E.tam = yaCerca ? 6.5 : CERCA_PUEBLO; $("zSeguir").classList.remove("activo"); cuadro3D();
+  };
   $("zSeguir").onclick = () => { E.seguir = !E.seguir; $("zSeguir").classList.toggle("activo", E.seguir); cuadro3D(); };
   $("zArriba").onclick = () => {
     E.cenital = !E.cenital;
@@ -797,7 +807,7 @@ function crearEscena() {
     pts.delete(e.pointerId);
   };
   el.addEventListener("pointerup", soltar); el.addEventListener("pointercancel", soltar);
-  el.addEventListener("wheel", (e) => { e.preventDefault(); if (E.adentro) return; E.tam = lim(E.tam * (e.deltaY > 0 ? 1.1 : 0.9), 3, E.n * 0.8); cuadro3D(); }, { passive: false });
+  el.addEventListener("wheel", (e) => { e.preventDefault(); if (E.adentro) return; E.tam = lim(E.tam * (e.deltaY > 0 ? 1.1 : 0.9), CERCA_MIN, E.n * 0.8); cuadro3D(); }, { passive: false });
   addEventListener("resize", () => { if (vista3D) { ajustar3D(); cuadro3D(); } });
 }
 // ---------- ruinas: modelos de Blender ----------
@@ -963,9 +973,12 @@ function moverCuerpo(k, g, p) {
   let dx = c.x === undefined ? 0 : p.x - c.x, dz = c.x === undefined ? 0 : p.z - c.z, d = Math.hypot(dx, dz); c.x = p.x; c.z = p.z;
   if (d > 0.8) d = 0;                                                // apareció en otro lado: no es una caminata
   if (!pausado && dt > 0) c.vel += (d / dt / METROS - c.vel) * (1 - Math.exp(-dt * 9));
-  if (k.estado !== "fuera") c.vel = 0;
+  if (k.estado !== "fuera" && k.estado !== "ciudad") c.vel = 0;
   const lleva = k.estado === "fuera" && k.lleva !== null && k.lleva !== undefined, carga = k.estado === "fuera" && k.carga > 0 && !lleva, anda = c.vel > 0.4;
-  if (k.estado === "ciudad") c.meta = Math.atan2(E.n / 2 - p.x, E.n / 2 - p.z);      // en la plaza miran la hoguera
+  const enObraYa = k.estado === "ciudad" && p.sx !== undefined && p.llego;            // llegó a su puesto: trabaja mirando la obra
+  if (k.estado === "ciudad" && d > 1e-4) c.meta = Math.atan2(dx, dz);                // camina por el pueblo
+  else if (enObraYa) c.meta = Math.atan2(p.sx - p.x, p.sz - p.z);
+  else if (k.estado === "ciudad") c.meta = Math.atan2(E.n / 2 - p.x, E.n / 2 - p.z);      // en la plaza miran la hoguera
   else if (d > 1e-4 && k.estado === "fuera") c.meta = Math.atan2(dx, dz);
   if (c.meta === undefined || (E.adentro && E.adentro.id === k.id && k.estado === "fuera" && !anda && d <= 1e-4)) c.meta = E.adentro && E.adentro.id === k.id ? E.adentro.meta : k.id * 2.4;
   if (c.rumbo === undefined) c.rumbo = c.meta;
@@ -974,6 +987,7 @@ function moverCuerpo(k, g, p) {
   const dentro = E.adentro ? E.adentro.id : -1, juntos = k.estado !== "fuera" || k.id === dentro ? 0 : s.corredores.filter((o) => o.estado === "fuera" && o.id !== k.id && (o.id === dentro || o.id < k.id) && Math.hypot(pos3D(o).x - p.x, pos3D(o).z - p.z) < 0.25).length;
   c.lado = (c.lado || 0) + (Math.min(juntos, 2) - (c.lado || 0)) * (1 - Math.exp(-dt * 6));
   const aun = c.lado * 0.17 / g.scale.x * (E.adentro ? 0.7 : 1);
+  c.raiz.rotation.order = "YXZ"; c.raiz.rotation.x = enObraYa && !pausado ? 0.12 + 0.3 * Math.max(0, Math.sin(t / 130 + k.id)) : 0;   // se inclina a martillar
   c.raiz.rotation.y = c.rumbo; c.raiz.position.set(Math.cos(c.rumbo) * aun, 0, -Math.sin(c.rumbo) * aun);
   g.children[3].position.x = c.raiz.position.x; g.children[3].position.z = c.raiz.position.z;
   c.carga.scale.setScalar(carga ? 1 : 1e-4);
@@ -1046,6 +1060,24 @@ function pieza(geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
 }
 // Etiqueta flotante con la letra del hallazgo, igual que en la vista de cuadrados. Siempre mira a la cámara.
 const etiquetas3D = new Map();
+// Barra de avance sobre una obra, como la de los juegos de estrategia. Una imagen por cada 4 %.
+const CERCA_MIN = 1.3, CERCA_PUEBLO = 2.1;   // qué tan cerca llega la cámara, y a qué distancia se mira el pueblo
+const CIMIENTOS = 0.18;   // primer tramo de la obra: solo cimientos, todavía sin paredes
+const barras3D = new Map();
+function barraObra(av, sube) {
+  const paso = Math.round(av * 25), clave = paso + (sube ? "s" : "b");
+  let mat = barras3D.get(clave);
+  if (!mat) {
+    const c = document.createElement("canvas"); c.width = 128; c.height = 24;
+    const g = c.getContext("2d");
+    g.fillStyle = "#1c1915"; g.fillRect(0, 0, 128, 24); g.fillStyle = "#4a4338"; g.fillRect(3, 3, 122, 18);
+    g.fillStyle = sube ? "#57c05a" : "#e0913a"; g.fillRect(3, 3, 122 * paso / 25, 18);
+    mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true });
+    barras3D.set(clave, mat);
+  }
+  const sp = new THREE.Sprite(mat); sp.scale.set(0.46, 0.086, 1); sp.renderOrder = 6;
+  return sp;
+}
 function etiqueta(letra, fondo, texto, gruesa) {
   const clave = [letra, fondo, texto, gruesa].join("|");
   let mat = etiquetas3D.get(clave);
@@ -1276,16 +1308,19 @@ function reconstruir3D() {
     for (const e of s.pueblo || []) {
       const nombre = e.tipo === "casa" ? "casa-" + (1 + (e.x * 7 + e.y * 3) % 3) : e.tipo;
       // en obra el edificio sube de a poco; al desmontarlo, baja
-      const av = e.obra ? e.obra.hecho / M.TRABAJO_OBRA : 1, altoObra = e.obra ? Math.max(0.1, e.obra.tipo === "levantar" ? av : 1 - av) : 1;
-      if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, altoObra, undefined, 0, 0.5);
+      // como en los juegos de estrategia: primero los cimientos, después las paredes suben dentro del andamio
+      const av = e.obra ? (e.obra.tipo === "levantar" ? avanceVisto(e) : 1 - avanceVisto(e)) : 1, altoObra = e.obra ? (av - CIMIENTOS) / (1 - CIMIENTOS) : 1;
+      if (R.tiene(nombre) && altoObra > 0.03) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, altoObra, undefined, 0, 0.5);
     }
     // el bosque del claro. Al despejar un solar, los árboles caen de a uno y dejan el tocón; las piedras se van de a una
     if (R.tiene("arbol-1")) for (const k of Object.keys(s.bosque || {})) {
       const [lx, ly] = k.split(",").map(Number), az = (i) => azar2(lx, ly, i), rocas = s.bosque[k] === "piedra", crece = s.bosque[k] === "brote" ? 0.28 : s.bosque[k] === "joven" ? 0.6 : 1, total = rocas ? 3 : 2 + (azar2(lx, ly, s.semilla) < 0.5 ? 1 : 0), quedan = quedanEnSolar(lx, ly, total);
+      // los árboles que quedan entre la cámara y una obra se dibujan bajos, para que la obra se vea
+      const abre = !E.adentro && !E.cenital && M.enObra(s).some((o) => { const dx = lx - o.x, dy = ly - o.y; return dx >= 0 && dy >= 0 && dx + dy > 0 && dx <= 2 && dy <= 2 && Math.abs(dx - dy) <= 1; }) ? 0.38 : 1;
       for (let i = 0; i < total; i++) {
         const a = az(39) * 6.28 + i * 6.28 / total, r = 0.1 + az(40 + i) * 0.05, wx = c0 - 1 + (lx + 0.5) * 0.5 + Math.cos(a) * r, wz = c0 - 1 + (ly + 0.5) * 0.5 + Math.sin(a) * r, luz = new THREE.Color().setScalar(0.85 + az(70 + i) * 0.35);
         if (rocas) { if (i < quedan) R.poner("roca-" + (1 + i % 2), wx, 0, wz, az(80 + i) * 6.28, 1, luz, 0, 0.8 + az(90 + i) * 0.6); continue; }
-        const q = az(60 + i); if (i < quedan) R.poner("arbol-" + (crece < 0.5 ? 3 : q < 0.4 ? 1 : q < 0.75 ? 2 : 3), wx, 0, wz, az(50 + i) * 6.28, 0.9 + az(55 + i) * 0.25, luz, 0, (0.78 + az(65 + i) * 0.3) * crece); else if (crece === 1) R.poner("tocon", wx, 0, wz, az(50 + i) * 6.28, 1, luz, 0, 0.8);
+        const q = az(60 + i); if (i < quedan) R.poner("arbol-" + (crece < 0.5 ? 3 : q < 0.4 ? 1 : q < 0.75 ? 2 : 3), wx, 0, wz, az(50 + i) * 6.28, 0.9 + az(55 + i) * 0.25, luz, 0, (0.78 + az(65 + i) * 0.3) * crece * abre); else if (crece === 1) R.poner("tocon", wx, 0, wz, az(50 + i) * 6.28, 1, luz, 0, 0.8);
       }
     }
     if (R.tiene("hoguera")) for (const q of lucesDelPueblo()) R.poner(q.tipo, q.x, 0, q.z, q.giro);
@@ -1335,8 +1370,23 @@ function reconstruir3D() {
     for (const e of s.pueblo || []) {
       const wx = O + (e.x + 0.5) * 0.5, wz = O + (e.y + 0.5) * 0.5;
       // si hay modelo de Blender para este edificio, lo dibuja la sección de modelos; aquí solo va su letra
-      if (e.obra) {   // andamio: cuatro palos mientras dura la obra
-        for (const [dx, dz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) E.cosas.add(pieza(E.caja, cMadera, wx + dx, 0.3, wz + dz, 0.025, 0.6, 0.025));
+      if (e.obra) {
+        const av = e.obra.tipo === "levantar" ? avanceVisto(e) : 1 - avanceVisto(e), sube = Math.max(0, (av - CIMIENTOS) / (1 - CIMIENTOS));
+        const cTierra = new THREE.Color("#6e5a41"), cSoga = new THREE.Color("#d8c9a3"), m = 0.21;
+        // cimientos: tierra removida, estacas en las esquinas y una soga que marca el solar
+        E.cosas.add(pieza(E.caja, cTierra, wx, 0.012, wz, 0.46, 0.024, 0.46));
+        for (const [dx, dz] of [[-m, -m], [m, -m], [-m, m], [m, m]]) E.cosas.add(pieza(E.caja, cMadera, wx + dx, 0.06, wz + dz, 0.03, 0.12, 0.03));
+        for (const [dx, dz, sx, sz] of [[0, -m, 2 * m, 0.008], [0, m, 2 * m, 0.008], [-m, 0, 0.008, 2 * m], [m, 0, 0.008, 2 * m]]) E.cosas.add(pieza(E.caja, cSoga, wx + dx, 0.1, wz + dz, sx, 0.008, sz));
+        // el andamio crece con la obra, y lleva tablones a la altura que se está trabajando
+        if (sube > 0) {
+          const h = 0.16 + 0.5 * sube;
+          for (const [dx, dz] of [[-m, -m], [m, -m], [-m, m], [m, m]]) E.cosas.add(pieza(E.caja, cMadera, wx + dx, h / 2, wz + dz, 0.022, h, 0.022));
+          for (const dz of [-m, m]) E.cosas.add(pieza(E.caja, cMadera.clone().multiplyScalar(1.15), wx, h * 0.92, wz + dz, 2 * m + 0.04, 0.016, 0.05));
+        }
+        // el acopio: los materiales esperan al lado y se van gastando
+        const quedan = Math.ceil((1 - av) * 3);
+        for (let i = 0; i < quedan; i++) E.cosas.add(pieza(E.caja, i % 2 ? cGris : cMadera.clone().multiplyScalar(0.85), wx + 0.3, 0.03 + i * 0.045, wz + 0.16 - (i % 2) * 0.03, 0.11, 0.045, 0.07));
+        const b = barraObra(avanceVisto(e), e.obra.tipo === "levantar"); b.position.set(wx, 0.95, wz); E.cosas.add(b);
         if (R && R.tiene(e.tipo === "casa" ? "casa-1" : e.tipo)) continue;
       }
       if (R && R.tiene(e.tipo === "casa" ? "casa-1" : e.tipo)) { cartel(e.tipo, wx, wz, { huerto: 0.5, atalaya: 1.25, forja: 1.15 }[e.tipo] || 1.0); continue; }
@@ -1486,7 +1536,16 @@ function reconstruir3D() {
   sucia3D = false;
 }
 // Dónde se dibuja un corredor en 3D: en la plaza, en corro alrededor de la hoguera; fuera, en su celda.
+// Dónde trabaja cada uno: al pie de la obra o del solar que se despeja, del lado de la plaza.
+function puestoDeTrabajo(k) {
+  const o = E && E.obreros ? E.obreros.find((q) => q.id === k.id) : null; if (!o) return null;
+  const c = (N - 1) / 2 + 0.5, sx = c - 1.5 + (o.x + 0.5) * 0.5, sz = c - 1.5 + (o.y + 0.5) * 0.5;
+  let dx = c - sx, dz = c - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+  const lado = E.obreros.filter((q) => q.x === o.x && q.y === o.y).indexOf(o) ? 0.13 : -0.13;
+  return { x: sx + dx * 0.33 - dz * lado, z: sz + dz * 0.33 + dx * lado, sx, sz };
+}
 function pos3D(k) {
+  if (k.estado === "ciudad") { const w = puestoDeTrabajo(k); if (w) return w; }
   if (k.estado === "ciudad") { const c = (N - 1) / 2 + 0.5, a = k.id * Math.PI * 2 / 8; return { x: c + Math.cos(a) * 0.36, z: c + Math.sin(a) * 0.36 }; }
   const p = posDibujo(k); return { x: p.x + 0.5, z: p.y + 0.5 };
 }
@@ -1598,11 +1657,22 @@ function cuadro3D() {
   if (!E || !s) return;
   cuidarFluidez();
   if (E.anim) sucia3D = true;
+  E.obreros = M.obreros(s);
+  if (!pausado && M.enObra(s).length && (E.cuadroObra = (E.cuadroObra || 0) + 1) % 2 === 0) sucia3D = true;   // la obra sube sin saltos
   if (sucia3D) reconstruir3D();
   alumbrarGente();
   for (const k of s.corredores) {
     const g = E.corredores.get(k.id); if (!g || (!g.visible && !(E.adentro && E.adentro.id === k.id))) continue;
-    const p = pos3D(k), v = k.estado === "ciudad" ? { x: 0, y: 0 } : derivaGiro(posDibujo(k)); g.position.set(p.x + v.x, 0, p.z + v.y);
+    let p = pos3D(k); const v = k.estado === "ciudad" ? { x: 0, y: 0 } : derivaGiro(posDibujo(k));
+    if (k.estado === "ciudad") {   // dentro del pueblo se camina: de la plaza a la obra y de vuelta
+      const u = g.userData, ahora = performance.now(), dt = Math.min(0.1, (ahora - (u.tPaso || ahora)) / 1000); u.tPaso = ahora;
+      if (!u.pie || u.pieEstado !== "ciudad") u.pie = { x: p.x, z: p.z };
+      const dx = p.x - u.pie.x, dz = p.z - u.pie.z, d = Math.hypot(dx, dz), paso = pausado ? 0 : 0.5 * velocidadJuego * dt;
+      if (d <= paso || d > 3) { u.pie.x = p.x; u.pie.z = p.z; } else { u.pie.x += dx / d * paso; u.pie.z += dz / d * paso; }
+      p = { ...p, x: u.pie.x, z: u.pie.z, llego: d <= paso };
+    }
+    g.userData.pieEstado = k.estado;
+    g.position.set(p.x + v.x, 0, p.z + v.y);
     moverCuerpo(k, g, p);
   }
   if (E.seguir && seleccion !== null) {
@@ -1671,7 +1741,7 @@ function render() {
   for (let ly = 0; ly < M.SOLARES; ly++) for (let lx = 0; lx < M.SOLARES; lx++) {
     const e = M.edificioEn(s, lx, ly);
     if (M.esPlaza(lx, ly)) sol += `<button class="plaza" disabled title="la plaza"></button>`;
-    else if (e && e.obra) sol += `<button class="arbol talando" disabled style="background:repeating-linear-gradient(45deg, ${COLOR_EDIF[e.tipo]} 0 5px, #6b4a2b 5px 10px)" title="${e.obra.tipo === "levantar" ? "levantando" : "desmontando"} ${M.EDIFICIOS[e.tipo].nombre.toLowerCase()}">${e.obra.tipo === "levantar" ? "▲" : "▼"}${Math.round(e.obra.hecho / M.TRABAJO_OBRA * 100)}</button>`;
+    else if (e && e.obra) sol += `<button class="arbol talando" disabled style="background:repeating-linear-gradient(45deg, ${COLOR_EDIF[e.tipo]} 0 5px, #6b4a2b 5px 10px)" title="${e.obra.tipo === "levantar" ? "levantando" : "desmontando"} ${M.EDIFICIOS[e.tipo].nombre.toLowerCase()}">${e.obra.tipo === "levantar" ? "▲" : "▼"}${Math.round(M.avanceObra(e) * 100)}</button>`;
     else if (e && edificioElegido === "desmontar") sol += `<button class="hecho mejora" data-desmonta="${lx},${ly}" style="background:${COLOR_EDIF[e.tipo]}" title="${M.EDIFICIOS[e.tipo].nombre}: toca para desmontar">${M.EDIFICIOS[e.tipo].letra}✕</button>`;
     else if (e) { const pm = M.puedeMejorar(s, lx, ly); sol += `<button class="hecho ${pm ? "mejora" : ""}" ${pm ? `data-mejora="${lx},${ly}"` : "disabled"} style="background:${COLOR_EDIF[e.tipo]}" title="${M.EDIFICIOS[e.tipo].nombre}${pm ? ": toca para mejorar" : ""}">${M.EDIFICIOS[e.tipo].letra}${e.nivel === 2 ? "²" : pm ? "+" : ""}</button>`; }
     else if (s.tala && s.tala.x === lx && s.tala.y === ly) sol += `<button class="arbol talando" disabled title="despejando">${Math.round(s.tala.hecho / M.trabajoDe(s, lx, ly) * 100)}%</button>`;
@@ -1697,6 +1767,8 @@ function render() {
     if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]);
     render();
   };
+  const ob = M.enObra(s), quienes = M.obreros(s).filter((o) => o.que !== "despejar").map((o) => s.corredores[o.id].nombre);
+  const obraNota = ob.length ? ` <b>En obra:</b> ${ob[0].obra.tipo === "levantar" ? "levantan" : "desmontan"} ${M.EDIFICIOS[ob[0].tipo].nombre.toLowerCase()}, ${Math.round(M.avanceObra(ob[0]) * 100)}%. ${quienes.length ? `Trabajan ${quienes.join(" y ")}.` : "Parada: no hay nadie en el pueblo que trabaje."}${ob.length > 1 ? ` Esperan ${ob.length - 1} más.` : ""}` : "";
   const crecidos = M.arbolesCrecidos(s);
   const lenaNota = s.sinFuego ? ` <span class="sin-lena">La hoguera está apagada: no hay árboles ni materiales. Nadie llega y crece el miedo.</span>`
     : crecidos === 0 ? ` <span class="sin-lena">No queda ningún árbol crecido: la hoguera quema 1 material en cada giro.</span>`
@@ -1704,14 +1776,14 @@ function render() {
   if (edificioElegido === "plantar") {
     $("puebloNota").innerHTML = `<b>Plantar.</b> ${M.cuantos(s, "vivero") ? `Toca un solar vacío para plantar árboles ahí. Crecen en ${M.GIROS_ARBOL} giros y después se talan como los demás.` : "Hace falta un vivero. Con él eliges qué solares vuelven a ser bosque."} Mientras quede un árbol crecido, la hoguera se alimenta sola.${lenaNota}`;
   } else if (edificioElegido === "desmontar") {
-    $("puebloNota").innerHTML = `<b>Desmontar.</b> Toca un edificio para desarmarlo. Deja de servir enseguida y se va desmontando con el trabajo de los que están en el pueblo (${M.TRABAJO_OBRA} s con uno, ${M.TRABAJO_OBRA / 2} con dos). Al terminar el solar queda vacío y vuelven los materiales. Para moverlo, levántalo después en otro solar.`;
+    $("puebloNota").innerHTML = `<b>Desmontar.</b> Toca un edificio para desarmarlo. Deja de servir enseguida y se va desmontando con el trabajo de los que están en el pueblo (la mitad de lo que llevó levantarlo). Al terminar el solar queda vacío y vuelven los materiales. Para moverlo, levántalo después en otro solar.`;
   } else
   {
     const d = M.EDIFICIOS[edificioElegido], n = M.cuantos(s, edificioElegido);
-    const por = d.etapa > et ? `Se puede levantar cuando el lugar sea ${d.etapa === 2 ? "una aldea" : "un pueblo"}.` : n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : `Toca un solar despejado para levantarlo ahí: la obra tarda ${M.TRABAJO_OBRA} s con uno en casa y ${M.TRABAJO_OBRA / 2} con dos.`;
+    const por = d.etapa > et ? `Se puede levantar cuando el lugar sea ${d.etapa === 2 ? "una aldea" : "un pueblo"}.` : n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : `Toca un solar despejado para levantarlo ahí: la obra tarda ${M.TRABAJO_EDIFICIO[edificioElegido]} s con uno en casa y ${M.TRABAJO_EDIFICIO[edificioElegido] / 2} con dos.`;
     const tala = s.tala ? ` Despejando un solar: ${Math.round(s.tala.hecho / M.trabajoDe(s, s.tala.x, s.tala.y) * 100)}%${M.enElPueblo(s) ? "" : ", parado porque no hay nadie que trabaje en el pueblo"}.` : ` Árboles (♣): +${M.MATERIALES_TALA} material. Piedras (◆): +${M.MATERIALES_PIEDRA}, tardan más.`;
     const mej = et >= 2 ? ` Casas y huertos con + se mejoran por ${M.MEJORAS_EDIFICIO.casa.costo} materiales.` : "";
-    $("puebloNota").innerHTML = `<b>${d.nombre}.</b> ${d.texto} ${por}${tala}${mej}${lenaNota}`;
+    $("puebloNota").innerHTML = `<b>${d.nombre}.</b> ${d.texto} ${por}${tala}${mej}${lenaNota}${obraNota}`;
   }
   $("aguja").style.left = `${(s.balance + 10) * 5}%`;
   $("agujaMini").style.left = `${(s.balance + 10) * 5}%`;
