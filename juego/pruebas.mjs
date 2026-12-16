@@ -464,22 +464,26 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
 
 // 15. árbol de conocimiento
 {
-  let s = { ...M.nuevaPartida(3, M.BIBLIOTECA[6]), conocimiento: 20 };
-  ok(M.ARBOL.length === 9 && new Set(M.ARBOL.map((n) => n.rama)).size === 3, "nueve mejoras en tres ramas");
-  ok(!M.puedeInvestigar(s, "paso") && !M.puedeInvestigar(s, "presagio"), "las mejoras con requisito están bloqueadas");
-  ok(!M.puedeInvestigar({ ...s, conocimiento: 0 }, "despensa"), "sin conocimiento no se investiga");
+  let s = { ...M.nuevaPartida(3, M.BIBLIOTECA[6]), conocimiento: 40 };
+  ok(M.ARBOL.length === 21 && new Set(M.ARBOL.map((n) => n.rama)).size === 3 && M.ARBOL.filter((n) => n.tipo === "clave").length === 3, "21 nodos en tres ramas, con tres piedras clave");
+  ok(M.ARBOL.every((n) => n.vecinos.length >= 2 && n.vecinos.every((v) => v === M.RAIZ || M.ARBOL.find((x) => x.id === v).vecinos.includes(n.id))), "la red es simétrica y nadie queda en un callejón");
+  ok(M.ARBOL.filter((n) => M.puedeInvestigar(s, n.id)).map((n) => n.id).sort().join() === "cuerdas,faroles,hachas", "al empezar solo se alcanzan los tres nodos pegados al Claro");
+  ok(!M.puedeInvestigar(s, "mochilas") && !M.puedeInvestigar(s, "presagio"), "un nodo lejano no se puede tomar");
+  ok(!M.puedeInvestigar({ ...s, conocimiento: 0 }, "hachas"), "sin conocimiento no se investiga");
+  s = M.investigar(s, "cuerdas");
+  ok(s.conocimiento === 39 && M.ticksCaido(s) === 75 && M.puedeInvestigar(s, "mochilas") && M.puedeInvestigar(s, "ojo") && !M.puedeInvestigar(s, "paso"), "cuerdas abre el paso a mochilas y a ojo entrenado");
   const c0 = s.corredores.find((c) => c.fuerte === "ojo"), cr = s.corredores.find((c) => c.fuerte === "rapido"), cf = s.corredores.find((c) => c.fuerte === "fuerte");
   s = M.investigar(s, "mochilas");
-  ok(s.conocimiento === 18 && M.fuerzaDe(s, c0) === 4 && M.fuerzaDe(s, cf) === 6, "mochilas: todos cargan 1 más");
+  ok(s.conocimiento === 37 && M.fuerzaDe(s, c0) === 4 && M.fuerzaDe(s, cf) === 6, "mochilas: todos cargan 1 más");
   s = M.investigar(s, "mochilas");
-  ok(s.conocimiento === 18, "no se compra dos veces");
+  ok(s.conocimiento === 37, "no se compra dos veces");
   s = M.investigar(s, "paso");
   ok(M.velocidadDe(s, cr) === 3 && M.velocidadDe(s, cf) === 2, "paso firme: todos 1 más de velocidad");
   ok(M.ojoDe(s, cf) === 1, "sin ojo entrenado, el fuerte ve 1");
   const antes = s.conocido.join("").split("").filter((c) => c !== "?").length;
   s = M.investigar(s, "ojo");
   ok(M.ojoDe(s, cf) === 2, "ojo entrenado: todos vista 2");
-  s = M.investigar(s, "despensa");
+  s = M.investigar(s, "hachas"); s = M.investigar(s, "despensa");
   ok(M.costoEnvio(s, 4) === 3 && M.costoEnvio(s, 1) === 1, "despensa: una ración menos, mínimo 1");
   const d = M.distancias(s.mapa, { x: 7, y: 7 });
   let lejos = null;
@@ -488,13 +492,22 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   const env = M.enviar(s, cf.id, lejos, 4);
   ok(env.comida === comida - 3 && env.corredores[cf.id].raciones === 4, "con despensa se paga 3 y se llevan 4");
   s = M.investigar(s, "curanderos"); s = M.investigar(s, "vigias");
-  ok(M.ticksHerido(s) === 30 && M.ticksHerido({ ...s, enfermeria: true }) === 15 && M.ticksCaido(s) === 90, "curanderos y vigías");
+  ok(M.ticksHerido(s) === 30 && M.ticksHerido({ ...s, enfermeria: true }) === 15 && M.ticksCaido(s) === 105, "curanderos y vigías");
   s = M.investigar(s, "corrientes");
-  ok(Object.keys(s.lineasConocidas).length === 0, "corrientes pide registro");
-  s = M.investigar(s, "registro"); s = M.investigar(s, "corrientes");
+  ok(Object.keys(s.lineasConocidas).length === 0, "corrientes pide llegar por registro");
+  ok(M.puedeInvestigar(s, "relatos"), "desde ojo entrenado se cruza a la otra rama por relatos");
+  s = M.investigar(s, "relatos"); s = M.investigar(s, "registro"); s = M.investigar(s, "corrientes");
   ok(Object.keys(s.lineasConocidas).length === s.patron.lineas.length && s.lineasConocidas.f1.modo === "alterna", "corrientes revela todas las líneas del patrón con su ritmo");
   s = M.investigar(s, "presagio");
-  ok(M.tiene(s, "presagio") && s.conocimiento === 2, "se investigaron las nueve con 18 de conocimiento");
+  ok(M.tiene(s, "presagio") && s.conocimiento === 19, "los nueve notables y cuatro chicos costaron 21 de conocimiento");
+  { // piedras clave: dan y cobran
+    let k = M.investigar(s, "calma");
+    ok(M.cicloDe(k) === 75 && M.cicloDe(s) === 60, "calma del laberinto: gira cada 75 s");
+    k = M.investigar(M.investigar(k, "morrales"), "natos");
+    ok(M.costoEquipo(k) === 2 && M.ojoDe(k, cf) === 3 && M.costoEnvio(k, 4) === 4, "exploradores natos: ven más, y cada salida cuesta 1 más");
+    k = M.investigar(M.investigar(k, "semillas"), "canteros");
+    ok(M.EDIFICIOS.casa.costo(k) === 1 && M.EDIFICIOS.taller.costo(k) === M.EDIFICIOS.taller.costo(s) - 1 && M.EDIFICIOS.forja.costo(k) === M.EDIFICIOS.forja.costo(s) + 2, "canteros: todo 1 más barato, la forja 2 más cara");
+  }
   const pre = M.presagio(M.revelarTodo(s));
   const sig = M.desplazarMapa(s.mapa, s.patron, s.giro + 1);
   ok(pre.length > 0 && pre.every((p) => sig[p.y][p.x] !== s.mapa[p.y][p.x]), "el presagio marca solo celdas que cambian");
@@ -716,7 +729,7 @@ const auto = (s) => ({ ...s, sinOficios: true });
   while (g.giro < giros && !g.fin) { g = { ...g, comida: 50 }; g = M.avanzar(g); }
   const viejo = g.corredores[2];
   ok(viejo.edad === "anciano" && g.corredores[0].edad === "adulto", `tras ${giros} giros el mayor ya es anciano y el menor no`);
-  ok(g.conocimiento === 1, "al retirarse deja 1 de conocimiento");
+  ok(g.conocimiento === giros + 1, `1 de conocimiento por giro y 1 más al retirarse (${g.conocimiento})`);
   const d = M.distancias(M.mapaPlan(g), { x: 7, y: 7 });
   let cerca = null;
   for (const [k, v] of d) if (v >= 2 && v <= 4 && !M.esCiudad(k % 15, Math.floor(k / 15))) { cerca = { x: k % 15, y: Math.floor(k / 15) }; break; }

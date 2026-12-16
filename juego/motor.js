@@ -507,7 +507,7 @@ function brotar(s) {
 // En cada giro, si hay una cama libre y comida, llega alguien del laberinto y se queda.
 function llegar(s) {
   const vivos = s.corredores.filter(activo).length;
-  if (vivos >= capacidad(s) || s.comida < COMIDA_PARA_LLEGAR || s.sinFuego) return s;
+  if (vivos >= capacidad(s) || s.comida < comidaParaLlegar(s) || s.sinFuego) return s;
   const id = s.corredores.length;
   if (id >= NOMBRES.length) return s;
   const nino = hash(s.semilla, id, 7) % 3 === 0;   // uno de cada tres llega siendo niño
@@ -521,7 +521,7 @@ function llegar(s) {
 // Con cada giro pasa un año para todos.
 function envejecer(s) {
   const notas = [];
-  let conocimiento = s.conocimiento, aviso = s.aviso;
+  let conocimiento = s.conocimiento + 1, aviso = s.aviso;   // cada año vivido en el claro enseña algo: +1 de conocimiento por giro
   const corredores = s.corredores.map((c) => {
     if (!activo(c)) return c;
     const anios = (c.anios || 0) + 1, edad = edadDe(c);
@@ -531,7 +531,7 @@ function envejecer(s) {
       return { ...c, edad: "adulto", anios: 0 };
     }
     if (edad === "adulto" && anios >= GIROS_ADULTO && c.estado === "ciudad") {   // si está fuera, se retira cuando vuelva y gire
-      conocimiento += 1;
+      conocimiento += 1 + (tiene(s, "relatos") ? 1 : 0);
       notas.push(`${c.nombre} ya no tiene piernas para el laberinto. Se queda en el pueblo: cuida la huerta, ayuda a despejar y cuenta lo que aprendió (+1 de conocimiento).`);
       aviso = { turno: s.turno, texto: `${c.nombre} envejeció: ya no sale` };
       return { ...c, edad: "anciano", anios: 0, oficio: "huerta" };
@@ -546,7 +546,7 @@ function envejecer(s) {
 function reaccionar(s, salidas) {
   const conocidas = contarConocidas(s);
   const nuevas = conocidas - s.conocidasPrev;
-  let humor = "quieto", ciclo = CICLO;
+  let humor = "quieto", ciclo = cicloDe(s);
   if (salidas === 0 && cuantos(s, "muralla") > 0) {
     s = log(s, "El laberinto empuja contra el pueblo, pero la muralla resiste.");
   } else if (salidas === 0) {
@@ -581,7 +581,7 @@ export function revelar(s) {
       conocido[y][x] = ch; vistoEn[y][x] = s.giro;
     }
   };
-  ver(CX, CX, 1 + VISION_CIUDAD + cuantos(s, "atalaya"));
+  ver(CX, CX, 1 + VISION_CIUDAD + cuantos(s, "atalaya") + (tiene(s, "faroles") ? 1 : 0));
   for (const c of s.corredores) if (c.estado === "fuera") ver(c.x, c.y, ojoDe(s, c));
   return { ...s, conocido: conocido.map((f) => f.join("")), vistoEn };
 }
@@ -590,7 +590,7 @@ export function visibleAhora(s) {
   fijarTamano(s.mapa.length);
   const v = new Set();
   const marcar = (cx, cy, r) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (enTablero(x, y)) v.add(y * ANCHO + x); };
-  marcar(CX, CX, 1 + VISION_CIUDAD + cuantos(s, "atalaya"));
+  marcar(CX, CX, 1 + VISION_CIUDAD + cuantos(s, "atalaya") + (tiene(s, "faroles") ? 1 : 0));
   for (const c of s.corredores) if (c.estado === "fuera") marcar(c.x, c.y, ojoDe(s, c));
   return v;
 }
@@ -623,23 +623,41 @@ const log = (s, texto) => ({ ...s, registro: [...s.registro, texto] });
 
 export function velocidad(s) { return s.taller ? 2 : 1; }
 // ---------- árbol de conocimiento ----------
-// El conocimiento de las marcas se gasta aquí. Tres ramas; algunas mejoras piden la anterior.
+// Una red de nodos que nace del Claro, al estilo de los árboles pasivos de los juegos de rol: solo se puede tomar
+// un nodo pegado a uno que ya se tiene. Chicos (1 de conocimiento), notables (2) y tres piedras clave (3) que dan
+// algo fuerte y cobran algo a cambio. Tres ramas, y tres nodos que las unen. x, y: lugar en un lienzo de 300 por 300.
+export const RAIZ = "claro";
 export const ARBOL = [
-  { id: "mochilas", rama: "Corredores", nombre: "Mochilas", costo: 2, requiere: null, texto: "Todos cargan 1 material más. Quien llegue a carga 4 puede con los escombros pesados." },
-  { id: "ojo", rama: "Corredores", nombre: "Ojo entrenado", costo: 2, requiere: null, texto: "Todos tienen vista 2: destapan más laberinto y leen las marcas borrosas." },
-  { id: "paso", rama: "Corredores", nombre: "Paso firme", costo: 3, requiere: "mochilas", texto: "Todos caminan 1 celda más por segundo." },
-  { id: "registro", rama: "Cartografía", nombre: "Registro de giros", costo: 1, requiere: null, texto: "Tras cada giro, flechas en el borde del tablero muestran qué filas y columnas se movieron y hacia dónde." },
-  { id: "corrientes", rama: "Cartografía", nombre: "Lectura de corrientes", costo: 2, requiere: "registro", texto: "Las flechas quedan fijas y dicen la regla de cada línea: si va siempre igual, si va y vuelve, o si solo se mueve a veces." },
-  { id: "presagio", rama: "Cartografía", nombre: "Presagio", costo: 3, requiere: "corrientes", texto: "Diez segundos antes del giro, se marcan las celdas conocidas que van a cambiar." },
-  { id: "despensa", rama: "Ciudad", nombre: "Despensa", costo: 1, requiere: null, texto: "Cada expedición cuesta 1 de comida menos (mínimo 1)." },
-  { id: "curanderos", rama: "Ciudad", nombre: "Curanderos", costo: 2, requiere: null, texto: "Los heridos se recuperan en la mitad de tiempo." },
-  { id: "vigias", rama: "Ciudad", nombre: "Vigías", costo: 2, requiere: null, texto: "Un corredor caído aguanta 90 segundos en vez de 60." },
+  { id: "cuerdas", rama: "Corredores", tipo: "chico", nombre: "Cuerdas", costo: 1, x: 112, y: 172, vecinos: ["claro", "mochilas", "ojo"], texto: "Un corredor caído aguanta 15 segundos más." },
+  { id: "mochilas", rama: "Corredores", tipo: "notable", nombre: "Mochilas", costo: 2, x: 98, y: 214, vecinos: ["cuerdas", "paso", "andamios"], texto: "Todos cargan 1 material más. Quien llegue a carga 4 puede con los escombros pesados." },
+  { id: "paso", rama: "Corredores", tipo: "notable", nombre: "Paso firme", costo: 2, x: 65, y: 232, vecinos: ["mochilas", "natos"], texto: "Todos caminan 1 celda más por segundo." },
+  { id: "ojo", rama: "Corredores", tipo: "notable", nombre: "Ojo entrenado", costo: 2, x: 69, y: 163, vecinos: ["cuerdas", "morrales", "relatos"], texto: "Todos tienen al menos vista 2: destapan más laberinto y leen las marcas borrosas." },
+  { id: "morrales", rama: "Corredores", tipo: "chico", nombre: "Morrales baratos", costo: 1, x: 37, y: 183, vecinos: ["ojo", "natos"], texto: "Equipar a un corredor cuesta 2 materiales en vez de 3." },
+  { id: "natos", rama: "Corredores", tipo: "clave", nombre: "Exploradores natos", costo: 3, x: 24, y: 223, vecinos: ["paso", "morrales"], texto: "Todos ven 1 celda más lejos. Pero cada expedición cuesta 1 de comida más." },
+  { id: "faroles", rama: "Cartografía", tipo: "chico", nombre: "Faroles", costo: 1, x: 150, y: 106, vecinos: ["claro", "registro", "tiza"], texto: "Desde el pueblo se ve un anillo más de laberinto." },
+  { id: "registro", rama: "Cartografía", tipo: "notable", nombre: "Registro de giros", costo: 2, x: 121, y: 73, vecinos: ["faroles", "corrientes", "relatos"], texto: "Tras cada giro, flechas en el borde del tablero muestran qué filas y columnas se movieron y hacia dónde." },
+  { id: "corrientes", rama: "Cartografía", tipo: "notable", nombre: "Lectura de corrientes", costo: 2, x: 121, y: 36, vecinos: ["registro", "presagio", "calma"], texto: "Las flechas quedan fijas y dicen la regla de cada línea: si va siempre igual, si va y vuelve, o si solo se mueve a veces." },
+  { id: "tiza", rama: "Cartografía", tipo: "chico", nombre: "Tiza", costo: 1, x: 179, y: 73, vecinos: ["faroles", "presagio", "acogida"], texto: "Cada marca leída da 1 de conocimiento más." },
+  { id: "presagio", rama: "Cartografía", tipo: "notable", nombre: "Presagio", costo: 2, x: 179, y: 36, vecinos: ["tiza", "corrientes", "calma"], texto: "Diez segundos antes del giro, se marcan las celdas conocidas que van a cambiar." },
+  { id: "calma", rama: "Cartografía", tipo: "clave", nombre: "Calma del laberinto", costo: 3, x: 150, y: 4, vecinos: ["corrientes", "presagio"], texto: "El laberinto gira cada 75 segundos en vez de 60. Pero todo lo que llega con el giro tarda más: gente nueva, años, conocimiento." },
+  { id: "hachas", rama: "Pueblo", tipo: "chico", nombre: "Hachas", costo: 1, x: 188, y: 172, vecinos: ["claro", "despensa", "curanderos"], texto: "Talar un solar da 1 material más." },
+  { id: "despensa", rama: "Pueblo", tipo: "notable", nombre: "Despensa", costo: 2, x: 231, y: 163, vecinos: ["hachas", "semillas", "acogida"], texto: "Cada expedición cuesta 1 de comida menos (mínimo 1)." },
+  { id: "semillas", rama: "Pueblo", tipo: "chico", nombre: "Semillas", costo: 1, x: 263, y: 183, vecinos: ["despensa", "canteros"], texto: "Con al menos un huerto, +1 de comida por periodo." },
+  { id: "curanderos", rama: "Pueblo", tipo: "notable", nombre: "Curanderos", costo: 2, x: 202, y: 214, vecinos: ["hachas", "vigias", "andamios"], texto: "Los heridos se recuperan en la mitad de tiempo." },
+  { id: "vigias", rama: "Pueblo", tipo: "notable", nombre: "Vigías", costo: 2, x: 235, y: 232, vecinos: ["curanderos", "canteros"], texto: "Un corredor caído aguanta 30 segundos más." },
+  { id: "canteros", rama: "Pueblo", tipo: "clave", nombre: "Canteros", costo: 3, x: 276, y: 223, vecinos: ["semillas", "vigias"], texto: "Todos los edificios cuestan 1 material menos (mínimo 1). Pero la forja de la llave cuesta 2 más." },
+  { id: "relatos", rama: "Corredores", tipo: "chico", nombre: "Relatos", costo: 1, x: 67, y: 102, vecinos: ["ojo", "registro"], texto: "Un corredor que se retira deja 1 de conocimiento más." },
+  { id: "acogida", rama: "Cartografía", tipo: "chico", nombre: "Acogida", costo: 1, x: 233, y: 102, vecinos: ["tiza", "despensa"], texto: "Llega gente nueva con solo 1 de comida en la despensa, en vez de 3." },
+  { id: "andamios", rama: "Pueblo", tipo: "chico", nombre: "Andamios", costo: 1, x: 150, y: 246, vecinos: ["curanderos", "mochilas"], texto: "Cada obra con alguien trabajando avanza como si tuviera una persona más." },
 ];
+export const ARISTAS = [["claro", "cuerdas"], ["cuerdas", "mochilas"], ["cuerdas", "ojo"], ["mochilas", "paso"], ["ojo", "morrales"], ["paso", "natos"], ["morrales", "natos"], ["claro", "faroles"], ["faroles", "registro"], ["faroles", "tiza"], ["registro", "corrientes"], ["tiza", "presagio"], ["corrientes", "presagio"], ["corrientes", "calma"], ["presagio", "calma"], ["claro", "hachas"], ["hachas", "despensa"], ["hachas", "curanderos"], ["despensa", "semillas"], ["curanderos", "vigias"], ["semillas", "canteros"], ["vigias", "canteros"], ["ojo", "relatos"], ["relatos", "registro"], ["tiza", "acogida"], ["acogida", "despensa"], ["curanderos", "andamios"], ["andamios", "mochilas"]];
 export const tiene = (s, id) => !!(s.arbol && s.arbol[id]);
+// Se alcanza un nodo si toca al Claro o a un nodo ya tomado.
+export function alcanzable(s, id) { const n = ARBOL.find((x) => x.id === id); return !!n && n.vecinos.some((v) => v === RAIZ || tiene(s, v)); }
 export function puedeInvestigar(s, id) {
   const n = ARBOL.find((x) => x.id === id);
   if (!n || s.fin || tiene(s, id)) return false;
-  if (n.requiere && !tiene(s, n.requiere)) return false;
+  if (!alcanzable(s, id)) return false;
   return s.conocimiento >= n.costo;
 }
 export function investigar(s, id) {
@@ -651,13 +669,17 @@ export function investigar(s, id) {
     for (const l of s.patron.lineas) lineasConocidas[claveLinea(l.tipo, l.indice)] = { tipo: l.tipo, indice: l.indice, ...comportamientoLinea(s.patron, l.tipo, l.indice) };
     s = { ...s, lineasConocidas };
   }
-  return revelar(log(s, `Se investiga ${n.nombre}. ${n.texto}`));
+  return revelar(log(s, `${n.tipo === "clave" ? "Piedra clave" : "Se aprende"}: ${n.nombre}. ${n.texto}`));
 }
 export const fuerzaDe = (s, c) => (c.fuerza || CAPACIDAD) + (tiene(s, "mochilas") ? 1 : 0);
-export const ojoDe = (s, c) => Math.max(c.ojo || VISION, tiene(s, "ojo") ? 2 : 1);
-export const ticksCaido = (s) => tiene(s, "vigias") ? 90 : TICKS_CAIDO;
+export const ojoDe = (s, c) => Math.max(c.ojo || VISION, tiene(s, "ojo") ? 2 : 1) + (tiene(s, "natos") ? 1 : 0);
+export const ticksCaido = (s) => TICKS_CAIDO + (tiene(s, "vigias") ? 30 : 0) + (tiene(s, "cuerdas") ? 15 : 0);
 export const ticksHerido = (s) => Math.round((s.enfermeria ? TICKS_HERIDO_ENFERMERIA : TICKS_HERIDO) / (tiene(s, "curanderos") ? 2 : 1));
-export const costoEnvio = (s, raciones) => tiene(s, "despensa") ? Math.max(1, raciones - 1) : raciones;
+export const costoEnvio = (s, raciones) => (tiene(s, "despensa") ? Math.max(1, raciones - 1) : raciones) + (tiene(s, "natos") ? 1 : 0);
+export const costoEquipo = (s) => tiene(s, "morrales") ? 2 : COSTO_EQUIPO;
+export const comidaParaLlegar = (s) => tiene(s, "acogida") ? 1 : COMIDA_PARA_LLEGAR;
+export const cicloDe = (s) => tiene(s, "calma") ? 75 : CICLO;
+const precio = (s, base) => tiene(s, "canteros") ? Math.max(1, base - 1) : base;
 // Celdas conocidas que cambiarán en el próximo giro (para el Presagio).
 export function presagio(s) {
   fijarTamano(s.mapa.length);
@@ -670,7 +692,7 @@ export function presagio(s) {
 export function velocidadDe(s, c) { return (c && c.velocidad ? c.velocidad : 1) + (s.taller ? 1 : 0) + (tiene(s, "paso") ? 1 : 0); }
 export const activo = (c) => c.estado === "ciudad" || c.estado === "fuera" || c.estado === "herido" || c.estado === "caido" || c.estado === "llevado";
 export const ancianosEnCasa = (s) => s.corredores.filter((c) => c.estado === "ciudad" && edadDe(c) === "anciano").length;
-export function produccion(s) { return 3 + 2 * s.huertos + huertosCuidados(s) + listos(s).filter((e) => e.tipo === "huerto" && e.nivel === 2).length + (s.sinOficios ? ancianosEnCasa(s) : hortelanos(s)); }
+export function produccion(s) { return 3 + 2 * s.huertos + huertosCuidados(s) + listos(s).filter((e) => e.tipo === "huerto" && e.nivel === 2).length + (s.sinOficios ? ancianosEnCasa(s) : hortelanos(s)) + (tiene(s, "semillas") && s.huertos > 0 ? 1 : 0); }
 export const CONSUMO = 2;
 
 // ---------- acciones del jugador (durante el turno) ----------
@@ -737,14 +759,14 @@ export const listos = (s) => (s.pueblo || []).filter((e) => !e.obra);
 export const etapa = (s) => { const n = listos(s).length; return n >= ETAPAS[2].desde ? 3 : n >= ETAPAS[1].desde ? 2 : 1; };
 export const COMIDA_PARA_LLEGAR = 3;   // con menos comida que esto, nadie se queda
 export const EDIFICIOS = {
-  casa: { nombre: "Casa", letra: "C", costo: () => 2, max: 5, etapa: 1, balance: 0, texto: "Una cama más. Con cama libre y comida, en el próximo giro llega alguien del laberinto." },
-  huerto: { nombre: "Huerto", letra: "H", costo: () => COSTO_HUERTO, etapa: 1, max: 6, balance: -1, texto: "+2 de comida por periodo, y +1 más si tiene una casa al lado." },
-  taller: { nombre: "Taller", letra: "T", costo: () => COSTO_TALLER, etapa: 2, max: 1, balance: 0, texto: "Los corredores caminan una celda más por segundo." },
-  enfermeria: { nombre: "Enfermería", letra: "E", costo: () => COSTO_ENFERMERIA, etapa: 2, max: 1, balance: -1, texto: "Los heridos se recuperan en la mitad de tiempo." },
-  atalaya: { nombre: "Atalaya", letra: "A", costo: () => 3, etapa: 2, max: 2, balance: 1, texto: "Desde el pueblo se ve un anillo más de laberinto." },
-  muralla: { nombre: "Muralla", letra: "M", costo: () => 4, etapa: 3, max: 1, balance: -2, texto: "El laberinto ya no puede cerrarse sobre el pueblo." },
-  vivero: { nombre: "Vivero", letra: "V", costo: () => 3, etapa: 1, max: 1, balance: 0, texto: "Permite plantar árboles en los solares vacíos que elijas. Sin árboles, la hoguera quema materiales." },
-  forja: { nombre: "Forja", letra: "L", costo: (s) => costoLlave(s), etapa: 2, max: 1, balance: 2, texto: "Forja la llave de la salida." },
+  casa: { nombre: "Casa", letra: "C", costo: (s) => precio(s, 2), max: 5, etapa: 1, balance: 0, texto: "Una cama más. Con cama libre y comida, en el próximo giro llega alguien del laberinto." },
+  huerto: { nombre: "Huerto", letra: "H", costo: (s) => precio(s, COSTO_HUERTO), etapa: 1, max: 6, balance: -1, texto: "+2 de comida por periodo, y +1 más si tiene una casa al lado." },
+  taller: { nombre: "Taller", letra: "T", costo: (s) => precio(s, COSTO_TALLER), etapa: 2, max: 1, balance: 0, texto: "Los corredores caminan una celda más por segundo." },
+  enfermeria: { nombre: "Enfermería", letra: "E", costo: (s) => precio(s, COSTO_ENFERMERIA), etapa: 2, max: 1, balance: -1, texto: "Los heridos se recuperan en la mitad de tiempo." },
+  atalaya: { nombre: "Atalaya", letra: "A", costo: (s) => precio(s, 3), etapa: 2, max: 2, balance: 1, texto: "Desde el pueblo se ve un anillo más de laberinto." },
+  muralla: { nombre: "Muralla", letra: "M", costo: (s) => precio(s, 4), etapa: 3, max: 1, balance: -2, texto: "El laberinto ya no puede cerrarse sobre el pueblo." },
+  vivero: { nombre: "Vivero", letra: "V", costo: (s) => precio(s, 3), etapa: 1, max: 1, balance: 0, texto: "Permite plantar árboles en los solares vacíos que elijas. Sin árboles, la hoguera quema materiales." },
+  forja: { nombre: "Forja", letra: "L", costo: (s) => costoLlave(s) + (tiene(s, "canteros") ? 2 : 0), etapa: 2, max: 1, balance: 2, texto: "Forja la llave de la salida." },
 };
 export const cuantos = (s, tipo) => listos(s).filter((e) => e.tipo === tipo).length;
 const cuantosConObras = (s, tipo) => (s.pueblo || []).filter((e) => e.tipo === tipo && !(e.obra && e.obra.tipo === "desmontar")).length;
@@ -880,12 +902,12 @@ export function mejorar(s, lx, ly) {
 export const COSTO_EQUIPO = 3;
 export function puedeEquipar(s, id) {
   const c = s.corredores[id];
-  return !!c && !s.fin && c.estado === "ciudad" && puedeSalir(c) && !c.equipo && s.materiales >= COSTO_EQUIPO;
+  return !!c && !s.fin && c.estado === "ciudad" && puedeSalir(c) && !c.equipo && s.materiales >= costoEquipo(s);
 }
 export function equipar(s, id) {
   if (!puedeEquipar(s, id)) return s;
   const c = s.corredores[id];
-  return log({ ...s, materiales: s.materiales - COSTO_EQUIPO, corredores: s.corredores.map((k) => k.id === id ? { ...k, equipo: true, fuerza: (k.fuerza || CAPACIDAD) + 1, ojo: (k.ojo || VISION) + 1 } : k) },
+  return log({ ...s, materiales: s.materiales - costoEquipo(s), corredores: s.corredores.map((k) => k.id === id ? { ...k, equipo: true, fuerza: (k.fuerza || CAPACIDAD) + 1, ojo: (k.ojo || VISION) + 1 } : k) },
     `${c.nombre} recibe equipo: morral y farol. Carga 1 material más y ve 1 celda más lejos.`);
 }
 // Forma corta de siempre: construye en el primer solar libre. "llave" es la forja.
@@ -1078,7 +1100,7 @@ function moverCorredor(s, c) {
     } else if (ch === "B" && ojoDe(s, c) < 2) {
       registro.push(`${c.nombre} ve una marca borrosa en ${coord(p)}, pero no logra leerla. Hace falta alguien con vista 2.`);
     } else if (ch === "K" || ch === "B") {
-      conocimiento += 1; marcas += 1;
+      conocimiento += 1 + (tiene(s, "tiza") ? 1 : 0); marcas += 1;
       mapa = ponerCelda(mapa, x, y, ".");
       const pista = s.pistas[pistasLeidas.length];
       if (pista) { pistasLeidas = [...pistasLeidas, pista]; registro.push(`La marca de ${coord(p)} dice: «${pista}».`); }
@@ -1160,14 +1182,14 @@ export function avanzar(s) {
   // la gente del pueblo trabaja según el oficio que le dio el jugador
   const trabajan = obreros(s), obra = enObra(s)[0], manosObra = trabajan.filter((o) => o.que === "levantar" || o.que === "desmontar").length, manosTala = trabajan.filter((o) => o.que === "despejar").length;
   if (obra && manosObra) {
-    const hecho = obra.obra.hecho + manosObra;
+    const hecho = obra.obra.hecho + manosObra + (tiene(s, "andamios") ? 1 : 0);
     if (hecho >= trabajoObra(obra)) s = terminarObra(s, obra.x, obra.y);
     else s = { ...s, pueblo: s.pueblo.map((k) => k === obra ? { ...k, obra: { ...k.obra, hecho } } : k) };
   }
   if (s.tala) {
     const hecho = s.tala.hecho + manosTala;
     if (hecho >= trabajoDe(s, s.tala.x, s.tala.y)) {
-      const piedra = hayPiedras(s, s.tala.x, s.tala.y), brote = esBrote(s, s.tala.x, s.tala.y), gana = piedra ? MATERIALES_PIEDRA : brote ? 0 : MATERIALES_TALA;
+      const piedra = hayPiedras(s, s.tala.x, s.tala.y), brote = esBrote(s, s.tala.x, s.tala.y), gana = piedra ? MATERIALES_PIEDRA : brote ? 0 : MATERIALES_TALA + (tiene(s, "hachas") ? 1 : 0);
       const bosque = { ...s.bosque }; delete bosque[claveSolar(s.tala.x, s.tala.y)];
       if (!piedra && !brote && arbolesCrecidos({ bosque }) === 0) s = log({ ...s, aviso: { turno: s.turno, texto: "Era el último árbol del claro" } }, "Era el último árbol crecido del claro. Desde el próximo giro la hoguera va a quemar materiales, salvo que se plante.");
       s = log({ ...s, bosque, tala: null, materiales: s.materiales + gana }, piedra ? `Sacan las piedras de un solar: +${gana} materiales. Ya se puede construir ahí.` : brote ? "Arrancan lo plantado: el solar queda vacío." : `Un solar del claro queda despejado: +${gana} material de la madera. Ya se puede construir ahí.`);

@@ -26,6 +26,31 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 57: el árbol pasa a ser una red de nodos
+
+Pedido del autor: cambiar el árbol de habilidades por algo como el de los juegos de rol con árbol pasivo, "pero tampoco tan extenso".
+
+**Hecho**
+- El árbol de nueve mejoras en tres columnas es ahora una red de 21 nodos que nace del Claro. Solo se aprende un nodo pegado al Claro o a uno que ya se tiene.
+- Tres tamaños: chicos (1), notables (2) y tres piedras clave (3) que dan algo fuerte y cobran algo: Exploradores natos (+1 de vista, expediciones +1 de comida), Calma del laberinto (gira cada 75 s, todo lo del giro tarda más), Canteros (edificios −1 material, forja +2).
+- Tres nodos puente unen las ramas por fuera: Relatos, Acogida, Andamios.
+- Nodos nuevos con efecto en el pueblo: Hachas, Semillas, Andamios, Acogida, Morrales baratos, Faroles, Tiza, Cuerdas.
+- La pestaña Árbol dibuja la red en SVG; se toca un nodo y abajo sale qué da y el botón de aprender.
+- Prueba 15 reescrita para la red. `VERSION_REGLAS` 12: las partidas guardadas se descartan.
+
+**Decidido**
+- 1 de conocimiento por cada giro, para todos. Sin eso una partida daba 6 a 8 y la red cuesta 36.
+- Las nueve mejoras viejas siguen todas, ahora a 2 cada una (Paso firme y Presagio bajan de 3; Registro de giros y Despensa suben de 1). Vigías sigue en +30 s y Cuerdas suma +15.
+- La rama "Ciudad" se llama "Pueblo".
+
+**Verificado**
+- `node juego/pruebas.mjs`: TODO OK (plan directo 20/20).
+- Navegador a 390 px, claro y oscuro: al empezar solo Cuerdas, Faroles y Hachas al alcance; camino Cuerdas, Mochilas, Andamios, Curanderos comprado tocando; una piedra clave lejana avisa que no se llega. Sin errores. Menú y vista 3D sin errores.
+
+**Sin tocar**: la escena 3D.
+
+**Pendiente**: que el autor lo juegue en el teléfono (tamaño de los nodos al dedo, ritmo del conocimiento). Sigue sin respuesta la pregunta del claro de 5×5 en los niveles 3 a 5.
+
 ## 2026-12-16 · Sesión 56: oficios, el jugador reparte a la gente
 
 **Hecho**

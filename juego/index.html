@@ -50,14 +50,27 @@
   .pestanas { display: flex; gap: 4px; margin-top: 8px; border-bottom: 1px solid var(--borde); }
   .pestanas button { border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--suave); padding: 8px 9px; font-size: 14px; }
   .pestanas button .punto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--acento); margin-left: 4px; vertical-align: middle; }
-  .rama { margin-bottom: 10px; }
-  .rama > b { display: block; font-size: 13px; margin-bottom: 4px; }
-  .nodo { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--borde); }
-  .nodo .txt { flex: 1; min-width: 0; font-size: 12px; color: var(--suave); }
-  .nodo .txt b { color: var(--tinta); font-size: 13px; }
-  .nodo button { flex: 0 0 auto; font-size: 12px; padding: 6px 8px; min-width: 76px; }
-  .nodo.hecha .txt b::after { content: " ✓"; color: var(--salida); }
-  .nodo.bloqueada { opacity: .55; }
+  #tab-arbol { max-height: 480px; }
+  .red { display: block; width: 100%; max-width: 330px; margin: 0 auto 6px; touch-action: manipulation; }
+  .red line { stroke: var(--borde); stroke-width: 2; }
+  .red line.cerca { stroke: var(--suave); stroke-dasharray: 3 3; }
+  .red line.hecha { stroke: var(--tinta); stroke-width: 2.5; }
+  .red .raiz { fill: var(--tinta); }
+  .red .raizTxt { fill: var(--papel); font-size: 8.5px; text-anchor: middle; font-weight: bold; }
+  .red .nd { cursor: pointer; }
+  .red .toque { fill: transparent; }
+  .red .sel { fill: none; stroke: var(--tinta); stroke-width: 1.5; stroke-dasharray: 2 2; }
+  .red .forma { fill: var(--tarjeta); stroke: var(--c); stroke-width: 2; }
+  .red .num { font-size: 9px; text-anchor: middle; fill: var(--tinta); font-family: system-ui, sans-serif; pointer-events: none; }
+  .red .nom { font-size: 8px; text-anchor: middle; fill: var(--suave); pointer-events: none; paint-order: stroke; stroke: var(--tarjeta); stroke-width: 2.5px; stroke-linejoin: round; }
+  .red .hecha .forma { fill: var(--c); }
+  .red .hecha .num { fill: #fff; font-weight: bold; }
+  .red .hecha .nom { fill: var(--tinta); }
+  .red .puede .forma { stroke-width: 3.5; }
+  .red .lejos { opacity: .45; }
+  .red .lejos .forma { stroke: var(--suave); }
+  .arbolDet { border-top: 1px solid var(--borde); padding-top: 6px; font-size: 13px; }
+  .arbolDet .txt { font-size: 12.5px; color: var(--suave); }
   .pestanas button.activo { background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--borde); border-bottom-color: var(--tarjeta); margin-bottom: -1px; }
   .panel { background: var(--tarjeta); border: 1px solid var(--borde); border-top: 0; border-radius: 0 0 8px 8px; padding: 10px; max-height: 350px; overflow-y: auto; }
   .panel .nota { font-size: 12px; color: var(--suave); margin: 8px 0 0; }
@@ -250,7 +263,7 @@
 </section>
 
 <section class="panel" id="tab-arbol" hidden>
-  <p class="nota" style="margin:0 0 8px">El conocimiento de las marcas se gasta aquí. Tienes <b id="arbolConoc">0</b>.</p>
+  <p class="nota" style="margin:0 0 8px">El conocimiento se gasta aquí: elige un camino desde el Claro. Tienes <b id="arbolConoc">0</b>.</p>
   <div id="arbol"></div>
 </section>
 
@@ -280,7 +293,7 @@
     <p><b>Explorar.</b> El laberinto empieza a oscuras: solo se conoce lo que rodea a la ciudad. Los corredores destapan lo que ven a su paso. Toca un corredor y luego una celda, aunque sea desconocida, para darle destino.</p>
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada ración le dura 6 segundos desde que sale, y sin raciones cae. Si vuelve con raciones enteras de sobra, gira la ruleta de la despensa: una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad, y una de cada cuatro ninguna. Llevar de más es una apuesta. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
-    <p><b>El árbol.</b> El conocimiento de las marcas se gasta en la pestaña Árbol, en tres ramas. Corredores: cargar más, ver más, caminar más rápido. Cartografía: ver qué líneas se movieron, hacia dónde va cada una, y qué va a cambiar antes de que gire. Ciudad: expediciones más baratas, heridos que sanan antes, caídos que aguantan más. No alcanza para todo: hay que elegir. Un punto junto al nombre de la pestaña avisa cuando puedes comprar algo.</p>
+    <p><b>El árbol.</b> El conocimiento se gasta en la pestaña Árbol. Es una red de nodos que nace del Claro: solo puedes aprender un nodo pegado al Claro o a otro que ya tengas, así que eliges un camino. Tres ramas: Corredores (abajo a la izquierda), Cartografía (arriba) y Pueblo (abajo a la derecha), con tres nodos que las unen por fuera. Los chicos cuestan 1, los notables 2 y las piedras clave (los rombos de las puntas) 3: dan algo fuerte y cobran algo a cambio. El conocimiento sale de las marcas del laberinto, de los corredores que se retiran, y 1 por cada giro. No alcanza para todo. Un punto junto al nombre de la pestaña avisa cuando puedes aprender algo.</p>
     <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2.</p>
     <p><b>El pueblo.</b> El claro del centro es el lugar seguro. Tiene 6 por 6 solares, con la plaza en medio, y al empezar casi todo es bosque. En la pestaña Pueblo tocas un solar con árboles para talarlo: tarda 18 segundos con una persona en el pueblo y 9 con dos o más, y da 1 material. Los solares con piedras (◆) tardan 30 y 15 segundos y dan 3. Se despeja de a uno. En un solar despejado eliges un edificio y lo levantas: primero se marcan los cimientos, dos personas del pueblo caminan hasta el solar y las paredes suben dentro del andamio, con una barra de avance. Una casa lleva 16 segundos de trabajo y una forja 32; con dos personas, la mitad. El edificio no sirve hasta que termina. En la vista 3D se ve todo el proceso.</p>
     <p><b>Desmontar y mover.</b> Con «Desmontar» tocas un edificio: deja de servir enseguida y se va desarmando, en la mitad del tiempo que llevó levantarlo. Al terminar el solar queda vacío y vuelven los materiales. Para mover un edificio lo desmontas y lo levantas en otro solar: cuesta tiempo, no materiales.</p>
@@ -344,7 +357,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 11; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 12; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -1740,6 +1753,55 @@ async function ponerVista(en3D) {
   if (s) render();
 }
 
+// ---------- árbol: una red de nodos que nace del Claro ----------
+let nodoSel = null, arbolPintado = "";
+const COLOR_RAMA = { Corredores: "var(--acento)", "Cartografía": "var(--marca)", Pueblo: "var(--salida)" };
+const CORTO = { paso: "Paso", ojo: "Ojo", morrales: "Morrales", natos: "Natos", registro: "Registro", corrientes: "Corrientes", calma: "Calma" };
+const TIPO_NODO = { chico: "Nodo chico", notable: "Notable", clave: "Piedra clave" };
+function pintarArbol() {
+  const firma = [s.conocimiento, Object.keys(s.arbol || {}).join(), nodoSel, !!s.fin].join("|");
+  if (firma === arbolPintado) return;
+  arbolPintado = firma;
+  const pos = { [M.RAIZ]: { x: 150, y: 150 } };
+  for (const n of M.ARBOL) pos[n.id] = n;
+  const mio = (id) => id === M.RAIZ || M.tiene(s, id);
+  const lineas = M.ARISTAS.map(([a, b]) => {
+    const hecha = mio(a) && mio(b), cerca = !hecha && (mio(a) || mio(b));
+    return `<line x1="${pos[a].x}" y1="${pos[a].y}" x2="${pos[b].x}" y2="${pos[b].y}" class="${hecha ? "hecha" : cerca ? "cerca" : ""}"/>`;
+  }).join("");
+  const nodos = M.ARBOL.map((n) => {
+    const hecha = M.tiene(s, n.id), cerca = !hecha && M.alcanzable(s, n.id), puede = M.puedeInvestigar(s, n.id);
+    const r = n.tipo === "chico" ? 8 : n.tipo === "notable" ? 11 : 12;
+    const forma = n.tipo === "clave"
+      ? `<rect x="${n.x - r}" y="${n.y - r}" width="${2 * r}" height="${2 * r}" transform="rotate(45 ${n.x} ${n.y})" class="forma"/>`
+      : `<circle cx="${n.x}" cy="${n.y}" r="${r}" class="forma"/>`;
+    const sel = nodoSel === n.id ? `<circle cx="${n.x}" cy="${n.y}" r="${r + 7}" class="sel"/>` : "";
+    return `<g data-nodo="${n.id}" class="nd ${hecha ? "hecha" : cerca ? "cerca" : "lejos"} ${puede ? "puede" : ""}" style="--c:${COLOR_RAMA[n.rama]}">
+      <circle cx="${n.x}" cy="${n.y}" r="19" class="toque"/>${sel}${forma}
+      <text x="${n.x}" y="${n.y + 3.2}" class="num">${hecha ? "✓" : n.costo}</text>
+      <text x="${n.x}" y="${n.y + r + (n.tipo === "clave" ? 15 : 10)}" class="nom">${CORTO[n.id] || n.nombre}</text></g>`;
+  }).join("");
+  const sel = M.ARBOL.find((n) => n.id === nodoSel);
+  let detalle = `<p class="nota" style="margin:0">Toca un nodo para ver qué da. Solo se puede aprender uno que esté pegado al Claro o a otro que ya tengas. El número es lo que cuesta; los rombos son piedras clave: dan mucho y cobran algo.</p>`;
+  if (sel) {
+    const hecha = M.tiene(s, sel.id), cerca = M.alcanzable(s, sel.id);
+    const estado = hecha ? `<span class="nota">Ya lo tienes.</span>`
+      : !cerca ? `<span class="nota">Todavía no llegas: antes aprende uno de los nodos que lo tocan.</span>`
+      : `<button data-aprender="${sel.id}" ${M.puedeInvestigar(s, sel.id) ? "" : "disabled"}>Aprender · ${sel.costo} conoc.</button>` +
+        (s.conocimiento < sel.costo ? ` <span class="nota">Te ${sel.costo - s.conocimiento === 1 ? "falta 1" : "faltan " + (sel.costo - s.conocimiento)}.</span>` : "");
+    detalle = `<div class="arbolDet"><b style="color:${COLOR_RAMA[sel.rama]}">${sel.nombre}</b> <span class="nota">${TIPO_NODO[sel.tipo]} · ${sel.rama}</span><br><span class="txt">${sel.texto}</span><div style="margin-top:6px">${estado}</div></div>`;
+  }
+  $("arbol").innerHTML = `<svg viewBox="-6 -18 312 290" class="red" role="img" aria-label="Red de conocimiento">${lineas}
+    <circle cx="150" cy="150" r="15" class="raiz"/><text x="150" y="153.5" class="raizTxt">Claro</text>${nodos}</svg>${detalle}`;
+}
+$("arbol").onclick = (e) => {
+  const b = e.target.closest("[data-aprender]"), g = e.target.closest("[data-nodo]");
+  if (b) s = M.investigar(s, b.dataset.aprender);
+  else if (g) nodoSel = nodoSel === g.dataset.nodo ? null : g.dataset.nodo;
+  else return;
+  render();
+};
+
 function render() {
   sucia3D = true;
   guardarEnCurso();
@@ -1828,7 +1890,7 @@ function render() {
   $("balanzaTexto").textContent = s.balance === 0 ? "equilibrio" : s.balance > 0 ? `+${s.balance} hacia salir` : `${s.balance} hacia quedarse`;
   {
     const gente = s.corredores.filter(M.activo).length, camas = M.capacidad(s);
-    const llega = gente < camas ? (s.comida >= M.COMIDA_PARA_LLEGAR ? "Hay una cama libre: en el próximo giro llega alguien." : `Hay cama libre, pero con menos de ${M.COMIDA_PARA_LLEGAR} de comida nadie se queda.`) : "No hay camas libres: levanta una casa para que llegue más gente.";
+    const llega = gente < camas ? (s.comida >= M.comidaParaLlegar(s) ? "Hay una cama libre: en el próximo giro llega alguien." : `Hay cama libre, pero con menos de ${M.comidaParaLlegar(s)} de comida nadie se queda.`) : "No hay camas libres: levanta una casa para que llegue más gente.";
     const act = s.corredores.filter(M.activo), nn = act.filter((c) => M.edadDe(c) === "nino").length, na = act.filter((c) => M.edadDe(c) === "anciano").length;
     const edades = nn || na ? ` (${[nn ? `${nn} ${nn === 1 ? "niño" : "niños"}` : "", na ? `${na} ${na === 1 ? "anciano" : "ancianos"}` : ""].filter(Boolean).join(", ")})` : "";
     const cuenta = (o) => act.filter((c) => M.oficioDe(c) === o).length;
@@ -1851,14 +1913,7 @@ function render() {
     ? s.pistasLeidas.map((t) => `<p>«${t}»</p>`).join("")
     : `<span class="nota">Todavía no leíste ninguna marca. Cada una cuenta algo del patrón del laberinto.</span>`;
   $("arbolConoc").textContent = s.conocimiento;
-  const ramas = [...new Set(M.ARBOL.map((n) => n.rama))];
-  $("arbol").innerHTML = ramas.map((r) => `<div class="rama"><b>${r}</b>` + M.ARBOL.filter((n) => n.rama === r).map((n) => {
-    const hecha = M.tiene(s, n.id), bloqueada = !hecha && n.requiere && !M.tiene(s, n.requiere);
-    const req = bloqueada ? ` Pide: ${M.ARBOL.find((x) => x.id === n.requiere).nombre}.` : "";
-    return `<div class="nodo ${hecha ? "hecha" : ""} ${bloqueada ? "bloqueada" : ""}"><div class="txt"><b>${n.nombre}</b><br>${n.texto}${req}</div>` +
-      (hecha ? "" : `<button data-nodo="${n.id}" ${M.puedeInvestigar(s, n.id) ? "" : "disabled"}>${n.costo} conoc.</button>`) + `</div>`;
-  }).join("") + `</div>`).join("");
-  for (const b of document.querySelectorAll("[data-nodo]")) b.onclick = () => { s = M.investigar(s, b.dataset.nodo); render(); };
+  pintarArbol();
   const hayCompra = M.ARBOL.some((n) => M.puedeInvestigar(s, n.id));
   $("tabArbol").innerHTML = "Árbol" + (hayCompra ? `<span class="punto"></span>` : "");
   $("corredores").innerHTML = s.corredores.map((k) => {
@@ -1933,7 +1988,7 @@ function render() {
       <div class="stepper"><button id="menos">−</button><span>${r} rac.</span><button id="mas">+</button></div>
       <button class="primario" id="btnEnviar" ${!pendiente || !est || faltaComida ? "disabled" : ""}>Enviar</button>
       <span style="font-size:12px;color:${faltaComida ? "var(--acento)" : "var(--suave)"}">${faltaComida ? `faltan ${costo - s.comida} de comida` : `cuesta ${costo} comida`}${est && r < est.raciones ? " · justo, sin margen" : est && r > est.raciones ? " · lo que sobre va a la ruleta" : ""}</span>
-      ${c.equipo ? "" : `<button id="btnEquipar" ${M.puedeEquipar(s, c.id) ? "" : "disabled"} title="Morral y farol: +1 de carga y +1 de vista">Equipar · ${M.COSTO_EQUIPO} mat</button>`}
+      ${c.equipo ? "" : `<button id="btnEquipar" ${M.puedeEquipar(s, c.id) ? "" : "disabled"} title="Morral y farol: +1 de carga y +1 de vista">Equipar · ${M.costoEquipo(s)} mat</button>`}
     </div>
     ${compara}${filaOficios(c)}`;
     cablearOficios(c);
