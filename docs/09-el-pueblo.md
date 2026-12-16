@@ -135,7 +135,7 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 
 - **Pestaña Pueblo:** arriba la etapa y cuánto falta para la siguiente. A la izquierda los 36 solares, con los árboles; a la derecha la lista de edificios, con candado los que todavía no se habilitan. Se elige un edificio y se toca un solar marcado, o se toca un solar con árboles para despejarlo.
 - **Vista de cuadrados:** cada edificio es un cuadrito de color con su letra, dentro del claro.
-- **Vista 3D:** los siete edificios usan modelos hechos en Blender, a media escala porque un solar es media celda. La muralla además rodea el claro con una puerta en cada lado. Los corredores que están en el pueblo se ven en corro alrededor de la hoguera.
+- **Vista 3D:** los ocho edificios usan modelos hechos en Blender, a media escala porque un solar es media celda. La muralla además rodea el claro con una puerta en cada lado. Los corredores que están en el pueblo se ven en corro alrededor de la hoguera.
 
 ## En el código
 

@@ -44,6 +44,7 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 | Arco de la salida | `arco-liviano` | 2.638 |
 | Casas: dos aguas, con toldo, en punta | `casa-1` a `3` | 2.003, 1.736, 2.049 |
 | Huerto, taller, enfermería | `huerto`, `taller`, `enfermeria` | 3.416, 3.657, 2.375 |
+| Vivero | `vivero` | 3.472 |
 | Atalaya, muralla, forja | `atalaya`, `muralla`, `forja` | 1.559, 3.238, 4.013 |
 | Muro que rodea el claro | `muralla-tramo` | 1.274 |
 | Árboles: encina, pino, joven | `arbol-1` a `3` | 331, 333, 190 |
@@ -79,7 +80,7 @@ Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con pie
 - `LLAMAS` dice en qué punto del modelo nace el fuego, en metros. `LUCES`, en `juego/index.html`, usa esos puntos con un pequeño ajuste de altura y agrega el tamaño de la llama.
 - Cuándo aparece cada una: `docs/09-el-pueblo.md`, "Día y noche".
 
-Pendiente: modelo del vivero.
+Pendiente: el equipo de los corredores (morral y farol).
 
 ## Cómo llegan al juego
 
