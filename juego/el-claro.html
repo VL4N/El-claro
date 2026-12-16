@@ -2191,19 +2191,22 @@ async function cargarCorredores() {
   const [indice, datos] = await Promise.all([
     fetch(URL_RUINAS + "corredores.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("sin corredores"); return r.json(); }),
     fetch(URL_RUINAS + "corredores.bin", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("sin corredores"); return r.arrayBuffer(); })]);
-  const num = (d, n) => new Float32Array(datos, d, n), cuerpos = {};
+  const num = (d, n) => new Float32Array(datos, d, n), cuerpos = {}, equipo = indice.equipo; delete indice.equipo;
+  const geometria = (p) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(num(p.pos, p.n * 3), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(datos, p.nor, p.n * 4), 4, true));
+    g.setAttribute("uv", new THREE.BufferAttribute(num(p.uv, p.n * 2), 2));
+    g.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(datos, p.color, p.n * 4), 4, true));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(datos, p.idx, p.i), 1)); return g;
+  };
   for (const [nombre, q] of Object.entries(indice)) {
     cuerpos[nombre] = {
       huesos: q.huesos, inversas: q.huesos.map((_, i) => new THREE.Matrix4().fromArray(num(q.inversas, q.huesos.length * 16), i * 16)),
       partes: q.partes.map((p) => {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute("position", new THREE.BufferAttribute(num(p.pos, p.n * 3), 3));
-        g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(datos, p.nor, p.n * 4), 4, true));
-        g.setAttribute("uv", new THREE.BufferAttribute(num(p.uv, p.n * 2), 2));
-        g.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(datos, p.color, p.n * 4), 4, true));
+        const g = geometria(p);
         g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint8Array(datos, p.hu, p.n * 4), 4));
         g.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(datos, p.pe, p.n * 4), 4, true));
-        g.setIndex(new THREE.BufferAttribute(new Uint16Array(datos, p.idx, p.i), 1));
         return { g, foto: p.foto, tinte: p.tinte };
       }),
       clips: Object.entries(q.clips).map(([n, k]) => new THREE.AnimationClip(n, k.dura, k.pistas.map((p) =>
@@ -2214,17 +2217,33 @@ async function cargarCorredores() {
   const lz = document.createElement("canvas"); lz.width = lz.height = 64;
   const x = lz.getContext("2d"), gr = x.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,0.55)"); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   E.sombraPie = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lz), transparent: true, depthWrite: false });
+  // luz del farol: un destello en la vela y un círculo tibio en el suelo, pintados
+  const circulo = (paradas) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [t, col] of paradas) g.addColorStop(t, col); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
+  const suma = { blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 };
+  E.matFarol = new THREE.SpriteMaterial({ map: circulo([[0, "rgba(255,240,200,1)"], [0.12, "rgba(255,205,120,.95)"], [0.3, "rgba(255,160,70,.35)"], [1, "rgba(255,120,40,0)"]]), ...suma });
+  E.matCharco = new THREE.MeshBasicMaterial({ map: circulo([[0, "rgba(255,180,95,.75)"], [0.5, "rgba(255,150,70,.3)"], [1, "rgba(255,120,40,0)"]]), ...suma });
+  if (equipo) E.equipo = equipo.partes.map((p) => ({ g: geometria(p), foto: p.foto }));
   E.tintes = new Map(); E.cuerpos = cuerpos; sucia3D = true; if (vista3D && s) dibujar();
 }
 // Copia del material de las ruinas que se dobla con el esqueleto, teñida si hace falta.
-function materialCuerpo(foto, tono) {
-  const clave = foto + (tono ? tono.getHexString() : "");
+function materialCuerpo(foto, tono, rigido) {
+  const clave = foto + (rigido ? "-rigido" : tono ? tono.getHexString() : "");
   if (!E.tintes.has(clave)) {
-    const m = E.mats[foto].clone(); m.onBeforeCompile = E.mats[foto].onBeforeCompile; m.skinning = true;
+    const m = E.mats[foto].clone(); m.onBeforeCompile = E.mats[foto].onBeforeCompile; m.skinning = !rigido;
     if (tono) m.color.copy(tono).convertSRGBToLinear().multiplyScalar(1.9);   // la foto y el sombreado oscurecen: se compensa
     m.userData.tono = m.color.clone(); E.tintes.set(clave, m); E.brilloGente = -1;
   }
   return E.tintes.get(clave);
+}
+// Morral y farol de quien está equipado: un modelo rígido colgado de la espalda. Está dibujado sobre el cuerpo de pie, de altura 1.
+const LUZ_FAROL = [0.385, 1.83, 0.01];
+function colgarEquipo(huesos, q, raiz) {
+  const i = q.huesos.findIndex((h) => h.n === "spine_03"), g = new THREE.Group(), alto = new THREE.Vector3().setFromMatrixPosition(q.inversas[i].clone().invert()).y / 1.24;
+  for (const p of E.equipo) { const m = new THREE.Mesh(p.g, materialCuerpo(p.foto, null, true)); m.frustumCulled = false; m.receiveShadow = true; g.add(m); }
+  const luz = new THREE.Sprite(E.matFarol); luz.position.fromArray(LUZ_FAROL); luz.scale.setScalar(0.9); g.add(luz);
+  g.matrixAutoUpdate = false; g.matrix.copy(q.inversas[i]).scale(new THREE.Vector3(alto, alto, alto)); huesos[i].add(g);
+  const charco = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), E.matCharco); charco.rotation.x = -Math.PI / 2; charco.position.y = 0.07; raiz.add(charco);
+  return { g, charco };
 }
 function crearCuerpo(k, tipo, edad) {
   const q = E.cuerpos[tipo], raiz = new THREE.Group(), huesos = q.huesos.map((h) => { const b = new THREE.Bone(); b.name = h.n; b.position.fromArray(h.t); b.quaternion.fromArray(h.r); return b; });
@@ -2240,7 +2259,7 @@ function crearCuerpo(k, tipo, edad) {
   for (const clip of q.clips) { const a = actos[clip.name] = mixer.clipAction(clip); if (clip.name === "caer") { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
   const hueso = (n) => huesos[q.huesos.findIndex((h) => h.n === n)];
   if (edad === "nino") hueso("head").scale.setScalar(1.3);           // proporción de niño
-  return { raiz, sombra, mixer, actos, carga: hueso("carga"), clave: tipo + edad, esqueleto, vel: 0, clip: null };
+  return { raiz, sombra, mixer, actos, carga: hueso("carga"), equipo: k.equipo && E.equipo ? colgarEquipo(huesos, q, raiz) : null, clave: tipo + edad + !!k.equipo, esqueleto, vel: 0, clip: null };
 }
 function alumbrarGente() {                                          // de noche resaltan más que el suelo, para no perderlos de vista
   const b = (E.adentro ? 0.62 : 1) * (1 + 2.6 * noche()); if (!E.tintes || Math.abs(b - E.brilloGente) < 0.02) return;
@@ -2251,8 +2270,8 @@ function vestir(k, g) {
   if (!E.cuerpos) return false;
   const edad = M.edadDe(k), tipo = edad === "nino" ? "rapido" : edad === "anciano" ? "ojo" : E.cuerpos[k.fuerte] ? k.fuerte : "ojo";
   let c = g.userData.cuerpo;
-  if (!c || c.clave !== tipo + edad) {
-    if (c) { c.mixer.stopAllAction(); c.esqueleto.dispose(); c.sombra.geometry.dispose(); g.remove(c.raiz); }
+  if (!c || c.clave !== tipo + edad + !!k.equipo) {
+    if (c) { c.mixer.stopAllAction(); c.esqueleto.dispose(); c.sombra.geometry.dispose(); if (c.equipo) c.equipo.charco.geometry.dispose(); g.remove(c.raiz); }
     c = g.userData.cuerpo = crearCuerpo(k, tipo, edad); g.add(c.raiz); g.children[0].visible = g.children[1].visible = false;
   }
   const esc = 0.42 * (E.adentro ? 0.81 : 1); g.scale.setScalar(esc); g.children[3].position.y = E.adentro ? 1.12 : 1.75; g.children[3].scale.setScalar(E.adentro ? 0.24 : 0.5);
@@ -2290,6 +2309,7 @@ function moverCuerpo(k, g, p) {
     if (v) { const e = c.raiz.scale.x; c.raiz.rotation.y = v.rumbo + Math.PI; c.raiz.position.copy(v.raiz.position).add(new THREE.Vector3(Math.cos(v.rumbo) * 0.2 * e, 0.66 * e, -Math.sin(v.rumbo) * 0.2 * e)); }
   }
   c.sombra.visible = k.estado !== "llevado";
+  if (c.equipo) { c.equipo.g.visible = k.estado !== "llevado"; c.equipo.charco.visible = k.estado === "fuera"; }      // al hombro de otro, el equipo estorba
   const clip = k.estado === "caido" ? "caer" : k.estado === "llevado" ? "llevado" : M.edadDe(k) === "anciano" ? "anciano" : carga || lleva ? (anda ? "cargar" : "esperar") : !anda ? "quieto" : c.vel < 3 * c.talla ? "caminar" : "correr";
   if (clip !== c.clip) {
     const a = c.actos[clip], antes = c.clip && c.actos[c.clip]; a.reset().play();
@@ -2942,6 +2962,12 @@ function luzDelDia() {
   const lena = (s.sinFuego ? 0.06 : 1) * (E.adentro ? 0.5 : 1);   // sin leña el pueblo queda casi a oscuras; de cerca, la misma luz encandila
   u.fuegos[0].intensity = n * (0.7 + 0.45 * et) * titila * lena; u.fuegos[0].distance = 1.4 + 1.2 * et;
   for (const i of [1, 2]) { u.fuegos[i].intensity = et >= 2 ? n * (0.35 + 0.35 * (et - 1)) * titila * lena : 0; u.fuegos[i].distance = 1.2 + 1.1 * et; }
+  if (E.matFarol) { E.matFarol.opacity = n * titila; E.matCharco.opacity = n * titila * 0.55; }
+  {   // adentro, si quien guía la cámara lleva farol y está en el laberinto, la tercera luz del pueblo va con él y alumbra los muros
+    const k = E.adentro && s.corredores[E.adentro.id], mid = (N - 1) / 2 + 0.5;
+    if (E.equipo && k && k.equipo && k.estado === "fuera") { const p = pos3D(k), L = u.fuegos[2]; L.position.set(p.x, 0.36, p.z); L.intensity = n * 0.75 * titila; L.distance = 2.6; }
+    else u.fuegos[2].position.set(mid + 1.0, 0.8, mid - 1.0);
+  }
   if (E.llamas) { const q = E.llamas.material.uniforms; q.uT.value = performance.now() / 1000 % 1000; q.uNoche.value = n; q.uLena.value = s.sinFuego ? 0 : 1; }
   if (E.matBrillo) E.matBrillo.opacity = n * titila * lena;
   if (E.adentro) { E.cielo.set(ADENTRO.cielo).lerp(tmp.set(C_NOCHE.fondo), n * 0.88); E.aire.color.copy(E.cielo); }

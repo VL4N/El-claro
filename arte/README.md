@@ -66,6 +66,7 @@ Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con pie
 - **Esqueleto:** 17 huesos con los nombres del maniquí de Unreal (`pelvis`, `spine_01`, `thigh_l`…). El hueso `carga` sostiene la canasta: con escala 0 no se ve.
 - **Movimientos:** `quieto`, `caminar`, `correr`, `cargar`, `esperar` (con la canasta), `caer`, `llevado` (al hombro de otro) y `anciano`. Son fórmulas, no grabaciones.
 - **Color:** los materiales que empiezan con `prenda`, `piel` y `pelo` se tiñen. El juego pone en `prenda` el color del corredor.
+- **Equipo:** morral y farol, en `equipo.py` (404 triángulos). Un solo modelo para los tres cuerpos, rígido, colgado del hueso `spine_03`. `LUZ` dice dónde brilla el farol. Con `-- vista` se ve sobre los tres.
 - Niños y ancianos usan estos mismos cuerpos con otra escala, postura y pelo.
 
 ## El bosque
@@ -79,8 +80,6 @@ Los archivos `.glb` y los guiones sin "liviano" son la primera versión, con pie
 - Las hace `luces.py`, con `-- vista` o `-- exportar`. Van apagadas: la llama la pone el juego.
 - `LLAMAS` dice en qué punto del modelo nace el fuego, en metros. `LUCES`, en `juego/index.html`, usa esos puntos con un pequeño ajuste de altura y agrega el tamaño de la llama.
 - Cuándo aparece cada una: `docs/09-el-pueblo.md`, "Día y noche".
-
-Pendiente: el equipo de los corredores (morral y farol).
 
 ## Cómo llegan al juego
 

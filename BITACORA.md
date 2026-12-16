@@ -26,6 +26,26 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 55: morral y farol, en la computadora del autor
+
+**Hecho**
+
+- **El equipo se ve.** Quien está equipado lleva un morral a la espalda y un farol colgado de una vara (`arte/blender/equipo.py`, 404 triángulos). Antes solo aparecía un ✦ en su tarjeta.
+- **El farol alumbra de noche:** un círculo tibio en el suelo y, en la vista de adentro, los muros del pasillo.
+- Al rescatado que va al hombro no se le dibuja el equipo.
+- Solo se tocó la escena 3D de `juego/index.html`. Ni reglas ni controles.
+
+**Decidido**
+
+- **El farol va en una vara, no en la mano.** Motivo: deja las manos libres y sirve con todos los movimientos, también al cargar la canasta.
+- **Adentro se usa la tercera luz del pueblo, que se va con el corredor que guía la cámara.** Motivo: no suma luces de verdad, que es lo caro en el teléfono. Los demás faroles alumbran con destellos pintados.
+
+**Medido**
+
+- Con tres corredores equipados, unos 22 ms por cuadro en esta computadora, igual que sin equipo. Falta el celular.
+
+---
+
 ## 2026-12-16 · Sesión 54: la obra se ve como en un juego de estrategia
 
 **Hecho**
@@ -52,6 +72,9 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 - Que el autor mire una obra con ⌂ y diga si ya se siente como quería.
 - Propuesto: que el jugador reparta a la gente entre oficios.
+
+---
+
 ## 2026-12-16 · Sesión 53: el vivero, en la computadora del autor
 
 **Hecho**

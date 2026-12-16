@@ -1,7 +1,7 @@
 """Prepara los corredores para el juego web: cuerpo, esqueleto y movimientos de los tres, en un solo archivo.
 
-Uso:  python arte/blender/empaquetar_corredores.py        (después de corredores.py -- exportar; no necesita Blender)
-Lee arte/modelos/corredor-*.gltf. Escribe juego/arte/corredores.json y corredores.bin. Las texturas son las de empaquetar_web.py.
+Uso:  python arte/blender/empaquetar_corredores.py        (después de corredores.py y equipo.py -- exportar; no necesita Blender)
+Lee arte/modelos/corredor-*.gltf y equipo.gltf. Escribe juego/arte/corredores.json y corredores.bin. Las texturas son las de empaquetar_web.py.
 """
 import json, os, struct
 
@@ -14,18 +14,26 @@ def guardar(datos):
     d = len(todo); todo.extend(datos); return d
 def flotantes(x): return guardar(struct.pack("<%df" % len(x), *x))
 
-for nombre in ("rapido", "fuerte", "ojo"):
-    j = json.load(open(os.path.join(ARTE, "modelos", f"corredor-{nombre}.gltf"), encoding="utf-8")); crudo = open(os.path.join(ARTE, "modelos", f"corredor-{nombre}.bin"), "rb").read()
+byte = lambda x: max(0, min(255, round(x * 255)))
+for nombre in ("rapido", "fuerte", "ojo", "equipo"):
+    archivo = os.path.join(ARTE, "modelos", nombre if nombre == "equipo" else f"corredor-{nombre}"); j = json.load(open(archivo + ".gltf", encoding="utf-8")); crudo = open(archivo + ".bin", "rb").read()
     def leer(i):
         a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; k = CUANTOS[a["type"]]; assert "byteStride" not in v
         t, tope = TIPO[a["componentType"]]; datos = struct.unpack_from("<%d%s" % (a["count"] * k, t), crudo, v.get("byteOffset", 0) + a.get("byteOffset", 0))
         return [x / tope for x in datos] if a.get("normalized") else list(datos)
+    if nombre == "equipo":                            # sin esqueleto: va rígido, colgado de un hueso
+        partes = []
+        for p in j["meshes"][0]["primitives"]:
+            A = p["attributes"]; pos, nor, uv, color, idx = (leer(x) for x in (A["POSITION"], A["NORMAL"], A["TEXCOORD_0"], A["COLOR_0"], p["indices"])); n = len(pos) // 3; kc = len(color) // n
+            partes.append({"foto": j["materials"][p["material"]]["name"], "n": n, "i": len(idx), "pos": flotantes(pos), "uv": flotantes(uv), "nor": guardar(b"".join(struct.pack("<4b", *[max(-127, min(127, round(c * 127))) for c in nor[v * 3:v * 3 + 3]], 0) for v in range(n))),
+                           "color": guardar(b"".join(struct.pack("<4B", *[byte(c) for c in color[v * kc:v * kc + 3]], 255) for v in range(n))), "idx": guardar(struct.pack("<%dH" % len(idx), *idx))})
+        indice[nombre] = {"partes": partes}; print("LISTO", nombre, sum(p["i"] for p in partes) // 3, "triángulos,", len(partes), "materiales"); continue
     piel = j["skins"][0]; orden = piel["joints"]; padre = {h: i for i, n in enumerate(j["nodes"]) for h in n.get("children", [])}
     huesos = [{"n": j["nodes"][i]["name"], "padre": orden.index(padre[i]) if padre.get(i) in orden else -1, "t": j["nodes"][i].get("translation", [0, 0, 0]), "r": j["nodes"][i].get("rotation", [0, 0, 0, 1])} for i in orden]
     partes = []
     for p in next(m for m in j["meshes"])["primitives"]:
         A = p["attributes"]; pos, nor, uv, color, hu, pe, idx = (leer(x) for x in (A["POSITION"], A["NORMAL"], A["TEXCOORD_0"], A["COLOR_0"], A["JOINTS_0"], A["WEIGHTS_0"], p["indices"])); n = len(pos) // 3; kc = len(color) // n
-        byte = lambda x: max(0, min(255, round(x * 255))); pesos = []
+        pesos = []
         for v in range(n):                            # en 8 bits tienen que seguir sumando el total
             q = [byte(x) for x in pe[v * 4:v * 4 + 4]]; q[q.index(max(q))] += 255 - sum(q); pesos += q
         ranura = j["materials"][p["material"]]["name"].split("-")[0]
