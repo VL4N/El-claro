@@ -1907,9 +1907,10 @@ function crearEscena() {
 const URL_RUINAS = "arte/", METROS = 1 / 6;   // los modelos están en metros y una celda mide 6
 const ABRIR_PUERTA = -5.6 * METROS;           // la puerta de la salida se hunde en el suelo
 async function cargarRuinas() {
+  // no-cache: pregunta si cambiaron antes de usar los guardados; un índice nuevo con datos viejos rompería los modelos
   const [indice, datos] = await Promise.all([
-    fetch(URL_RUINAS + "ruinas.json").then((r) => { if (!r.ok) throw new Error("sin modelos"); return r.json(); }),
-    fetch(URL_RUINAS + "ruinas.bin").then((r) => { if (!r.ok) throw new Error("sin modelos"); return r.arrayBuffer(); })]);
+    fetch(URL_RUINAS + "ruinas.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("sin modelos"); return r.json(); }),
+    fetch(URL_RUINAS + "ruinas.bin", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("sin modelos"); return r.arrayBuffer(); })]);
   const lector = new THREE.TextureLoader(), mats = {};
   const imagen = async (nombre, esColor) => {
     const t = await lector.loadAsync(URL_RUINAS + nombre + ".jpg");
@@ -2198,6 +2199,10 @@ function reconstruir3D() {
       const nombre = e.tipo === "casa" ? "casa-" + (1 + (e.x * 7 + e.y * 3) % 3) : e.tipo;
       if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, 1, undefined, 0, 0.5);
     }
+    // la muralla: dos tramos por lado, con la puerta en medio
+    if (M.cuantos(s, "muralla") && R.tiene("muralla-tramo")) for (const d of [-0.925, 0.925]) for (const l of [-1.56, 1.56]) {
+      R.poner("muralla-tramo", c0 + 0.5 + d, 0, c0 + 0.5 + l, d * l > 0 ? 0 : Math.PI); R.poner("muralla-tramo", c0 + 0.5 + l, 0, c0 + 0.5 + d, d * l > 0 ? Math.PI / 2 : -Math.PI / 2);
+    }
     R.listo();
     const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y).join(""), Object.keys(s.bosque || {}).length, !!s.tala, resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
@@ -2230,7 +2235,7 @@ function reconstruir3D() {
     for (const e of s.pueblo || []) {
       const wx = O + (e.x + 0.5) * 0.5, wz = O + (e.y + 0.5) * 0.5;
       // si hay modelo de Blender para este edificio, lo dibuja la sección de modelos; aquí solo va su letra
-      if (R && R.tiene(e.tipo === "casa" ? "casa-1" : e.tipo)) { cartel(e.tipo, wx, wz, e.tipo === "huerto" ? 0.5 : 1.0); continue; }
+      if (R && R.tiene(e.tipo === "casa" ? "casa-1" : e.tipo)) { cartel(e.tipo, wx, wz, { huerto: 0.5, atalaya: 1.25, forja: 1.15 }[e.tipo] || 1.0); continue; }
       if (e.tipo === "casa") {
         const t = pieza(E.geo.cono, cTeja, wx, 0.44, wz, 0.56, 0.5, 0.56); t.rotation.y = Math.PI / 4;
         E.cosas.add(pieza(E.caja, cMadera, wx, 0.19, wz, 0.34, 0.3, 0.34), t); cartel("casa", wx, wz, 0.82);
@@ -2251,7 +2256,7 @@ function reconstruir3D() {
       }
     }
     // la muralla rodea el claro, con una puerta en medio de cada lado
-    if (M.cuantos(s, "muralla")) {
+    if (M.cuantos(s, "muralla") && !(R && R.tiene("muralla-tramo"))) {
       const h = 0.42, g = 0.09, t = 1.15;   // alto, grosor, largo de cada tramo
       for (const d of [-0.925, 0.925]) {
         E.cosas.add(pieza(E.caja, cPared, c0 + 0.5 + d, h / 2, O - g / 2, t, h, g), pieza(E.caja, cPared, c0 + 0.5 + d, h / 2, O + 3 + g / 2, t, h, g),

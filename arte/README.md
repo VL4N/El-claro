@@ -44,6 +44,8 @@ Piezas para el juego, con piedra fotografiada y tres imágenes por material (col
 | Arco de la salida | `arco-liviano` | 2.638 |
 | Casas: dos aguas, con toldo, en punta | `casa-1` a `3` | 2.003, 1.736, 2.049 |
 | Huerto, taller, enfermería | `huerto`, `taller`, `enfermeria` | 3.416, 3.657, 2.375 |
+| Atalaya, muralla, forja | `atalaya`, `muralla`, `forja` | 1.559, 3.238, 4.013 |
+| Muro que rodea el claro | `muralla-tramo` | 1.274 |
 
 - El arco trae dos nodos, `Arco` y `Puerta`. Para abrirlo se baja la puerta 5,6 m.
 - Las losas no se giran: el dibujo del suelo sigue de una celda a la otra. Las piedras sueltas siguen las juntas de la foto, anotadas en `FILAS` (`losa_liviana.py`): si se cambia la foto, hay que medirlas otra vez.
