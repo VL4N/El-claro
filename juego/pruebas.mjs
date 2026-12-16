@@ -112,16 +112,23 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(M.tiempoRestante(s, s.corredores[1]) === null, "en la ciudad no hay tiempo restante");
 }
 
-// 4d. reclutar
+// 4d. reclutar: el pueblo empieza con cuatro camas, y cada casa suma una
 {
-  let s = { ...M.nuevaPartida(3), materiales: 7, comida: 10 };
+  let s = { ...M.nuevaPartida(3), materiales: 12, comida: 20 };
+  ok(M.capacidad(s) === 4, "cuatro camas al empezar");
   s = M.reclutar(s);
   ok(s.corredores.length === 4 && s.corredores[3].estado === "ciudad" && M.esCiudad(s.corredores[3].x, s.corredores[3].y), "recluta un cuarto corredor en la plaza");
-  ok(s.materiales === 4 && s.comida === 8, "reclutar cobra materiales y comida");
-  s = M.reclutar(s); s = M.reclutar(s);
-  ok(s.corredores.length === 5, "sin materiales no recluta");
-  s = { ...s, materiales: 30, comida: 30 };
-  for (let i = 0; i < 5; i++) s = M.reclutar(s);
+  ok(s.materiales === 11 && s.comida === 18, "reclutar cobra materiales y comida");
+  s = M.reclutar(s);
+  ok(s.corredores.length === 4, "sin cama libre no se recluta");
+  s = M.edificar(s, "casa", 0, 0);
+  ok(M.capacidad(s) === 5 && s.materiales === 9, "una casa suma una cama");
+  s = M.reclutar(s);
+  ok(s.corredores.length === 5, "con la casa, entra el quinto");
+  s = { ...s, materiales: 40, comida: 40 };
+  for (let i = 1; i <= 5; i++) s = M.edificar(s, "casa", i, 0);
+  ok(M.cuantos(s, "casa") === 4 && M.capacidad(s) === M.CORREDORES_MAX, "máximo cuatro casas");
+  for (let i = 0; i < 6; i++) s = M.reclutar(s);
   ok(s.corredores.length === M.CORREDORES_MAX, "respeta el máximo de corredores");
 }
 
@@ -604,6 +611,40 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
     ok(brotes === 2 && cuenta(s) > antes - 2, `nivel ${nivel}: en cuatro giros brotaron dos veces (${brotes})`);
     for (let y = c - 1; y <= c + 1; y++) for (let x = c - 1; x <= c + 1; x++) ok(s.mapa[y][x] === "C", `nivel ${nivel}: la ciudad sigue intacta`);
   }
+}
+
+// 18. el pueblo
+{
+  let s = { ...M.nuevaPartida(3), materiales: 60 };
+  ok(s.pueblo.length === 0 && Object.keys(M.EDIFICIOS).length === 7, "pueblo vacío al empezar, siete tipos de edificio");
+  ok(!M.puedeEdificar(s, "casa", 2, 2) && !M.puedeEdificar(s, "casa", 3, 3), "la plaza central no se edifica");
+  ok(!M.puedeEdificar(s, "casa", 6, 0) && !M.puedeEdificar(s, "casa", -1, 0) && !M.puedeEdificar(s, "nada", 0, 0), "fuera del pueblo o tipo inexistente, no");
+  ok(!M.puedeEdificar({ ...s, materiales: 1 }, "casa", 0, 0), "sin materiales, no");
+  const p0 = M.produccion(s);
+  s = M.edificar(s, "huerto", 0, 0);
+  ok(s.huertos === 1 && M.produccion(s) === p0 + 2 && s.materiales === 56, "un huerto suma 2 y cuesta 4");
+  ok(M.edificar(s, "casa", 0, 0) === s, "un solar ocupado no se pisa");
+  s = M.edificar(s, "casa", 5, 5);
+  ok(M.produccion(s) === p0 + 2, "una casa lejos no cuida el huerto");
+  s = M.edificar(s, "casa", 1, 0);
+  ok(M.huertosCuidados(s) === 1 && M.produccion(s) === p0 + 3, "una casa pegada al huerto suma 1 de comida");
+  s = M.edificar(s, "taller", 0, 5); s = M.edificar(s, "taller", 1, 5);
+  ok(s.taller && M.cuantos(s, "taller") === 1, "solo un taller");
+  const vistas = s.conocido.join("").split("").filter((c) => c !== "?").length;
+  s = M.edificar(s, "atalaya", 5, 0);
+  ok(s.conocido.join("").split("").filter((c) => c !== "?").length > vistas, "la atalaya deja ver un anillo más");
+  const bal = s.balance;
+  s = M.edificar(s, "muralla", 4, 5);
+  ok(s.balance === bal - 2, "la muralla inclina hacia quedarse");
+  const muros = s.mapa.join("").split("").filter((c) => c === "#").length;
+  for (let i = 0; i < M.CICLO; i++) s = M.avanzar(s);
+  ok(s.humor !== "cierra" && /la muralla resiste/.test(s.registro.join(" ")), "con muralla, el laberinto no se cierra sobre el pueblo");
+  s = M.edificar(s, "forja", 4, 0);
+  ok(s.llave && M.cuantos(s, "forja") === 1, "la forja da la llave");
+  // la forma corta coloca en el primer solar libre y mantiene los campos de siempre
+  let c = { ...M.nuevaPartida(3), materiales: 20 };
+  c = M.construir(c, "huerto"); c = M.construir(c, "enfermeria"); c = M.construir(c, "llave");
+  ok(c.pueblo.length === 3 && c.huertos === 1 && c.enfermeria && c.llave && new Set(c.pueblo.map((e) => e.x + "," + e.y)).size === 3, "construir coloca cada edificio en un solar distinto");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

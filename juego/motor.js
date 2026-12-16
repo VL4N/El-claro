@@ -77,8 +77,8 @@ export function crearCorredor(id, rng, existentes, fuerteId = null, forzarVincul
 export function unidos(a, b) {
   return (a.vinculo && a.vinculo.id === b.id) || (b.vinculo && b.vinculo.id === a.id);
 }
-export const CORREDORES_MAX = 6;
-export const COSTO_RECLUTA = { materiales: 3, comida: 2 };
+export const CORREDORES_MAX = 8;                           // tope absoluto; el real depende de las casas
+export const COSTO_RECLUTA = { materiales: 1, comida: 2 };
 // lugar de cada corredor en la plaza cuando está en la ciudad
 export const casa = (id) => ({ x: CX - 1 + (id % 3), y: CX - 1 + Math.floor(id / 3) % 3 });
 // ---------- azar determinista ----------
@@ -410,6 +410,7 @@ export function nuevaPartida(semilla = Date.now() % 1000000, patronFijo = null, 
     aviso: null,          // { turno, texto }: lo último que hizo el laberinto, para mostrarlo
     comida: 14, materiales: 0, conocimiento: 0, hambre: 0, marcas: 0,
     huertos: 0, taller: false, enfermeria: false, llave: false,
+    pueblo: [],           // edificios colocados: { tipo, x, y } en la cuadrícula de 6 x 6 solares
     marcasNecesarias: gen.marcasNecesarias, nivel: dificultad || gen.patron.dificultad,
     costoLlave: costoLlaveDe(dificultad || gen.patron.dificultad),
     balance: 0,           // facciones: -10 (quedarse) a +10 (salir)
@@ -496,7 +497,9 @@ function reaccionar(s, salidas) {
   const conocidas = contarConocidas(s);
   const nuevas = conocidas - s.conocidasPrev;
   let humor = "quieto", ciclo = CICLO;
-  if (salidas === 0) {
+  if (salidas === 0 && cuantos(s, "muralla") > 0) {
+    s = log(s, "El laberinto empuja contra el pueblo, pero la muralla resiste.");
+  } else if (salidas === 0) {
     const r = cerrarCerca(s);
     if (r) {
       humor = "cierra";
@@ -528,7 +531,7 @@ export function revelar(s) {
       conocido[y][x] = ch; vistoEn[y][x] = s.giro;
     }
   };
-  ver(CX, CX, 1 + VISION_CIUDAD);
+  ver(CX, CX, 1 + VISION_CIUDAD + cuantos(s, "atalaya"));
   for (const c of s.corredores) if (c.estado === "fuera") ver(c.x, c.y, ojoDe(s, c));
   return { ...s, conocido: conocido.map((f) => f.join("")), vistoEn };
 }
@@ -537,7 +540,7 @@ export function visibleAhora(s) {
   fijarTamano(s.mapa.length);
   const v = new Set();
   const marcar = (cx, cy, r) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (enTablero(x, y)) v.add(y * ANCHO + x); };
-  marcar(CX, CX, 1 + VISION_CIUDAD);
+  marcar(CX, CX, 1 + VISION_CIUDAD + cuantos(s, "atalaya"));
   for (const c of s.corredores) if (c.estado === "fuera") marcar(c.x, c.y, ojoDe(s, c));
   return v;
 }
@@ -616,32 +619,57 @@ export function presagio(s) {
 
 export function velocidadDe(s, c) { return (c && c.velocidad ? c.velocidad : 1) + (s.taller ? 1 : 0) + (tiene(s, "paso") ? 1 : 0); }
 export const activo = (c) => c.estado === "ciudad" || c.estado === "fuera" || c.estado === "herido" || c.estado === "caido" || c.estado === "llevado";
-export function produccion(s) { return 3 + 2 * s.huertos; }
+export function produccion(s) { return 3 + 2 * s.huertos + huertosCuidados(s); }
 export const CONSUMO = 2;
 
 // ---------- acciones del jugador (durante el turno) ----------
+// ---------- el pueblo ----------
+// El claro mide 3 x 3 celdas (18 x 18 m). Por dentro es una cuadrícula de 6 x 6 solares de 3 m.
+// Los cuatro del centro son la plaza, donde se reúnen los corredores; en los otros 32 se edifica.
+export const SOLARES = 6;
+export const esPlaza = (lx, ly) => lx >= 2 && lx <= 3 && ly >= 2 && ly <= 3;
+export const EDIFICIOS = {
+  casa: { nombre: "Casa", letra: "C", costo: () => 2, max: 4, balance: 0, texto: "Sitio para un corredor más. El pueblo empieza con cuatro camas." },
+  huerto: { nombre: "Huerto", letra: "H", costo: () => COSTO_HUERTO, max: 6, balance: -1, texto: "+2 de comida por periodo, y +1 más si tiene una casa al lado." },
+  taller: { nombre: "Taller", letra: "T", costo: () => COSTO_TALLER, max: 1, balance: 0, texto: "Los corredores caminan una celda más por segundo." },
+  enfermeria: { nombre: "Enfermería", letra: "E", costo: () => COSTO_ENFERMERIA, max: 1, balance: -1, texto: "Los heridos se recuperan en la mitad de tiempo." },
+  atalaya: { nombre: "Atalaya", letra: "A", costo: () => 3, max: 2, balance: 1, texto: "Desde el pueblo se ve un anillo más de laberinto." },
+  muralla: { nombre: "Muralla", letra: "M", costo: () => 4, max: 1, balance: -2, texto: "El laberinto ya no puede cerrarse sobre el pueblo." },
+  forja: { nombre: "Forja", letra: "L", costo: (s) => costoLlave(s), max: 1, balance: 2, texto: "Forja la llave de la salida." },
+};
+export const cuantos = (s, tipo) => (s.pueblo || []).filter((e) => e.tipo === tipo).length;
+export const edificioEn = (s, lx, ly) => (s.pueblo || []).find((e) => e.x === lx && e.y === ly) || null;
+export const capacidad = (s) => Math.min(CORREDORES_MAX, 4 + cuantos(s, "casa"));
+// Huertos que tienen una casa pegada (arriba, abajo o a los lados): alguien los cuida.
+export function huertosCuidados(s) {
+  const p = s.pueblo || [];
+  return p.filter((e) => e.tipo === "huerto" && p.some((c) => c.tipo === "casa" && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) === 1)).length;
+}
+export function puedeEdificar(s, tipo, lx, ly) {
+  const d = EDIFICIOS[tipo];
+  if (!d || s.fin) return false;
+  if (lx < 0 || ly < 0 || lx >= SOLARES || ly >= SOLARES || esPlaza(lx, ly) || edificioEn(s, lx, ly)) return false;
+  if (cuantos(s, tipo) >= d.max) return false;
+  return s.materiales >= d.costo(s);
+}
+export function edificar(s, tipo, lx, ly) {
+  if (!puedeEdificar(s, tipo, lx, ly)) return s;
+  const d = EDIFICIOS[tipo];
+  const pueblo = [...(s.pueblo || []), { tipo, x: lx, y: ly }];
+  s = { ...s, materiales: s.materiales - d.costo(s), pueblo };
+  // los campos de siempre se mantienen al día: el resto del motor los sigue leyendo
+  s = { ...s, huertos: cuantos(s, "huerto"), taller: cuantos(s, "taller") > 0, enfermeria: cuantos(s, "enfermeria") > 0, llave: cuantos(s, "forja") > 0 };
+  const extra = tipo === "huerto" ? ` Producción: ${produccion(s)} de comida por periodo.`
+    : tipo === "casa" ? ` Caben ${capacidad(s)} corredores.${huertosCuidados(s) ? ` Producción: ${produccion(s)} de comida por periodo.` : ""}`
+    : tipo === "forja" ? " Cualquier corredor puede cruzar la salida cuando sepan dónde está." : "";
+  s = log(s, `Se levanta ${tipo === "enfermeria" || tipo === "muralla" || tipo === "atalaya" || tipo === "casa" || tipo === "forja" ? "una" : "un"} ${d.nombre.toLowerCase()} en el pueblo. ${d.texto}${extra}`);
+  s = d.balance ? ajustarBalance(s, d.balance) : s;
+  return revelar(s);
+}
+// Forma corta de siempre: construye en el primer solar libre. "llave" es la forja.
 export function construir(s, que) {
-  if (s.fin) return s;
-  if (que === "huerto") {
-    if (s.materiales < COSTO_HUERTO) return s;
-    return ajustarBalance(log({ ...s, materiales: s.materiales - COSTO_HUERTO, huertos: s.huertos + 1 },
-      `Se construye un huerto. Producción: ${produccion(s) + 2} comida por periodo.`), -1);
-  }
-  if (que === "taller") {
-    if (s.taller || s.materiales < COSTO_TALLER) return s;
-    return log({ ...s, materiales: s.materiales - COSTO_TALLER, taller: true },
-      `Se construye el taller. Los corredores caminan una celda más por segundo. Los viajes duran menos y necesitan menos raciones.`);
-  }
-  if (que === "llave") {
-    if (s.llave || s.materiales < costoLlave(s)) return s;
-    return ajustarBalance(log({ ...s, materiales: s.materiales - costoLlave(s), llave: true },
-      `Se forja la llave de la salida. Cualquier corredor puede cruzarla cuando sepan dónde está.`), 2);
-  }
-  if (que === "enfermeria") {
-    if (s.enfermeria || s.materiales < COSTO_ENFERMERIA) return s;
-    return ajustarBalance(log({ ...s, materiales: s.materiales - COSTO_ENFERMERIA, enfermeria: true },
-      `Se construye la enfermería. Los heridos se recuperan en la mitad de tiempo.`), -1);
-  }
+  const tipo = que === "llave" ? "forja" : que;
+  for (let ly = 0; ly < SOLARES; ly++) for (let lx = 0; lx < SOLARES; lx++) if (puedeEdificar(s, tipo, lx, ly)) return edificar(s, tipo, lx, ly);
   return s;
 }
 // ---------- facciones ----------
@@ -699,7 +727,7 @@ function dispararEvento(s, id) {
 export function reclutar(s) {
   if (s.fin) return s;
   const vivos = s.corredores.filter(activo).length;
-  if (vivos >= CORREDORES_MAX) return s;
+  if (vivos >= capacidad(s)) return s;
   if (s.materiales < COSTO_RECLUTA.materiales || s.comida < COSTO_RECLUTA.comida) return s;
   const id = s.corredores.length;
   if (id >= NOMBRES.length) return s;

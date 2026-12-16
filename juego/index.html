@@ -95,6 +95,17 @@
   .tarjeta b small { font-weight: normal; font-size: 11px; color: var(--suave); }
   .ficha { font-size: 12px; color: var(--suave); margin: 0 0 6px; line-height: 1.4; }
   .ficha b { color: var(--tinta); }
+  .pueblo { display: flex; gap: 10px; align-items: flex-start; }
+  .solares { display: grid; grid-template-columns: repeat(6, 28px); grid-auto-rows: 28px; gap: 2px; flex: 0 0 auto; }
+  .solares button { padding: 0; border-radius: 4px; border: 1px dashed var(--borde); background: transparent; font-size: 13px; font-weight: bold; color: #fff; }
+  .solares button.plaza { border: 0; background: var(--ciudad); opacity: .55; }
+  .solares button.puede { border: 2px solid var(--acento); background: color-mix(in srgb, var(--acento) 14%, transparent); }
+  .solares button.hecho { border: 0; }
+  .paleta { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr; gap: 3px; }
+  .paleta button { display: flex; align-items: center; gap: 6px; padding: 3px 6px; font-size: 12px; text-align: left; border: 1px solid var(--borde); }
+  .paleta button.sel { border: 2px solid var(--tinta); }
+  .paleta button .chip { flex: 0 0 18px; height: 18px; border-radius: 4px; color: #fff; font-weight: bold; font-size: 11px; line-height: 18px; text-align: center; }
+  .paleta button .cuanto { margin-left: auto; color: var(--suave); white-space: nowrap; }
   .balanza-mini { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--suave); margin: 0 0 6px; }
   .balanza-mini .barra { flex: 1; position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--marca), var(--borde) 50%, var(--acento)); }
   .balanza-mini .aguja { position: absolute; top: -4px; width: 4px; height: 14px; background: var(--tinta); border-radius: 2px; transform: translateX(-2px); transition: left .4s; }
@@ -199,7 +210,7 @@
 <div class="acciones" id="acciones"></div>
 
 <nav class="pestanas" id="pestanas">
-  <button data-tab="ciudad" class="activo">Ciudad</button>
+  <button data-tab="ciudad" class="activo">Pueblo</button>
   <button data-tab="arbol" id="tabArbol">Árbol</button>
   <button data-tab="mapas">Mapas</button>
   <button data-tab="registro">Registro</button>
@@ -207,14 +218,12 @@
 </nav>
 
 <section class="panel" id="tab-ciudad">
-  <div class="fila-extra">
-    <button id="btnHuerto"></button>
-    <button id="btnTaller"></button>
-    <button id="btnEnfermeria"></button>
-    <button id="btnLlave"></button>
-    <button id="btnReclutar"></button>
+  <div class="pueblo">
+    <div class="solares" id="solares"></div>
+    <div class="paleta" id="paleta"></div>
   </div>
-  <p class="nota">La ciudad produce 3 de comida y consume 2 cada 6 segundos. Los materiales solo vienen del laberinto.</p>
+  <p class="nota" id="puebloNota"></p>
+  <div class="fila-extra"><button id="btnReclutar"></button></div>
   <div class="balanza">
     <div class="barra"><div class="aguja" id="aguja"></div></div>
     <div class="etiquetas"><span>Quedarse</span><span id="balanzaTexto"></span><span>Salir</span></div>
@@ -254,12 +263,13 @@
     <p><b>Raciones.</b> En la ciudad elige cuántas lleva: cada ración le dura 6 segundos desde que sale, y sin raciones cae. Si vuelve con raciones enteras de sobra, gira la ruleta de la despensa: una de cada cuatro veces vuelven todas, dos de cada cuatro la mitad, y una de cada cuatro ninguna. Llevar de más es una apuesta. El juego recomienda cuántas necesita para ir y volver, con margen por lo que no se ha explorado. La tarjeta de cada corredor muestra el tiempo que le queda y avisa si no le alcanza para volver.</p>
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
     <p><b>El árbol.</b> El conocimiento de las marcas se gasta en la pestaña Árbol, en tres ramas. Corredores: cargar más, ver más, caminar más rápido. Cartografía: ver qué líneas se movieron, hacia dónde va cada una, y qué va a cambiar antes de que gire. Ciudad: expediciones más baratas, heridos que sanan antes, caídos que aguantan más. No alcanza para todo: hay que elegir. Un punto junto al nombre de la pestaña avisa cuando puedes comprar algo.</p>
-    <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2. Al elegir destino, el juego te dice si el corredor elegido puede, y cuánto tardarían los otros. Con 4 materiales se construye un huerto; con 5, el taller (los corredores caminan el doble de rápido). La enfermería cuesta 4. Reclutar un corredor cuesta 3 materiales y 2 de comida, hasta 6.</p>
+    <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2.</p>
+    <p><b>El pueblo.</b> El claro del centro tiene 6 por 6 solares; los cuatro del medio son la plaza. En la pestaña Pueblo eliges un edificio y tocas el solar donde lo quieres. Casa: una cama más, el pueblo empieza con cuatro. Huerto: +2 de comida, y +1 si tiene una casa pegada. Taller: los corredores caminan más rápido. Enfermería: los heridos sanan antes. Atalaya: se ve más laberinto desde el pueblo. Muralla: el laberinto no puede cerrarse sobre el pueblo. Forja: hace la llave de la salida. Reclutar cuesta 1 material y 2 de comida, y necesita una cama libre.</p>
     <p><b>Cada persona cuenta.</b> Cada corredor tiene un rasgo: rápido, fuerte o de buen ojo, y una historia. Toca su tarjeta para leerla. Un corredor sin raciones cae donde está: otro puede ir a buscarlo y traerlo a cuestas; si nadie llega en 60 segundos, muere. El rescatado queda herido 60 segundos, 30 con enfermería. Quien tenía un vínculo con un muerto queda de luto y no sale por un tiempo.</p>
     <p><b>Las dos facciones.</b> En la ciudad hay quienes quieren salir y quienes quieren quedarse. La balanza, la barra fina sobre el tablero, se inclina con lo que haces: la llave, reclutas, rescates y muchas expediciones seguidas hacia salir; huertos, enfermería, muertes y giros enteros sin salir hacia quedarse. En los extremos pasan cosas: a +5 alguien se va solo, a +9 alguien se va para siempre, a −5 esconden comida, a −9 cierran las puertas.</p>
     <p><b>El laberinto responde.</b> Reacciona a cómo juegas, siempre igual. Si en todo un giro no sale nadie, se cierra: levanta un muro pegado a la ciudad. Si en un giro exploras mucho, se abre: cae un muro en algún lugar, pero el giro siguiente llega a los 45 segundos en vez de 60. Y si alguien muere dentro, se lo queda: donde cayó aparece un muro.</p>
     <p><b>Dificultad.</b> Cada partida usa un patrón de giro distinto. Se elige en el menú de inicio, del 1 al 5. El juego recomienda un nivel que sube con cada victoria, pero puedes elegir cualquiera. Desde el nivel 3 el laberinto es más grande (19 por 19) y pide más marcas. Abajo se puede fijar a mano.</p>
-    <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Hay justo esas marcas claras y dos borrosas de reserva. Para cruzarla hace falta además la llave, que se forja en la ciudad con materiales: 6 en los niveles 1 y 2, 8 en el 3 y el 4, y 10 en el 5. Cada dos giros el laberinto deja escombros nuevos en alguna parte, así que siempre hay de dónde sacar. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
+    <p><b>La salida.</b> Nadie sabe dónde está. Las marcas están lejos de la ciudad; al leer las necesarias (4 en los primeros niveles, hasta 6 en el último) aparece en el mapa. Hay justo esas marcas claras y dos borrosas de reserva. Para cruzarla hace falta además la llave, que hace la forja del pueblo con materiales: 6 en los niveles 1 y 2, 8 en el 3 y el 4, y 10 en el 5. Cada dos giros el laberinto deja escombros nuevos en alguna parte, así que siempre hay de dónde sacar. Con las dos cosas, hay que llegar con un corredor antes de que se acabe el tiempo (8 minutos).</p>
   </div>
   <div class="pie">Prototipo de la fase 2: el laberinto se aprende. Semilla <span id="semilla"></span>, nivel <span id="dificultadActual"></span>. <a href="#" id="btnNueva">Nueva partida y elegir dificultad</a> · <a href="#" id="btnCopiar">Copiar registro de partidas</a></div>
 </section>
@@ -297,6 +307,8 @@ const cv = $("tablero"), ctx = cv.getContext("2d");
 // Un color por corredor, el mismo en la vista 3D, en la de cuadrados y en su tarjeta.
 const COLORES = ["#2f6fb3", "#c2452d", "#3d8f4f", "#8a4fb0", "#1a9a9a", "#d1589b", "#7a5a3a", "#5b6470", "#b7791f"];
 const colorDe = (k) => COLORES[k.id % COLORES.length];
+const COLOR_EDIF = { casa: "#b7791f", huerto: "#3d8f4f", taller: "#5b6470", enfermeria: "#c2452d", atalaya: "#2f6fb3", muralla: "#7a7468", forja: "#c99a1f" };
+let edificioElegido = "casa";
 let N = 15, TAM = cv.width / N;
 function medir() { N = s.mapa.length; TAM = cv.width / N; }
 
@@ -306,7 +318,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 5; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 6; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -487,6 +499,15 @@ function dibujar2D() {
     ctx.lineWidth = 1;
   }
   // corredores
+  {
+    const c0 = (N - 1) / 2 - 1, L = TAM / 2;
+    for (const e of s.pueblo || []) {
+      const x0 = (c0 + e.x * 0.5) * TAM, y0 = (c0 + e.y * 0.5) * TAM;
+      ctx.fillStyle = COLOR_EDIF[e.tipo]; ctx.fillRect(x0 + 1.5, y0 + 1.5, L - 3, L - 3);
+      ctx.fillStyle = "#fff"; ctx.font = `bold ${L * .62}px Georgia`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(M.EDIFICIOS[e.tipo].letra, x0 + L / 2, y0 + L / 2 + 1);
+    }
+  }
   for (const k of s.corredores) {
     if (k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
       const cx = k.x * TAM + TAM / 2, cy = k.y * TAM + TAM / 2;
@@ -555,7 +576,7 @@ function recuperarEnCurso() {
     if (!g || g.version !== VERSION_REGLAS || !g.estado || g.estado.fin) return false;
     const e = g.estado;
     if (!e.mapa || !e.patron || !Array.isArray(e.corredores) || typeof e.salidasCiclo !== "number") return false;
-    if (typeof e.llave !== "boolean" || !e.marcasNecesarias || typeof e.proximoGiro !== "number" || !e.arbol || !Array.isArray(e.lineasMovidas)) return false;
+    if (typeof e.llave !== "boolean" || !e.marcasNecesarias || typeof e.proximoGiro !== "number" || !e.arbol || !Array.isArray(e.lineasMovidas) || !Array.isArray(e.pueblo)) return false;
     s = e;
     medir();
     seleccion = null; pendiente = null; raciones = null; giroVisto = null;
@@ -755,9 +776,10 @@ async function cargarRuinas() {
   }
   E.ruinas = {
     vaciar() { for (const m of Object.values(modelos)) m.n = 0; },
-    poner(nombre, x, y, z, giro = 0, alto = 1, color = blanco, bruma = 0) {
-      const m = modelos[nombre]; if (m.n >= MAXC) return;
-      d.position.set(x, y, z); d.rotation.set(0, giro, 0); d.scale.set(METROS, METROS * alto, METROS); d.updateMatrix();
+    tiene(nombre) { return !!modelos[nombre]; },
+    poner(nombre, x, y, z, giro = 0, alto = 1, color = blanco, bruma = 0, escala = 1) {
+      const m = modelos[nombre]; if (!m || m.n >= MAXC) return;
+      d.position.set(x, y, z); d.rotation.set(0, giro, 0); d.scale.set(METROS * escala, METROS * alto * escala, METROS * escala); d.updateMatrix();
       d.matrix.toArray(m.mat.array, m.n * 16); color.toArray(m.tono.array, m.n * 3); m.niebla.array[m.n] = bruma; m.n++;
     },
     listo() { for (const m of Object.values(modelos)) { for (const im of m.mallas) im.count = m.n; if (m.n) m.mat.needsUpdate = m.tono.needsUpdate = m.niebla.needsUpdate = true; } },
@@ -809,7 +831,7 @@ function tocar3D(e) {
   let mejor = null;
   for (const k of s.corredores) {
     if (k.estado !== "ciudad" && k.estado !== "fuera") continue;
-    const p = posDibujo(k), v = new THREE.Vector3(p.x + 0.5, 0.4, p.y + 0.5).project(E.camera);
+    const p = pos3D(k), v = new THREE.Vector3(p.x, 0.3, p.z).project(E.camera);
     const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY);
     const radio = Math.max(16, r.height / (2 * E.tam) * 0.45);
     if (d <= radio && (!mejor || d < mejor.d)) mejor = { k, d };
@@ -984,52 +1006,57 @@ function reconstruir3D() {
   }
   E.suelo.count = is; E.muros.count = im;
   if (R) {
-    // los tres solares: cada uno tiene su casa hasta que se construye otra cosa
     const c0 = (n - 1) / 2;
-    [s.huertos > 0 && "huerto", s.taller && "taller", s.enfermeria && "enfermeria"].forEach((hecho, i) => R.poner(hecho || "casa-" + (i + 1), c0 - 0.5 + i, 0, c0 + 1.5));
+    // el pueblo: cada edificio con modelo propio va en su solar, a media escala (un solar son 3 m)
+    for (const e of s.pueblo || []) {
+      const nombre = e.tipo === "casa" ? "casa-" + (1 + (e.x * 7 + e.y * 3) % 3) : e.tipo;
+      if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, 1, undefined, 0, 0.5);
+    }
     R.listo();
-    const firma = s.conocido.join("") + [s.giro, E.corte, s.llave, s.huertos, s.taller, s.enfermeria, resto].join();
+    const firma = s.conocido.join("") + [s.giro, E.corte, s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y).join(""), resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
     if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
   }
   for (const m of [E.suelo, E.muros]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-  // la ciudad: tres solares en la fila sur. Cada uno muestra lo que se construyó ahí.
+  // el pueblo: cada edificio en su solar, a escala (un solar son 3 m)
   {
-    const c0 = (n - 1) / 2, cz = c0 + 1 + 0.5;
-    const cVerde = col("--salida"), cRojo = new THREE.Color("#c2452d"), cBlanco = new THREE.Color("#f4f1ea"), cOro = new THREE.Color("#e2b23c");
-    const casa = (cx, pared, techoC, alto = 0.5) => {
-      const t = pieza(E.geo.cono, techoC, cx, alto + 0.22, cz); t.rotation.y = Math.PI / 4;
-      const cuerpo = pieza(E.caja, pared, cx, alto / 2 + 0.03, cz, 0.62, alto, 0.62); cuerpo.castShadow = t.castShadow = true;
-      E.cosas.add(cuerpo, t);
-    };
-    const cartel = (txt, cx, alto, fondo) => { const e = etiqueta(txt, fondo, "#ffffff", false); e.position.set(cx, alto, cz); e.scale.set(0.5, 0.5, 1); E.cosas.add(e); };
-    // oeste: huertos. Sin huerto, una casa; con huertos, un campo con surcos
-    const xh = c0 - 1 + 0.5;
-    if (s.huertos > 0) {
-      if (!R) E.cosas.add(pieza(E.caja, cVerde.clone().multiplyScalar(0.75), xh, 0.06, cz, 0.9, 0.08, 0.9));
-      for (let k = -1; k <= 1 && !R; k++) E.cosas.add(pieza(E.caja, cVerde, xh + k * 0.26, 0.14, cz, 0.12, 0.12, 0.78));
-      cartel(s.huertos > 1 ? "H" + s.huertos : "H", xh, 0.75, css("--salida"));
-    } else if (!R) casa(xh, cPapel, cAcento);
-    // centro: taller. Con taller, un edificio oscuro con chimenea
-    const xt = c0 + 0.5;
-    if (s.taller) {
-      if (!R) {
-        casa(xt, cSuave, cTinta, 0.6);
-        E.cosas.add(pieza(E.caja, cTinta, xt + 0.2, 0.95, cz - 0.15, 0.12, 0.4, 0.12));
+    const c0 = (n - 1) / 2, O = c0 - 1;   // esquina del claro
+    const cVerde = new THREE.Color("#4e8f4a"), cRojo = new THREE.Color("#c2452d"), cBlanco = new THREE.Color("#ece6d6"), cOro = new THREE.Color("#e2b23c"),
+      cMadera = new THREE.Color("#8a6a45"), cTeja = new THREE.Color("#a4502e"), cGris = new THREE.Color("#5b6470");
+    const cartel = (tipo, wx, wz, alto) => { const e = etiqueta(M.EDIFICIOS[tipo].letra, COLOR_EDIF[tipo], "#ffffff", false); e.position.set(wx, alto, wz); e.scale.set(0.3, 0.3, 1); E.cosas.add(e); };
+    for (const e of s.pueblo || []) {
+      const wx = O + (e.x + 0.5) * 0.5, wz = O + (e.y + 0.5) * 0.5;
+      // si hay modelo de Blender para este edificio, lo dibuja la sección de modelos; aquí solo va su letra
+      if (R && R.tiene(e.tipo === "casa" ? "casa-1" : e.tipo)) { cartel(e.tipo, wx, wz, e.tipo === "huerto" ? 0.5 : 1.0); continue; }
+      if (e.tipo === "casa") {
+        const t = pieza(E.geo.cono, cTeja, wx, 0.44, wz, 0.56, 0.5, 0.56); t.rotation.y = Math.PI / 4;
+        E.cosas.add(pieza(E.caja, cMadera, wx, 0.19, wz, 0.34, 0.3, 0.34), t); cartel("casa", wx, wz, 0.82);
+      } else if (e.tipo === "huerto") {
+        E.cosas.add(pieza(E.caja, cVerde.clone().multiplyScalar(0.7), wx, 0.05, wz, 0.44, 0.05, 0.44));
+        for (const k of [-0.13, 0, 0.13]) E.cosas.add(pieza(E.caja, cVerde, wx + k, 0.1, wz, 0.07, 0.08, 0.38));
+        cartel("huerto", wx, wz, 0.45);
+      } else if (e.tipo === "taller") {
+        E.cosas.add(pieza(E.caja, cGris, wx, 0.2, wz, 0.4, 0.34, 0.4), pieza(E.caja, cTinta, wx + 0.1, 0.5, wz - 0.1, 0.08, 0.3, 0.08)); cartel("taller", wx, wz, 0.95);
+      } else if (e.tipo === "enfermeria") {
+        E.cosas.add(pieza(E.caja, cBlanco, wx, 0.19, wz, 0.4, 0.32, 0.4), pieza(E.caja, cRojo, wx, 0.36, wz, 0.26, 0.03, 0.08), pieza(E.caja, cRojo, wx, 0.36, wz, 0.08, 0.03, 0.26)); cartel("enfermeria", wx, wz, 0.75);
+      } else if (e.tipo === "atalaya") {
+        E.cosas.add(pieza(E.caja, cMadera, wx, 0.5, wz, 0.16, 0.95, 0.16), pieza(E.caja, cMadera.clone().multiplyScalar(0.8), wx, 1.02, wz, 0.3, 0.08, 0.3)); cartel("atalaya", wx, wz, 1.4);
+      } else if (e.tipo === "forja") {
+        E.cosas.add(pieza(E.caja, cGris.clone().multiplyScalar(0.7), wx, 0.16, wz, 0.4, 0.26, 0.4), pieza(E.caja, cOro, wx, 0.36, wz, 0.12, 0.14, 0.12)); cartel("forja", wx, wz, 0.8);
+      } else if (e.tipo === "muralla") {
+        E.cosas.add(pieza(E.caja, cPared, wx, 0.2, wz, 0.42, 0.34, 0.42)); cartel("muralla", wx, wz, 0.75);
       }
-      cartel("T", xt, 1.2, "#7a5a36");
-    } else if (!R) casa(xt, cPapel, cAcento);
-    // este: enfermería. Con enfermería, un edificio blanco de techo plano con una cruz
-    const xe = c0 + 1 + 0.5;
-    if (s.enfermeria) {
-      if (!R) E.cosas.add(pieza(E.caja, cBlanco, xe, 0.3, cz, 0.7, 0.55, 0.7), pieza(E.caja, cRojo, xe, 0.6, cz, 0.42, 0.05, 0.12), pieza(E.caja, cRojo, xe, 0.6, cz, 0.12, 0.05, 0.42));
-      cartel("E", xe, 1.05, "#c2452d");
-    } else if (!R) casa(xe, cPapel, cAcento);
-    // la llave, cuando está forjada, se ve en el centro de la plaza
-    if (s.llave) {
-      E.cosas.add(pieza(E.caja, cOro, c0 + 0.5, 0.2, c0 + 0.5, 0.16, 0.36, 0.16));
-      const e = etiqueta("L", "#e2b23c", "#221f1b", false); e.position.set(c0 + 0.5, 0.75, c0 + 0.5); e.scale.set(0.45, 0.45, 1); E.cosas.add(e);
     }
+    // la muralla rodea el claro, con una puerta en medio de cada lado
+    if (M.cuantos(s, "muralla")) {
+      const h = 0.42, g = 0.09, t = 1.15;   // alto, grosor, largo de cada tramo
+      for (const d of [-0.925, 0.925]) {
+        E.cosas.add(pieza(E.caja, cPared, c0 + 0.5 + d, h / 2, O - g / 2, t, h, g), pieza(E.caja, cPared, c0 + 0.5 + d, h / 2, O + 3 + g / 2, t, h, g),
+          pieza(E.caja, cPared, O - g / 2, h / 2, c0 + 0.5 + d, g, h, t), pieza(E.caja, cPared, O + 3 + g / 2, h / 2, c0 + 0.5 + d, g, h, t));
+      }
+    }
+    // la plaza: una hoguera en el centro
+    E.cosas.add(pieza(E.geo.bola, new THREE.Color("#d9792b"), c0 + 0.5, 0.1, c0 + 0.5, 0.8, 0.8, 0.8));
   }
   // corredores caídos, celdas que cambiaron, destino y ruta, líneas conocidas
   for (const k of s.corredores) if (k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
@@ -1104,8 +1131,8 @@ function reconstruir3D() {
     const color = new THREE.Color(colorDe(k));
     g.children[0].material.color.copy(color); g.children[1].material.color.copy(color.clone().lerp(new THREE.Color(0xffffff), 0.55));
     g.children[2].material.color.copy(color); g.children[2].visible = seleccion === k.id;
-    const esc = (k.fuerte === "fuerte" ? 1.25 : k.fuerte === "rapido" ? 0.85 : 1) * 0.62;
-    g.scale.set(esc, (k.fuerte === "rapido" ? 1.1 : 1) * 0.62, esc);
+    const esc = (k.fuerte === "fuerte" ? 1.25 : k.fuerte === "rapido" ? 0.85 : 1) * 0.42;
+    g.scale.set(esc, (k.fuerte === "rapido" ? 1.1 : 1) * 0.42, esc);
   }
   for (const [id, g] of E.corredores) if (!s.corredores[id]) { E.gente.remove(g); E.corredores.delete(id); }
   const av = $("aviso3d");
@@ -1118,6 +1145,11 @@ function reconstruir3D() {
   dibujarAntes();
   sucia3D = false;
 }
+// Dónde se dibuja un corredor en 3D: en la plaza, en corro alrededor de la hoguera; fuera, en su celda.
+function pos3D(k) {
+  if (k.estado === "ciudad") { const c = (N - 1) / 2 + 0.5, a = k.id * Math.PI * 2 / 8; return { x: c + Math.cos(a) * 0.36, z: c + Math.sin(a) * 0.36 }; }
+  const p = posDibujo(k); return { x: p.x + 0.5, z: p.y + 0.5 };
+}
 function cuadro3D() {
   if (!E || !s) return;
   cuidarFluidez();
@@ -1125,11 +1157,11 @@ function cuadro3D() {
   if (sucia3D) reconstruir3D();
   for (const k of s.corredores) {
     const g = E.corredores.get(k.id); if (!g || !g.visible) continue;
-    const p = posDibujo(k); g.position.set(p.x + 0.5, 0, p.y + 0.5);
+    const p = pos3D(k); g.position.set(p.x, 0, p.z);
   }
   if (E.seguir && seleccion !== null) {
     const k = s.corredores[seleccion];
-    if (k && (k.estado === "fuera" || k.estado === "ciudad")) { const p = posDibujo(k); E.cx += (p.x + 0.5 - E.cx) * 0.15; E.cz += (p.y + 0.5 - E.cz) * 0.15; }
+    if (k && (k.estado === "fuera" || k.estado === "ciudad")) { const p = pos3D(k); E.cx += (p.x - E.cx) * 0.15; E.cz += (p.z - E.cz) * 0.15; }
   }
   const sp = Math.sin(E.pol), lejos = 120;
   E.camera.left = -E.tam; E.camera.right = E.tam; E.camera.top = E.tam; E.camera.bottom = -E.tam; E.camera.updateProjectionMatrix();
@@ -1166,7 +1198,7 @@ function render() {
   let sp = null;
   if (abierta) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (s.conocido[y][x] === "S") sp = { x, y };
   se.textContent = abierta
-    ? (s.llave ? `Salida en ${sp ? M.coord(sp) : "?"} y llave lista. Lleva un corredor hasta la S.` : `Salida en ${sp ? M.coord(sp) : "?"}, pero está cerrada: forja la llave en la pestaña Ciudad (${M.costoLlave(s)} materiales).`)
+    ? (s.llave ? `Salida en ${sp ? M.coord(sp) : "?"} y llave lista. Lleva un corredor hasta la S.` : `Salida en ${sp ? M.coord(sp) : "?"}, pero está cerrada: levanta la forja en la pestaña Pueblo (${M.costoLlave(s)} materiales).`)
     : `Salida desconocida: ${s.marcas} de ${s.marcasNecesarias} marcas leídas. ${s.llave ? "Llave lista." : `Llave sin forjar (${M.costoLlave(s)} materiales).`}`;
   se.className = "salida-estado" + (abierta && s.llave ? " abierta" : "");
   $("comidaNota").textContent = `comida, +${M.produccion(s) - M.CONSUMO} cada ${M.TICK_ECONOMIA} s`;
@@ -1174,28 +1206,39 @@ function render() {
   $("conocimiento").textContent = s.conocimiento;
   $("semilla").textContent = s.semilla;
   $("dificultadActual").textContent = `${s.nivel} (${NIVELES[s.nivel - 1].nombre})`;
-  const bh = $("btnHuerto");
-  bh.textContent = `Huerto (${M.COSTO_HUERTO})${s.huertos ? " ×" + s.huertos : ""}`;
-  bh.disabled = !!s.fin || s.materiales < M.COSTO_HUERTO;
-  const bt = $("btnTaller");
-  bt.textContent = s.taller ? "Taller: velocidad ×2" : `Taller (${M.COSTO_TALLER}): velocidad ×2`;
-  bt.title = "Con taller, los corredores caminan 2 celdas por segundo en vez de 1.";
-  bh.title = "Cada huerto suma 2 de comida por periodo.";
-  bt.disabled = !!s.fin || s.taller || s.materiales < M.COSTO_TALLER;
-
-  const be = $("btnEnfermeria");
-  be.textContent = s.enfermeria ? "Enfermería lista" : `Enfermería (${M.COSTO_ENFERMERIA}): heridos ×2`;
-  be.disabled = !!s.fin || s.enfermeria || s.materiales < M.COSTO_ENFERMERIA;
+  // el pueblo: paleta de edificios y solares
+  $("paleta").innerHTML = Object.entries(M.EDIFICIOS).map(([tipo, d]) => {
+    const n = M.cuantos(s, tipo), lleno = n >= d.max, falta = s.materiales < d.costo(s);
+    return `<button data-edif="${tipo}" class="${edificioElegido === tipo ? "sel" : ""}" title="${d.texto}" ${s.fin ? "disabled" : ""} style="${lleno || falta ? "opacity:.55" : ""}"><span class="chip" style="background:${COLOR_EDIF[tipo]}">${d.letra}</span>${d.nombre}<span class="cuanto">${lleno ? (d.max === 1 ? "hecho" : `${n}/${d.max}`) : `${d.costo(s)} mat${d.max > 1 ? ` · ${n}/${d.max}` : ""}`}</span></button>`;
+  }).join("");
+  for (const b of document.querySelectorAll("[data-edif]")) b.onclick = () => { edificioElegido = b.dataset.edif; render(); };
+  let sol = "";
+  for (let ly = 0; ly < M.SOLARES; ly++) for (let lx = 0; lx < M.SOLARES; lx++) {
+    const e = M.edificioEn(s, lx, ly);
+    if (M.esPlaza(lx, ly)) sol += `<button class="plaza" disabled title="la plaza"></button>`;
+    else if (e) sol += `<button class="hecho" disabled style="background:${COLOR_EDIF[e.tipo]}" title="${M.EDIFICIOS[e.tipo].nombre}">${M.EDIFICIOS[e.tipo].letra}</button>`;
+    else { const puede = M.puedeEdificar(s, edificioElegido, lx, ly); sol += `<button class="${puede ? "puede" : ""}" data-solar="${lx},${ly}" ${puede ? "" : "disabled"} title="solar libre"></button>`; }
+  }
+  $("solares").innerHTML = sol;
+  for (const b of document.querySelectorAll("[data-solar]")) b.onclick = () => {
+    const [lx, ly] = b.dataset.solar.split(",").map(Number), n = s.eventos.length;
+    s = M.edificar(s, edificioElegido, lx, ly);
+    if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]);
+    render();
+  };
+  {
+    const d = M.EDIFICIOS[edificioElegido], n = M.cuantos(s, edificioElegido);
+    const por = n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : "Toca un solar marcado para levantarlo ahí.";
+    $("puebloNota").innerHTML = `<b>${d.nombre}.</b> ${d.texto} ${por} El pueblo produce ${M.produccion(s)} de comida y consume ${M.CONSUMO} cada ${M.TICK_ECONOMIA} s.`;
+  }
   $("aguja").style.left = `${(s.balance + 10) * 5}%`;
   $("agujaMini").style.left = `${(s.balance + 10) * 5}%`;
   $("balanzaTexto").textContent = s.balance === 0 ? "equilibrio" : s.balance > 0 ? `+${s.balance} hacia salir` : `${s.balance} hacia quedarse`;
-  const bl = $("btnLlave");
-  bl.textContent = s.llave ? "Llave forjada" : `Llave de la salida (${M.costoLlave(s)})`;
-  bl.disabled = !!s.fin || s.llave || s.materiales < M.costoLlave(s);
   const br = $("btnReclutar");
   const vivos = s.corredores.filter((k) => k.estado !== "perdido" && k.estado !== "salio").length;
-  br.textContent = `Reclutar corredor (${M.COSTO_RECLUTA.materiales} mat + ${M.COSTO_RECLUTA.comida} comida) · ${vivos} de ${M.CORREDORES_MAX}`;
-  br.disabled = !!s.fin || vivos >= M.CORREDORES_MAX || s.materiales < M.COSTO_RECLUTA.materiales || s.comida < M.COSTO_RECLUTA.comida;
+  const vivosAct = s.corredores.filter(M.activo).length;
+  br.textContent = vivosAct >= M.capacidad(s) ? `Reclutar: no hay camas (${vivosAct} de ${M.capacidad(s)}). Levanta una casa` : `Reclutar corredor (${M.COSTO_RECLUTA.materiales} mat + ${M.COSTO_RECLUTA.comida} comida) · ${vivosAct} de ${M.capacidad(s)} camas`;
+  br.disabled = !!s.fin || vivosAct >= M.capacidad(s) || s.materiales < M.COSTO_RECLUTA.materiales || s.comida < M.COSTO_RECLUTA.comida;
   const h = entradaHistorial();
   const idx = h ? s.historial.indexOf(h) : -1;
   $("giroTitulo").textContent = h ? `Giro ${h.giro} de ${s.historial.length}` : "Historial de giros";
@@ -1331,10 +1374,7 @@ cv.addEventListener("click", (ev) => {
 $("btnVista").onclick = () => ponerVista(!vista3D);
 try { if (localStorage.getItem("elclaro.vista") === "3d") ponerVista(true); } catch {}
 
-$("btnHuerto").onclick = () => { const n = s.eventos.length; s = M.construir(s, "huerto"); if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]); render(); };
 $("btnReclutar").onclick = () => { s = M.reclutar(s); render(); };
-$("btnLlave").onclick = () => { const n = s.eventos.length; s = M.construir(s, "llave"); if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]); render(); };
-$("btnEnfermeria").onclick = () => { s = M.construir(s, "enfermeria"); render(); };
 $("btnEventoOk").onclick = () => { $("evento").style.display = "none"; };
 $("giroPrev").onclick = () => { const i = s.historial.indexOf(entradaHistorial()); giroVisto = Math.max(0, i - 1); render(); };
 $("giroNext").onclick = () => { const i = s.historial.indexOf(entradaHistorial()); giroVisto = i + 1 >= s.historial.length - 1 ? null : i + 1; render(); };
@@ -1345,7 +1385,6 @@ for (const b of document.querySelectorAll("#pestanas button")) b.onclick = () =>
   if (s) render();
 };
 try { const t = localStorage.getItem("elclaro.pestana"); if (t) document.querySelector(`#pestanas button[data-tab="${t}"]`)?.click(); } catch {}
-$("btnTaller").onclick = () => { s = M.construir(s, "taller"); render(); };
 $("btnPausa").onclick = () => { pausado = !pausado; ultimoTick = performance.now(); render(); };
 $("btnVel").onclick = () => { velocidadJuego = velocidadJuego === 1 ? 2 : 1; render(); };
 document.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); $("btnPausa").click(); } });
@@ -1367,7 +1406,7 @@ function guardarPartida() {
     lista.push({ version: VERSION_REGLAS, fecha: new Date().toISOString(), semilla: s.semilla, dificultad: s.patron.dificultad, patron: s.patron.nombre, resultado: s.fin.tipo, motivo: s.fin.motivo,
       ticks: s.turno, segundos: Math.round((Date.now() - inicio) / 1000), puntos: M.puntos(s),
       nivel: s.nivel, tablero: s.mapa.length, marcas: s.marcas, marcasNecesarias: s.marcasNecesarias, llave: s.llave,
-      arbol: Object.keys(s.arbol),
+      arbol: Object.keys(s.arbol), pueblo: s.pueblo.map((e) => e.tipo).sort().join(","),
       huertos: s.huertos, taller: s.taller, enfermeria: s.enfermeria, perdidos: s.corredores.filter((k) => k.estado === "caido" || k.estado === "perdido").length,
       muertos: s.corredores.filter((k) => k.estado === "muerto").length, idos: s.corredores.filter((k) => k.estado === "ido").length, balance: s.balance, eventos: s.eventos.map((e) => e.id) });
     localStorage.setItem("elclaro.partidas", JSON.stringify(lista));

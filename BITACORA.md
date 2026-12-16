@@ -26,6 +26,36 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 44: el pueblo, un sistema para construir dentro del claro
+
+**Hecho**
+
+- El autor pidió un sistema para crear un pueblo dentro del laberinto, en la parte central donde están los corredores.
+- El claro se divide por dentro en 6 por 6 solares de 3 metros, con la plaza en el centro. Siete edificios que el jugador coloca donde quiere: casa, huerto, taller, enfermería, atalaya, muralla y forja. Detalle en `docs/09-el-pueblo.md`.
+- Pestaña Pueblo con la cuadrícula de solares y la lista de edificios. Los edificios se ven en las dos vistas.
+- Pruebas nuevas para el pueblo y para reclutar con camas.
+
+**Decidido**
+
+- **El pueblo es una cuadrícula fina dentro del mismo claro de 3 por 3.** Agrandar el claro habría obligado a rehacer los doce patrones de giro, que pasan a dos celdas del centro. Así el laberinto no se toca y la escala cuadra: un solar de 3 m para una casa de 3 m.
+- **La población depende de las casas.** Cuatro camas al empezar, una más por casa, hasta ocho. Reclutar baja a 1 material. Motivo: que construir el pueblo sea lo que permite crecer.
+- **Una sola regla de vecindad para empezar:** huerto con casa pegada rinde 1 más.
+- **Muralla y atalaya son nuevas.** La muralla recupera la "muralla interior" del primer mapeo y da una respuesta al laberinto que se cierra. La atalaya ata el pueblo con la niebla.
+- **Versión de reglas 6.**
+
+**Incidente: dos sesiones sobre el mismo archivo**
+
+- La sesión de la computadora del autor (sesión 43) había reemplazado ese mismo día las formas simples del claro por modelos de Blender. Esta sesión bajó esos cambios al empezar, sin leer qué traían, y su parche del pueblo reemplazó el bloque de la ciudad en 3D: de haberse subido, las casas modeladas habrían desaparecido de la plaza.
+- Se detectó antes de subir, al ver un commit ajeno en la punta del repositorio. Se rehizo: el pueblo usa los modelos de Blender donde existen (casa, huerto, taller, enfermería) a media escala, y formas simples solo para lo que no tiene modelo.
+- **Regla nueva, anotada en `CLAUDE.md`:** al empezar a trabajar, leer la bitácora y los commits nuevos antes de tocar nada; no alcanza con bajar los cambios.
+
+**Siguiente**
+
+- Que el autor pruebe el pueblo y diga si colocar edificios se siente bien y si faltan tipos.
+- Modelos de atalaya, muralla y forja: es trabajo para la sesión de su computadora, que ya tiene el estilo y las texturas.
+
+---
+
 ## 2026-12-15 · Sesión 43: piedra fotografiada y muro liviano, en la computadora del autor
 
 **Hecho**
