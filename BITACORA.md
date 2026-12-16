@@ -26,6 +26,34 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-16 · Sesión 48: obras con tiempo, desmontar y mover, día y noche
+
+**Hecho**
+
+- El autor pidió que la iluminación mejore con cada etapa, de noche y de día, y que se vea el trabajo; y que mover o demoler un edificio sea desmontarlo poco a poco.
+- **Obras.** Levantar un edificio lleva 12 segundos de trabajo de la gente del pueblo; no funciona hasta terminar. En 3D sube de a poco, con andamio.
+- **Desmontar y mover.** Herramienta «Desmontar» en la pestaña Pueblo. El edificio baja de a poco, el solar queda vacío y vuelven los materiales. Mover es desmontar y volver a levantar.
+- **Día y noche.** Anochece antes de cada giro y amanece después. Las luces de la noche crecen con la etapa. Detalle en `docs/09-el-pueblo.md`.
+- Prueba 21 nueva.
+
+**Decidido**
+
+- **Desmontar devuelve todos los materiales.** Motivo: el costo de mover es el tiempo y el rato sin el edificio; cobrar además materiales castigaría probar otra distribución.
+- **El edificio deja de servir al empezar a desmontarlo**, no al terminar. Motivo: que no se pueda usar hasta el último segundo.
+- **El día y la noche no cambian reglas.** Motivo: primero ver si gusta cómo se ve. La noche cae sobre el giro para que se sienta que el laberinto se mueve a oscuras.
+- **Tres luces de fuego en total en 3D** (hoguera y dos antorchas); el resto son destellos pintados. Motivo: el teléfono.
+- **Versión de reglas 9.**
+
+**Para la sesión de la computadora**
+
+- En `juego/index.html` cambió la sección 3D: hay `luzDelDia()` que se llama en cada cuadro y toca la intensidad y el color del sol y de la luz de cielo; y `R.poner` recibe ahora el alto de la obra. Si se agregan luces, tener en cuenta que de noche el sol baja a 0,14.
+
+**Siguiente**
+
+- Que el autor diga si la noche se ve bien o demasiado oscura, y si 12 segundos de obra se sienten bien.
+
+---
+
 ## 2026-12-16 · Sesión 47: despejar da materiales, mejoras y edades
 
 **Hecho**

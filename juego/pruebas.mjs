@@ -662,11 +662,12 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   ok(!u.tala ? n === 18 : true, `con una persona en el pueblo tarda 18 s (fueron ${n}, quedaban ${M.enElPueblo(u)} en el pueblo)`);
   // etapas
   let e = { ...M.nuevaPartida(3), materiales: 60, bosque: {} };
-  e = M.edificar(e, "casa", 0, 0); e = M.edificar(e, "huerto", 1, 0);
+  const pon = (s, tipo, x, y) => { s = M.edificar(s, tipo, x, y); let n = 0; while (M.enObra(s).length && n++ < 40) s = M.avanzar(s); return s; };   // levantar y esperar la obra
+  e = pon(e, "casa", 0, 0); e = pon(e, "huerto", 1, 0);
   ok(M.etapa(e) === 1 && !M.puedeEdificar(e, "forja", 5, 5), "con dos edificios sigue siendo campamento");
-  e = M.edificar(e, "casa", 0, 1);
+  e = pon(e, "casa", 0, 1);
   ok(M.etapa(e) === 2 && M.puedeEdificar(e, "forja", 5, 5) && !M.puedeEdificar(e, "muralla", 5, 5) && /ya es una aldea/.test(e.registro.join(" ")), "con tres edificios es aldea: hay forja, no muralla");
-  e = M.edificar(e, "taller", 5, 0); e = M.edificar(e, "enfermeria", 5, 1); e = M.edificar(e, "atalaya", 5, 2);
+  e = pon(e, "taller", 5, 0); e = pon(e, "enfermeria", 5, 1); e = pon(e, "atalaya", 5, 2);
   ok(M.etapa(e) === 3 && M.puedeEdificar(e, "muralla", 5, 5) && /ya es un pueblo/.test(e.registro.join(" ")), "con seis edificios es pueblo: hay muralla");
   // llegadas: en el giro, con cama libre y comida, llega alguien y el pueblo come más
   let g = { ...M.nuevaPartida(3), materiales: 10, comida: 30, bosque: {} };
@@ -727,6 +728,36 @@ console.log(`mapas válidos: ${generados}/30, intentos promedio: ${(intentosTota
   // solo ancianos: nadie puede salir
   let f = M.avanzar({ ...s, corredores: s.corredores.map((c) => ({ ...c, edad: "anciano" })) });
   ok(f.fin && f.fin.tipo === "derrota", "si solo quedan ancianos, la partida se pierde");
+}
+
+// 21. las obras llevan tiempo: levantar, desmontar y mover
+{
+  let s = { ...M.nuevaPartida(3), materiales: 10, comida: 50 };
+  s = M.edificar(s, "casa", 2, 1);
+  ok(s.materiales === 8 && M.enObra(s).length === 1 && M.cuantos(s, "casa") === 0 && M.capacidad(s) === 3, "una casa en obra todavía no da cama");
+  ok(!M.puedeEdificar(s, "huerto", 2, 1) && !M.puedeDesmontar(s, 2, 1), "un solar en obra está ocupado");
+  let n = 0; while (M.enObra(s).length && n++ < 40) s = M.avanzar(s);
+  ok(n === 6 && M.cuantos(s, "casa") === 1 && M.capacidad(s) === 4, `con tres en casa la obra tarda 6 s (fueron ${n})`);
+  // obra y tala a la vez se reparten las manos
+  let r = M.talar(M.edificar(s, "huerto", 4, 2), 1, 0); n = 0;
+  while (M.enObra(r).length && n++ < 40) r = M.avanzar(r);
+  ok(n === 12 && r.tala && r.tala.hecho === 12, `con obra y tala a la vez, una mano para cada una (obra en ${n} s, tala ${r.tala && r.tala.hecho})`);
+  // desmontar: deja de servir enseguida, y al terminar devuelve los materiales
+  const mat = s.materiales;
+  let d = M.desmontar(s, 2, 1);
+  ok(M.capacidad(d) === 3 && M.edificioEn(d, 2, 1) && !M.puedeEdificar(d, "huerto", 2, 1), "al empezar a desmontar la casa deja de servir, pero el solar sigue ocupado");
+  n = 0; while (M.enObra(d).length && n++ < 40) d = M.avanzar(d);
+  ok(n === 6 && !M.edificioEn(d, 2, 1) && d.materiales === mat + 2, `desmontar tarda 6 s, deja el solar vacío y devuelve los materiales (${d.materiales})`);
+  // mover: se vuelve a levantar en otro solar
+  d = M.edificar(d, "casa", 3, 4); n = 0; while (M.enObra(d).length && n++ < 40) d = M.avanzar(d);
+  ok(M.edificioEn(d, 3, 4) && !M.edificioEn(d, 3, 4).obra && d.materiales === mat, "mover es desmontar y volver a levantar: cuesta tiempo, no materiales");
+  // sin nadie que trabaje, la obra no avanza
+  let v = M.edificar({ ...s, corredores: s.corredores.map((c) => ({ ...c, edad: "nino" })) }, "huerto", 4, 2);
+  v = M.avanzar(v);
+  ok(M.enObra(v)[0].obra.hecho === 0, "sin adultos ni ancianos en casa la obra queda parada");
+  // desmontar la forja quita la llave
+  let f = libre({ ...s, materiales: 30 }); f = M.edificar(f, "forja", 4, 2);
+  ok(f.llave && !M.desmontar({ ...f, sinEtapas: false }, 4, 2).llave, "sin forja no hay llave");
 }
 
 console.log(fallos === 0 ? "TODO OK" : `${fallos} fallos`);

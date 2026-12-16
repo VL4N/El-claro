@@ -276,7 +276,9 @@
     <p><b>El giro.</b> Cada 60 segundos algunas filas o columnas se desplazan. Cuáles y hacia dónde cambia en cada partida. Las celdas a la vista que cambiaron se marcan, la pestaña Mapas guarda cómo conocías el laberinto antes de cada giro, y las marcas que lees cuentan algo del patrón en palabras. Lo visto antes de un giro se muestra apagado porque puede haber cambiado.</p>
     <p><b>El árbol.</b> El conocimiento de las marcas se gasta en la pestaña Árbol, en tres ramas. Corredores: cargar más, ver más, caminar más rápido. Cartografía: ver qué líneas se movieron, hacia dónde va cada una, y qué va a cambiar antes de que gire. Ciudad: expediciones más baratas, heridos que sanan antes, caídos que aguantan más. No alcanza para todo: hay que elegir. Un punto junto al nombre de la pestaña avisa cuando puedes comprar algo.</p>
     <p><b>Hallazgos.</b> Los escombros (M) dan materiales; las marcas (K), conocimiento. Los que tienen borde grueso piden a alguien concreto: los escombros pesados (P) dan 4 materiales de una vez, pero solo los mueve quien tenga carga 4 o más; las marcas borrosas (B) solo las lee quien tenga vista 2.</p>
-    <p><b>El pueblo.</b> El claro del centro es el lugar seguro. Tiene 6 por 6 solares, con la plaza en medio, y al empezar casi todo es bosque. En la pestaña Pueblo tocas un solar con árboles para talarlo: tarda 18 segundos con una persona en el pueblo y 9 con dos o más, y da 1 material. Los solares con piedras (◆) tardan 30 y 15 segundos y dan 3. Se despeja de a uno. En un solar despejado eliges un edificio y lo levantas.</p>
+    <p><b>El pueblo.</b> El claro del centro es el lugar seguro. Tiene 6 por 6 solares, con la plaza en medio, y al empezar casi todo es bosque. En la pestaña Pueblo tocas un solar con árboles para talarlo: tarda 18 segundos con una persona en el pueblo y 9 con dos o más, y da 1 material. Los solares con piedras (◆) tardan 30 y 15 segundos y dan 3. Se despeja de a uno. En un solar despejado eliges un edificio y lo levantas: la obra tarda 12 segundos con una persona en casa y 6 con dos, y el edificio no sirve hasta que termina.</p>
+    <p><b>Desmontar y mover.</b> Con «Desmontar» tocas un edificio: deja de servir enseguida y se va desarmando, 12 segundos con uno y 6 con dos. Al terminar el solar queda vacío y vuelven los materiales. Para mover un edificio lo desmontas y lo levantas en otro solar: cuesta tiempo, no materiales.</p>
+    <p><b>Día y noche.</b> Anochece antes de cada giro y amanece después: el laberinto gira de noche. No cambia ninguna regla. De noche el campamento solo tiene la hoguera; la aldea enciende antorchas y luces en cada edificio; el pueblo suma faroles en sus cuatro puertas y su luz llega más lejos.</p>
     <p><b>Mejorar con materiales.</b> Desde que el lugar es aldea, una casa o un huerto con el signo + se mejora tocándolo, por 3 materiales: la casa grande da una cama más y el huerto con riego +1 de comida. A un corredor que está en la ciudad puedes equiparlo por 3 materiales, una vez: carga 1 material más y ve 1 celda más lejos.</p>
     <p><b>Crece de a poco.</b> Empieza como campamento, con casas y huertos. Con tres edificios es una aldea y aparecen taller, enfermería, atalaya y forja. Con seis es un pueblo y se puede levantar la muralla. Casa: una cama más. Huerto: +2 de comida, y +1 si tiene una casa pegada. Taller: caminan más rápido. Enfermería: los heridos sanan antes. Atalaya: se ve más laberinto. Muralla: el laberinto no puede cerrarse sobre el pueblo. Forja: hace la llave.</p>
     <p><b>La gente llega.</b> Empiezan tres personas y tres camas. Cuando hay una cama libre y al menos 3 de comida, en el siguiente giro llega alguien desde el laberinto y se queda. Cada persona de más come 1 por periodo, así que crecer pide huertos.</p>
@@ -334,7 +336,7 @@ const cvAntes = $("antes"), ctxAntes = cvAntes.getContext("2d");
 let giroVisto = null; // índice en s.historial que se muestra; null = el último
 const MS_TICK = 1000;
 
-const VERSION_REGLAS = 8; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
+const VERSION_REGLAS = 9; // sube cuando cambian las reglas y las partidas viejas dejan de contar para la dificultad
 function victoriasConEstasReglas() {
   return leerPartidas().filter((p) => p.version === VERSION_REGLAS && p.resultado === "victoria").length;
 }
@@ -426,8 +428,15 @@ function mostrarEvento(ev) {
   $("evento").style.display = "flex";
 }
 function mmss(ticks) { const t = Math.max(0, ticks); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }
+// Día y noche: anochece antes de cada giro y amanece después. 0 es pleno día y 1 noche cerrada. Solo se ve: no cambia ninguna regla.
+function noche() {
+  if (!s) return 0;
+  const sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const falta = M.ticksHastaGiro(s) - fraccion, desde = s.turno + fraccion - s.cambiosEn;
+  return Math.max(1 - sm(10, 18, falta), 1 - sm(5, 13, desde));
+}
 function actualizarReloj() {
-  $("reloj").textContent = `${mmss(M.TURNOS_MAX - s.turno + 1)} · gira en ${M.ticksHastaGiro(s)} s`;
+  $("reloj").textContent = `${noche() > 0.5 ? "☾" : "☀"} ${mmss(M.TURNOS_MAX - s.turno + 1)} · gira en ${M.ticksHastaGiro(s)} s`;
 }
 
 // ---------- dibujo ----------
@@ -526,6 +535,16 @@ function dibujar2D() {
     ctx.strokeRect(destino.x * TAM + 3, destino.y * TAM + 3, TAM - 6, TAM - 6);
     ctx.lineWidth = 1;
   }
+  // de noche el laberinto se oscurece; la luz del claro alcanza más lejos con cada etapa del pueblo
+  {
+    const nn = noche();
+    if (nn > 0.02) {
+      const cxp = N / 2 * TAM, r = (1.3 + 1.1 * M.etapa(s)) * TAM;
+      const g = ctx.createRadialGradient(cxp, cxp, r * 0.45, cxp, cxp, r);
+      g.addColorStop(0, `rgba(255,170,80,${0.12 * nn})`); g.addColorStop(1, `rgba(14,18,44,${0.5 * nn})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+    }
+  }
   // corredores
   {
     const c0 = (N - 1) / 2 - 1, L = TAM / 2;
@@ -538,6 +557,12 @@ function dibujar2D() {
     }
     for (const e of s.pueblo || []) {
       const x0 = (c0 + e.x * 0.5) * TAM, y0 = (c0 + e.y * 0.5) * TAM;
+      if (e.obra) {   // en obra: se llena o se vacía según avanza
+        const av = e.obra.hecho / M.TRABAJO_OBRA, h = (L - 3) * (e.obra.tipo === "levantar" ? av : 1 - av);
+        ctx.strokeStyle = COLOR_EDIF[e.tipo]; ctx.setLineDash([2, 2]); ctx.strokeRect(x0 + 1.5, y0 + 1.5, L - 3, L - 3); ctx.setLineDash([]);
+        ctx.fillStyle = COLOR_EDIF[e.tipo]; ctx.fillRect(x0 + 1.5, y0 + 1.5 + (L - 3 - h), L - 3, h);
+        continue;
+      }
       ctx.fillStyle = COLOR_EDIF[e.tipo]; ctx.fillRect(x0 + 1.5, y0 + 1.5, L - 3, L - 3);
       ctx.fillStyle = "#fff"; ctx.font = `bold ${L * .62}px Georgia`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(M.EDIFICIOS[e.tipo].letra, x0 + L / 2, y0 + L / 2 + 1);
@@ -670,7 +695,10 @@ function crearEscena() {
   const scene = new THREE.Scene();
   // Cámara de estrategia clásica: ángulo fijo en diagonal, sin perspectiva. No gira; se desplaza y se acerca.
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
-  scene.add(new THREE.HemisphereLight(0xf3f0e6, 0x6f6a5e, 0.7));
+  const hemi = new THREE.HemisphereLight(0xf3f0e6, 0x6f6a5e, 0.7); scene.add(hemi);
+  // tres fuegos para la noche: la hoguera y dos antorchas. Siempre existen; de día valen cero.
+  scene.userData.hemi = hemi;
+  scene.userData.fuegos = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffa24a, 0, 3, 1.5); scene.add(l); return l; });
   const sol = new THREE.DirectionalLight(0xffe9c4, 0.6); sol.position.set(-12, 14, 6); scene.add(sol);   // sol bajo, de costado
   const caja = new THREE.BoxGeometry(1, 1, 1);
   const blanco = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -987,7 +1015,7 @@ function reconstruir3D() {
   if (E.adentro && !siguiendo()) salirAdentro(true);   // cayó o llegó a la salida: se vuelve a la vista de arriba
   const cNiebla = new THREE.Color(RUINA.bruma), cPared = new THREE.Color(RUINA.piedra), cPiso = new THREE.Color(RUINA.losa), cCiudad = new THREE.Color(RUINA.plaza), cMusgo = new THREE.Color(RUINA.musgo), cTinta = col("--tinta"),
     cAcento = col("--acento"), cEsc = col("--escombros"), cMarca = col("--marca"), cSalida = col("--salida"), cPapel = col("--papel"), cSuave = col("--suave");
-  E.scene.background = E.adentro ? E.cielo : cPapel;
+  E.scene.background = E.adentro ? E.cielo : cPapel; E.papel = cPapel;
   E.base.material.color = cNiebla; E.base.position.set(n / 2, R ? -0.06 : -0.04, n / 2);
   const visibles = M.visibleAhora(s), d = new THREE.Object3D();
   // durante un giro, lo que se movió arranca desde donde estaba y se desliza hasta su celda nueva
@@ -1062,14 +1090,16 @@ function reconstruir3D() {
     // el pueblo: cada edificio con modelo propio va en su solar, a media escala (un solar son 3 m)
     for (const e of s.pueblo || []) {
       const nombre = e.tipo === "casa" ? "casa-" + (1 + (e.x * 7 + e.y * 3) % 3) : e.tipo;
-      if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, 1, undefined, 0, 0.5);
+      // en obra el edificio sube de a poco; al desmontarlo, baja
+      const av = e.obra ? e.obra.hecho / M.TRABAJO_OBRA : 1, altoObra = e.obra ? Math.max(0.1, e.obra.tipo === "levantar" ? av : 1 - av) : 1;
+      if (R.tiene(nombre)) R.poner(nombre, c0 - 1 + (e.x + 0.5) * 0.5, 0, c0 - 1 + (e.y + 0.5) * 0.5, 0, altoObra, undefined, 0, 0.5);
     }
     // la muralla: dos tramos por lado, con la puerta en medio
     if (M.cuantos(s, "muralla") && R.tiene("muralla-tramo")) for (const d of [-0.925, 0.925]) for (const l of [-1.56, 1.56]) {
       R.poner("muralla-tramo", c0 + 0.5 + d, 0, c0 + 0.5 + l, d * l > 0 ? 0 : Math.PI); R.poner("muralla-tramo", c0 + 0.5 + l, 0, c0 + 0.5 + d, d * l > 0 ? Math.PI / 2 : -Math.PI / 2);
     }
     R.listo();
-    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y).join(""), Object.keys(s.bosque || {}).length, !!s.tala, resto].join();
+    const firma = s.conocido.join("") + [s.giro, enCorte(), s.llave, (s.pueblo || []).map((e) => e.tipo + e.x + e.y + (e.obra ? e.obra.tipo[0] + e.obra.hecho : "")).join(""), Object.keys(s.bosque || {}).length, !!s.tala, resto].join();
     E.vuelta = an ? (E.vuelta || 0) + 1 : 0;       // durante el giro, una de cada cuatro: calcularlas es lo más caro
     if (firma !== E.firma && E.vuelta % 4 === 0) { E.firma = firma; E.renderer.shadowMap.needsUpdate = true; }
   }
@@ -1109,6 +1139,10 @@ function reconstruir3D() {
     for (const e of s.pueblo || []) {
       const wx = O + (e.x + 0.5) * 0.5, wz = O + (e.y + 0.5) * 0.5;
       // si hay modelo de Blender para este edificio, lo dibuja la sección de modelos; aquí solo va su letra
+      if (e.obra) {   // andamio: cuatro palos mientras dura la obra
+        for (const [dx, dz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) E.cosas.add(pieza(E.caja, cMadera, wx + dx, 0.3, wz + dz, 0.025, 0.6, 0.025));
+        if (R && R.tiene(e.tipo === "casa" ? "casa-1" : e.tipo)) continue;
+      }
       if (R && R.tiene(e.tipo === "casa" ? "casa-1" : e.tipo)) { cartel(e.tipo, wx, wz, { huerto: 0.5, atalaya: 1.25, forja: 1.15 }[e.tipo] || 1.0); continue; }
       if (e.tipo === "casa") {
         const t = pieza(E.geo.cono, cTeja, wx, 0.44, wz, 0.56, 0.5, 0.56); t.rotation.y = Math.PI / 4;
@@ -1139,6 +1173,25 @@ function reconstruir3D() {
     }
     // la plaza: una hoguera en el centro
     E.cosas.add(pieza(E.geo.bola, new THREE.Color("#d9792b"), c0 + 0.5, 0.1, c0 + 0.5, 0.8, 0.8, 0.8));
+    // las luces de la noche crecen con el pueblo: campamento, solo la hoguera; aldea, antorchas en la plaza y luz en cada edificio; pueblo, faroles en las cuatro puertas
+    const et = M.etapa(s), F = E.scene.userData.fuegos, mid = c0 + 0.5;
+    E.etapaLuz = et;
+    F[0].position.set(mid, 0.55, mid); F[1].position.set(mid - 1.0, 0.8, mid + 1.0); F[2].position.set(mid + 1.0, 0.8, mid - 1.0);
+    if (!E.matBrillo) {
+      const cvb = document.createElement("canvas"); cvb.width = cvb.height = 64;
+      const cb = cvb.getContext("2d"), gb = cb.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gb.addColorStop(0, "rgba(255,225,160,1)"); gb.addColorStop(0.35, "rgba(255,160,70,.55)"); gb.addColorStop(1, "rgba(255,120,40,0)");
+      cb.fillStyle = gb; cb.fillRect(0, 0, 64, 64);
+      E.matBrillo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cvb), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+    }
+    const brillo = (x, y, z, tam) => { const sp = new THREE.Sprite(E.matBrillo); sp.position.set(x, y, z); sp.scale.set(tam, tam, 1); E.cosas.add(sp); };
+    const antorcha = (x, z, alto, tam) => { E.cosas.add(pieza(E.caja, new THREE.Color("#4a3320"), x, alto / 2, z, 0.035, alto, 0.035)); brillo(x, alto + 0.04, z, tam); };
+    brillo(mid, 0.28, mid, 0.7 + 0.25 * et);
+    if (et >= 2) {
+      for (const [dx, dz] of [[-0.56, -0.56], [0.56, -0.56], [-0.56, 0.56], [0.56, 0.56]]) antorcha(mid + dx, mid + dz, 0.34, 0.34);
+      for (const e of M.listos(s)) brillo(c0 - 1 + (e.x + 0.5) * 0.5, e.tipo === "huerto" ? 0.16 : 0.3, c0 - 1 + (e.y + 0.5) * 0.5 + 0.2, e.tipo === "huerto" ? 0.2 : 0.36);
+    }
+    if (et >= 3) for (const [dx, dz] of [[-1.58, -0.3], [-1.58, 0.3], [1.58, -0.3], [1.58, 0.3], [-0.3, -1.58], [0.3, -1.58], [-0.3, 1.58], [0.3, 1.58]]) antorcha(mid + dx, mid + dz, 0.5, 0.5);
   }
   // corredores caídos, celdas que cambiaron, destino y ruta, líneas conocidas
   for (const k of s.corredores) if (k.estado === "caido" && s.conocido[k.y][k.x] !== "?") {
@@ -1327,6 +1380,18 @@ function camaraAdentro() {
   E.ojo.lookAt(x + deriva.x + sx, ADENTRO.alto - 0.1 + Math.tan(A.alza) * (1 + A.atras), z + deriva.y + sz);
   const g = E.corredores.get(A.id); if (g) g.visible = A.atras > 0.2;   // pegada a un muro, no se mira a través del corredor
 }
+// La luz del momento: de noche baja el sol, todo se azula y mandan los fuegos del pueblo.
+const C_DIA = { cielo: 0xf3f0e6, sol: 0xffe9c4 }, C_NOCHE = { cielo: 0x6f86c4, sol: 0x8fa6e0, fondo: 0x141a30 };
+function luzDelDia() {
+  const n = noche(), u = E.scene.userData, et = E.etapaLuz || 1, tmp = E.tmpColor || (E.tmpColor = new THREE.Color());
+  u.hemi.intensity = 0.7 - 0.4 * n; u.hemi.color.set(C_DIA.cielo).lerp(tmp.set(C_NOCHE.cielo), n);
+  E.sol.intensity = 0.6 - 0.46 * n; E.sol.color.set(C_DIA.sol).lerp(tmp.set(C_NOCHE.sol), n);
+  const titila = 0.93 + 0.07 * Math.sin(performance.now() / 95);
+  u.fuegos[0].intensity = n * (0.7 + 0.45 * et) * titila; u.fuegos[0].distance = 1.4 + 1.2 * et;
+  for (const i of [1, 2]) { u.fuegos[i].intensity = et >= 2 ? n * (0.35 + 0.35 * (et - 1)) * titila : 0; u.fuegos[i].distance = 1.2 + 1.1 * et; }
+  if (E.matBrillo) E.matBrillo.opacity = n * titila;
+  if (!E.adentro && E.papel) { E.fondo = E.fondo || new THREE.Color(); E.scene.background = E.fondo.copy(E.papel).lerp(tmp.set(C_NOCHE.fondo), n * 0.85); }
+}
 function cuadro3D() {
   if (!E || !s) return;
   cuidarFluidez();
@@ -1340,6 +1405,7 @@ function cuadro3D() {
     const k = s.corredores[seleccion];
     if (k && (k.estado === "fuera" || k.estado === "ciudad")) { const p = pos3D(k); E.cx += (p.x - E.cx) * 0.15; E.cz += (p.z - E.cz) * 0.15; }
   }
+  luzDelDia();
   if (E.adentro) { camaraAdentro(); E.renderer.render(E.scene, E.ojo); return; }
   const sp = Math.sin(E.pol), lejos = 120;
   E.camera.left = -E.tam; E.camera.right = E.tam; E.camera.top = E.tam; E.camera.bottom = -E.tam; E.camera.updateProjectionMatrix();
@@ -1395,12 +1461,14 @@ function render() {
     const derecha = cerrado ? `<span class="candado">en ${M.ETAPAS[d.etapa - 1].nombre.toLowerCase()}</span>`
       : `<span class="cuanto">${lleno ? (d.max === 1 ? "hecho" : `${n}/${d.max}`) : `${d.costo(s)} mat${d.max > 1 ? ` · ${n}/${d.max}` : ""}`}</span>`;
     return `<button data-edif="${tipo}" class="${edificioElegido === tipo ? "sel" : ""}" title="${d.texto}" ${s.fin ? "disabled" : ""} style="${lleno || falta || cerrado ? "opacity:.55" : ""}"><span class="chip" style="background:${COLOR_EDIF[tipo]}">${d.letra}</span>${d.nombre}${derecha}</button>`;
-  }).join("");
+  }).join("") + `<button data-edif="desmontar" class="${edificioElegido === "desmontar" ? "sel" : ""}" title="Desmontar o mover un edificio" ${s.fin ? "disabled" : ""}><span class="chip" style="background:#6b4a2b">✕</span>Desmontar<span class="cuanto">o mover</span></button>`;
   for (const b of document.querySelectorAll("[data-edif]")) b.onclick = () => { edificioElegido = b.dataset.edif; render(); };
   let sol = "";
   for (let ly = 0; ly < M.SOLARES; ly++) for (let lx = 0; lx < M.SOLARES; lx++) {
     const e = M.edificioEn(s, lx, ly);
     if (M.esPlaza(lx, ly)) sol += `<button class="plaza" disabled title="la plaza"></button>`;
+    else if (e && e.obra) sol += `<button class="arbol talando" disabled style="background:repeating-linear-gradient(45deg, ${COLOR_EDIF[e.tipo]} 0 5px, #6b4a2b 5px 10px)" title="${e.obra.tipo === "levantar" ? "levantando" : "desmontando"} ${M.EDIFICIOS[e.tipo].nombre.toLowerCase()}">${e.obra.tipo === "levantar" ? "▲" : "▼"}${Math.round(e.obra.hecho / M.TRABAJO_OBRA * 100)}</button>`;
+    else if (e && edificioElegido === "desmontar") sol += `<button class="hecho mejora" data-desmonta="${lx},${ly}" style="background:${COLOR_EDIF[e.tipo]}" title="${M.EDIFICIOS[e.tipo].nombre}: toca para desmontar">${M.EDIFICIOS[e.tipo].letra}✕</button>`;
     else if (e) { const pm = M.puedeMejorar(s, lx, ly); sol += `<button class="hecho ${pm ? "mejora" : ""}" ${pm ? `data-mejora="${lx},${ly}"` : "disabled"} style="background:${COLOR_EDIF[e.tipo]}" title="${M.EDIFICIOS[e.tipo].nombre}${pm ? ": toca para mejorar" : ""}">${M.EDIFICIOS[e.tipo].letra}${e.nivel === 2 ? "²" : pm ? "+" : ""}</button>`; }
     else if (s.tala && s.tala.x === lx && s.tala.y === ly) sol += `<button class="arbol talando" disabled title="despejando">${Math.round(s.tala.hecho / M.trabajoDe(s, lx, ly) * 100)}%</button>`;
     else if (M.hayPiedras(s, lx, ly)) { const pt = M.puedeTalar(s, lx, ly); sol += `<button class="piedra" data-tala="${lx},${ly}" ${pt ? "" : "disabled"} title="piedras: toca para sacarlas (+${M.MATERIALES_PIEDRA} materiales)">◆</button>`; }
@@ -1409,6 +1477,12 @@ function render() {
   }
   $("solares").innerHTML = sol;
   for (const b of document.querySelectorAll("[data-tala]")) b.onclick = () => { const [lx, ly] = b.dataset.tala.split(",").map(Number); s = M.talar(s, lx, ly); render(); };
+  for (const b of document.querySelectorAll("[data-desmonta]")) b.onclick = () => {
+    const [lx, ly] = b.dataset.desmonta.split(",").map(Number), n = s.eventos.length, tipo = M.edificioEn(s, lx, ly).tipo;
+    s = M.desmontar(s, lx, ly); edificioElegido = tipo;   // queda elegido el mismo edificio, listo para levantarlo en otro solar
+    if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]);
+    render();
+  };
   for (const b of document.querySelectorAll("[data-mejora]")) b.onclick = () => { const [lx, ly] = b.dataset.mejora.split(",").map(Number); s = M.mejorar(s, lx, ly); render(); };
   for (const b of document.querySelectorAll("[data-solar]")) b.onclick = () => {
     const [lx, ly] = b.dataset.solar.split(",").map(Number), n = s.eventos.length;
@@ -1416,9 +1490,12 @@ function render() {
     if (s.eventos.length !== n) mostrarEvento(s.eventos[s.eventos.length - 1]);
     render();
   };
+  if (edificioElegido === "desmontar") {
+    $("puebloNota").innerHTML = `<b>Desmontar.</b> Toca un edificio para desarmarlo. Deja de servir enseguida y se va desmontando con el trabajo de los que están en el pueblo (${M.TRABAJO_OBRA} s con uno, ${M.TRABAJO_OBRA / 2} con dos). Al terminar el solar queda vacío y vuelven los materiales. Para moverlo, levántalo después en otro solar.`;
+  } else
   {
     const d = M.EDIFICIOS[edificioElegido], n = M.cuantos(s, edificioElegido);
-    const por = d.etapa > et ? `Se puede levantar cuando el lugar sea ${d.etapa === 2 ? "una aldea" : "un pueblo"}.` : n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : "Toca un solar despejado para levantarlo ahí.";
+    const por = d.etapa > et ? `Se puede levantar cuando el lugar sea ${d.etapa === 2 ? "una aldea" : "un pueblo"}.` : n >= d.max ? "Ya no caben más." : s.materiales < d.costo(s) ? `Faltan ${d.costo(s) - s.materiales} materiales.` : `Toca un solar despejado para levantarlo ahí: la obra tarda ${M.TRABAJO_OBRA} s con uno en casa y ${M.TRABAJO_OBRA / 2} con dos.`;
     const tala = s.tala ? ` Despejando un solar: ${Math.round(s.tala.hecho / M.trabajoDe(s, s.tala.x, s.tala.y) * 100)}%${M.enElPueblo(s) ? "" : ", parado porque no hay nadie que trabaje en el pueblo"}.` : ` Árboles (♣): +${M.MATERIALES_TALA} material. Piedras (◆): +${M.MATERIALES_PIEDRA}, tardan más.`;
     const mej = et >= 2 ? ` Casas y huertos con + se mejoran por ${M.MEJORAS_EDIFICIO.casa.costo} materiales.` : "";
     $("puebloNota").innerHTML = `<b>${d.nombre}.</b> ${d.texto} ${por}${tala}${mej}`;

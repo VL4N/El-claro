@@ -53,6 +53,30 @@ Los costos son en materiales.
 
 Es poco a propósito: la primera versión tiene que dejar claro que el lugar importa sin volverse un rompecabezas. Otras reglas de vecindad se suman cuando se vea cómo se juega esta.
 
+## Las obras llevan tiempo
+
+Nada aparece ni desaparece de golpe: lo hace la gente que está en el pueblo.
+
+- **Levantar.** Se pagan los materiales al empezar y la obra lleva 12 segundos de trabajo: 12 con una persona en casa, 6 con dos o más. El edificio no cuenta ni funciona hasta que termina.
+- **Desmontar.** Con la herramienta «Desmontar» se toca un edificio. Deja de servir en el momento y se va desarmando, otros 12 segundos de trabajo. Al terminar el solar queda vacío y vuelven todos los materiales, también los de la mejora.
+- **Mover.** No hay botón aparte: es desmontar y volver a levantar en otro solar. Cuesta tiempo, no materiales.
+- Las obras se hacen de a una, en el orden en que se pidieron. Si además se está despejando un solar, una mano va a la obra y la otra a despejar; con una sola persona en casa, primero la obra.
+- Desmontar la forja quita la llave; desmontar una casa no echa a nadie, pero deja de llegar gente si faltan camas.
+
+Motivo: pedido del autor. Que mover no sea gratis ni instantáneo, y que se vea el trabajo.
+
+## Día y noche
+
+Anochece unos segundos antes de cada giro y amanece unos segundos después: el laberinto gira de noche. Es solo visual, no cambia reglas. La luz de la noche muestra cuánto creció el lugar:
+
+| Etapa | De noche |
+|---|---|
+| Campamento | Solo la hoguera de la plaza |
+| Aldea | Antorchas en las esquinas de la plaza y una luz en cada edificio |
+| Pueblo | Además, faroles en las cuatro puertas, y la luz llega más lejos |
+
+En la vista de cuadrados el laberinto se oscurece y queda un círculo de luz alrededor del claro, más grande en cada etapa. El reloj muestra ☀ o ☾.
+
 ## Mejorar con materiales
 
 - **Edificios.** Desde que el lugar es aldea, una casa o un huerto se mejora una vez por 3 materiales, tocándolo en la pestaña Pueblo. Casa grande: una cama más. Huerto con riego: +1 de comida por periodo.
@@ -100,7 +124,7 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 
 ## En el código
 
-- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
+- `juego/motor.js`, sección "el pueblo": `EDIFICIOS`, `ETAPAS`, `etapa`, `puedeEdificar`, `edificar`, `capacidad`, `consumo`, `huertosCuidados`, `bosqueInicial`, `puedeTalar`, `talar`, `trabajoDe`, `llegar`, `envejecer`, `edadDe`, `puedeSalir`, `mejorar`, `equipar`, `desmontar`, `enObra`, `listos`. Un edificio en obra lleva `obra: { tipo: "levantar" | "desmontar", hecho }`. El estado guarda `pueblo`, una lista de `{ tipo, x, y }`; `bosque`, los solares con árboles; y `tala`, el solar que se está despejando.
 - Los campos de siempre (`huertos`, `taller`, `enfermeria`, `llave`) se mantienen al día a partir de esa lista, así el resto del motor no cambió. `construir(s, tipo)` sigue existiendo: coloca en el primer solar libre.
 
 ## Pendiente
@@ -110,6 +134,6 @@ Los que viven en el claro están encerrados en el laberinto. El pueblo es su lug
 - Más equipo y más niveles de edificio.
 - Oficios dentro del pueblo para niños y ancianos.
 - Etapas que se vean: empalizada, caminos, más luz en la plaza.
-- Demoler o mover un edificio.
 - Más reglas de vecindad, y habitantes que no sean corredores.
-- Que los edificios se vean levantarse en vez de aparecer.
+- Que de noche pase algo en las reglas (ver menos, algo que ronda el laberinto), si el día y la noche gustan.
+- Gente que se vea trabajando en la obra.
