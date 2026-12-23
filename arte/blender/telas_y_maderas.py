@@ -1,6 +1,6 @@
 """Pinta las texturas de la versión detallada: roble viejo, testa (el corte del tronco) y lino. Hechas aquí, sin fotos de nadie.
 
-Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|todas]
+Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|hoja|todas]
 roble: 0,5 m de ancho por 2 m de largo, con la veta vertical. testa: 0,5 x 0,5 m, con el centro del tronco en el medio. lino: 0,3 x 0,3 m.
 Las tres salen claras: el color de cada viga o paño lo pone el vértice. roble y lino se repiten sin costura.
 """
@@ -75,6 +75,14 @@ def lino():
     luz = (0.42 + 0.36 * np.clip(alto, 0, 1.2)) * (0.86 + 0.14 * hilo) * (1 + 0.03 * nube(n, n, 5, 5) + 0.03 * nube(n, n, 200, 200))
     guardar("lino", luz[..., None] * np.array([1.0, 0.97, 0.9]), 0.0006 * alto + 0.0001 * nube(n, n, 200, 200), 0.93 - 0.05 * alto, 0.3 / n, 0.3 / n)
 
+def hoja():
+    """Una hoja entera: base abajo, punta arriba, nervio al medio. Clara, para teñirla con el vértice."""
+    n = 1024; Y, X = np.mgrid[0:n, 0:n].astype(float); x = X / n * 2 - 1 + 0.012 * nube(n, n, 3, 4); y = Y / n; a = np.abs(x)
+    medio = paso(0.045 * (1.15 - y), 0.012 * (1.15 - y), a); f = (y - 0.42 * a ** 0.8 + 0.006 * nube(n, n, 6, 6)) * 8 + 0.5 * (x > 0); d = np.abs(f - np.round(f)) / 8; lado = paso(0.011 * (1.2 - a), 0.003, d) * paso(1.02, 0.8, a)
+    f2 = (a + 0.5 * (y - np.round(f) / 8)) * 15 + 0.25 * nube(n, n, 14, 14); fino = paso(0.10, 0.02, np.abs(f2 - np.round(f2))); red = paso(0.16, 0.0, np.abs(nube(n, n, 60, 60))); panza = np.clip(d * 16, 0, 1)
+    nervio = np.maximum(medio, np.maximum(lado * 0.85, fino * 0.3)); luz = 0.46 + 0.03 * nube(n, n, 8, 8) + 0.02 * nube(n, n, 200, 200) + 0.03 * panza - 0.035 * red + 0.24 * nervio
+    guardar("hoja", luz[..., None] * (np.array([0.95, 1.0, 0.9]) * (1 - nervio[..., None]) + np.array([1.08, 1.0, 0.95]) * nervio[..., None]), 0.004 * medio + 0.0022 * lado + 0.0005 * fino + 0.0014 * panza - 0.0003 * red, 0.52 + 0.1 * red + 0.05 * nube(n, n, 20, 20), 0.2 / n, 0.2 / n)
+
 if __name__ == "__main__":
-    for q in (roble, testa, lino):
+    for q in (roble, testa, lino, hoja):
         if sys.argv[-1] in (q.__name__, "todas"): az = np.random.default_rng(7); q(); print("LISTO", q.__name__)

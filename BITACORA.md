@@ -36,6 +36,7 @@ Pedido del autor: mejorar la calidad de los modelos, porque después pasan a Unr
 - También corregido al revisar: telas rosadas, yunques que parecían de piedra, luz por las juntas de los muros, mantas que flotaban.
 - Más correcciones señaladas por el autor: la llave de la forja cuelga de cadenas (antes un gancho no la tocaba y el otro la atravesaba), el fuelle está cerrado y tiene mangos, y las lanzas son redondas, distintas entre sí y se apoyan en el armero. La forma liviana también se corrigió en `pueblo.py`, pero no se volvió a exportar ni está en el juego.
 - Madera y telas rehechas, porque el autor las vio poco reales. Vigas labradas a hacha, con veta, anillos en las puntas y un tono distinto cada una. Toldos, banderas, mantas y túnica con tejido de lino, tintes apagados, bordes gastados y caída calculada con la física de Blender. Las texturas se pintan con `telas_y_maderas.py`; no se descargó nada. A pedido del autor, la madera quedó envejecida: fibra corta para que no parezca estirada, polilla, manchas, cantos saltados, base podrida en lo que toca el suelo y clavos con óxido.
+- Plantas del huerto rehechas, también señaladas por el autor: repollos con cogollo y hojas nervadas, tomateras con tallo, hojas compuestas y racimos con frutos a distinto punto. Están en `plantas.py`.
 - Obra a medias: cimientos, andamio, escalera, herramientas y el movimiento `trabajar` ya están modelados. No están en el juego; lo que falta está en `arte/README.md`.
 
 **Decidido**

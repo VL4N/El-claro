@@ -50,6 +50,22 @@ def pendon(p, punto, color):
     for s in (-1, 1):
         p.red([[punto(i / 4, j / 2) + Vector((0, 0.008 * s, 0)) for j in range(3)] for i in range(5)], lambda c: (c.x / 2, c.z / 2), lambda c: color, "cal", (0, s, 0))
 
+def repollo(p, rnd, x, y, z, g):
+    r = rnd.uniform(0.22, 0.31); v = rnd.uniform(0.85, 1.0)
+    for i in range(6):
+        a = g + i * math.pi / 3; hoja(p, (x, y, z), (x + r * math.cos(a), y + r * math.sin(a), z + 0.17), r * 0.95, (0.62 * v, 1.0 * v, 0.42 * v))
+    p.bloque((x, y, z + 0.11), (r * 0.75, r * 0.75, r * 0.7), giro=(0, 0, g), foto="cal", tono=1.0, canto=0.07, ocultas={(2, -1)}); pinta(p, (0.5 * v, 0.68 * v, 0.34 * v))
+
+def tomatera(p, rnd, x, y, z, g):
+    """Mata atada a su caña."""
+    h = rnd.uniform(0.7, 0.95); p.viga((x, y, z), (x + 0.03, y, z + h), 0.04, tono=1, puntas=False)
+    for i in range(7):
+        a = g + i * 2.4; q = z + 0.12 + (h - 0.1) * i / 7; r = 0.3 * (1 - 0.5 * i / 7)
+        hoja(p, (x, y, q), (x + r * math.cos(a), y + r * math.sin(a), q + 0.06), 0.2, (0.6, 0.92, 0.36))
+    if rnd.random() < 0.8:
+        for i in range(2):
+            a = g + 1 + i * 2.6; p.bloque((x + 0.15 * math.cos(a), y + 0.15 * math.sin(a), z + h * (0.45 + 0.2 * i)), (0.13, 0.13, 0.15), foto="cal", tono=1, canto=0.04, ocultas={(2, -1)}); pinta(p, (0.85, 0.2, 0.07))
+
 def huerto(p, rnd):
     X0, X1, Y0, Y1 = -2.3, 2.3, -2.1, 2.1
     surcos = 5; w = (X1 - X0) / surcos; NY = 10; fase = 4.0
@@ -64,19 +80,7 @@ def huerto(p, rnd):
             y = Y0 + 0.35 + (Y1 - Y0 - 0.7) * k / 6 + rnd.uniform(-0.06, 0.06)
             if s == 2 and k == 3: continue                # ahí va el espantapájaros
             z = alto(x, y); g = rnd.uniform(0, 6)
-            if s % 2 == 0:                                # repollos
-                r = rnd.uniform(0.22, 0.31); v = rnd.uniform(0.85, 1.0)
-                for i in range(6):
-                    a = g + i * math.pi / 3; hoja(p, (x, y, z), (x + r * math.cos(a), y + r * math.sin(a), z + 0.17), r * 0.95, (0.62 * v, 1.0 * v, 0.42 * v))
-                p.bloque((x, y, z + 0.11), (r * 0.75, r * 0.75, r * 0.7), giro=(0, 0, g), foto="cal", tono=1.0, canto=0.07, ocultas={(2, -1)}); pinta(p, (0.5 * v, 0.68 * v, 0.34 * v))
-            else:                                         # matas con caña
-                h = rnd.uniform(0.7, 0.95); p.viga((x, y, z), (x + 0.03, y, z + h), 0.04, tono=1, puntas=False)
-                for i in range(7):
-                    a = g + i * 2.4; q = z + 0.12 + (h - 0.1) * i / 7; r = 0.3 * (1 - 0.5 * i / 7)
-                    hoja(p, (x, y, q), (x + r * math.cos(a), y + r * math.sin(a), q + 0.06), 0.2, (0.6, 0.92, 0.36))
-                if rnd.random() < 0.8:
-                    for i in range(2):
-                        a = g + 1 + i * 2.6; p.bloque((x + 0.15 * math.cos(a), y + 0.15 * math.sin(a), z + h * (0.45 + 0.2 * i)), (0.13, 0.13, 0.15), foto="cal", tono=1, canto=0.04, ocultas={(2, -1)}); pinta(p, (0.85, 0.2, 0.07))
+            (repollo if s % 2 == 0 else tomatera)(p, rnd, x, y, z, g)
     # cerca de palos, con la entrada adelante
     B = 2.62
     for lado in range(4):

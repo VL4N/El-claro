@@ -8,25 +8,12 @@ import casas, edificios, pueblo
 import casas_detalladas as D
 from casas_detalladas import *
 from pueblo import LANZAS
+from plantas import repollo, tomatera
 from telas import tela, corazon, pendon, bandera, ropa, tenido
 
 def pinta(p, color):
     """Colorea el último bloque liso, sin perder sus sombras."""
     t = p.trozos[-1][1]; t[:, :3] = np.clip(t[:, :1] * np.array(tinta(color), np.float32), 0, 1)
-
-def hoja(p, a, b, ancho, color):
-    """Hoja con nervadura, borde ondulado y caída. En los repollos (hojas anchas) agrega otra más chica hacia el centro."""
-    a, b = V(a), V(b); d = b - a; l = d.cross(V((0, 0, 1))).normalized(); arriba = l.cross(d).normalized(); r = p.rnd; F = r.uniform(0, 99); repollo = ancho > 0.2; tinte = r.uniform(0.8, 1.1)
-    for lado in (1, -1):
-        P, U, T = [], [], []
-        for i in range(8):
-            t = i / 7; w = ancho / 2 * (math.sin(math.pi * min(1, t * 0.86 + 0.1)) ** (0.55 if repollo else 0.8)) * (1 if t < 1 else 0.3)
-            for j in range(7):
-                s = (j - 3) / 3; onda = 0.12 * ancho * ruido(V((t * 4, s * 2, F))) * abs(s) * 2; curva = ancho * (0.34 * s * s + (0.25 if repollo else -0.3) * t * t)
-                c = a + d * t + l * s * w + arriba * (curva + onda + 0.0015 * lado); P.append(tuple(c)); U.append((c.x, c.y + c.z)); nervio = max(0, 1 - abs(s) / 0.12) + 0.45 * max(0, 1 - abs((t * 5 + abs(s) * 1.4) % 1 - 0.5) / 0.14) * (abs(s) > 0.1)
-                k = tinte * (0.55 + 0.4 * t) * (1 + 0.22 * nervio) * (1 if lado > 0 else 0.75); T.append((color[0] * k + 0.1 * nervio * repollo, color[1] * k, color[2] * k, 0))
-        p.rejilla(np.array(P).reshape(8, 7, 3), U, T, "cal", tuple(arriba * lado))
-    if repollo and ancho > 0.205: g = a + d * 0.1 + V((0, 0, 0.03)); hoja(p, g, g + d * 0.6 + V((0, 0, 0.09)), min(0.2001, ancho * 0.8), tuple(c * 1.12 for c in color))
 
 PIEZAS = {"huerto": (edificios.huerto, 61), "taller": (edificios.taller, 62), "enfermeria": (edificios.enfermeria, 63), "atalaya": (pueblo.atalaya, 71), "muralla": (pueblo.muralla, 72), "muralla-tramo": (pueblo.tramo, 73), "forja": (pueblo.forja, 74)}
 VISTAS = {"atalaya": (((14, -15, 13), (0, 0, 5), 50), ((7.5, -12.5, 1.75), (0, 0, 5.4), 28)), "muralla-tramo": (((7, -9, 6), (0, 0, 1.3), 50), ((2.6, -5, 1.75), (0, 0, 1.4), 30))}
@@ -107,8 +94,8 @@ def relleno(p, nombre):
 
 def hacer(nombre):
     empezar(); f, sem = PIEZAS[nombre]; r = random.Random(sem)
-    for m in (casas, edificios, pueblo): m.pared, m.dos_aguas, m.en_punta, m.barril, m.zocalo, m.tela, m.hoja, m.pinta, m.corazon = D.pared, D.dos_aguas, D.en_punta, D.barril, D.zocalo, tela, hoja, pinta, corazon
-    pueblo.colgar, pueblo.fuelle, pueblo.lancero, pueblo.bandera, edificios.pendon, edificios.ropa = colgar, fuelle, lancero, bandera, pendon, ropa
+    for m in (casas, edificios, pueblo): m.pared, m.dos_aguas, m.en_punta, m.barril, m.zocalo, m.tela, m.pinta, m.corazon = D.pared, D.dos_aguas, D.en_punta, D.barril, D.zocalo, tela, pinta, corazon
+    pueblo.colgar, pueblo.fuelle, pueblo.lancero, pueblo.bandera, edificios.pendon, edificios.ropa, edificios.repollo, edificios.tomatera = colgar, fuelle, lancero, bandera, pendon, ropa, repollo, tomatera
     p = CasaDetallada(r, nombre + "-detallada"); p.marco = None; p.encalada = False; f(p, r); p.marco = None; relleno(p, nombre); largo, fondo = (3.4, 0.4) if nombre == "muralla-tramo" else (2.8, 2.8)
     for _ in range(90):                               # hierba al borde del solar
         a, b = r.uniform(-1, 1), r.choice((-1, 1)); v = V((a * largo, b * (fondo + abs(r.gauss(0, 0.07))), 0)) if largo != fondo or r.random() < 0.5 else V((b * (largo + r.gauss(0, 0.06)), a * fondo, 0))

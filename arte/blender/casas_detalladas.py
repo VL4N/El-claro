@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import casas
 from muro_detallado import *
 
-MEZCLAS = {"piedra": "musgo", "madera": "musgo", "paja": "musgo", "barro": "cal", "cal": "cal", "hierro": None, "testa": None, "lino": None}; MATS = list(MEZCLAS)
-FOTOS.update(madera=("roble", 2.0), testa=("testa", 0.5), lino=("lino", 0.3))      # solo aquí: las livianas siguen con weathered_planks
+MEZCLAS = {"piedra": "musgo", "madera": "musgo", "paja": "musgo", "barro": "cal", "cal": "cal", "hierro": None, "testa": None, "lino": None, "hoja": None, "fruto": None}; MATS = list(MEZCLAS)
+FOTOS.update(madera=("roble", 2.0), testa=("testa", 0.5), lino=("lino", 0.3), hoja=("hoja", 1))      # solo aquí: las livianas siguen con weathered_planks
 MADERAS = ((0.42, 0.29, 0.19), (0.30, 0.205, 0.14), (0.52, 0.38, 0.25), (0.36, 0.27, 0.195), (0.46, 0.39, 0.32)); CANA = (0.60, 0.575, 0.53)      # tonos de viga, y el gris de la intemperie
 TODAS = {(e, s) for e in range(3) for s in (-1, 1)}
 
@@ -19,6 +19,9 @@ def tinta(color):
     return tuple(c ** 1.8 for c in color)
 
 def material(q, exportando=False):
+    if q == "fruto":                                  # cáscara lisa y brillante: el color es el del vértice
+        if q in bpy.data.materials: return bpy.data.materials[q]
+        m = bpy.data.materials.new(q); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.28; c = N.new("ShaderNodeVertexColor"); c.layer_name = "Color"; L.new(c.outputs[0], b.inputs["Base Color"]); return m
     if MEZCLAS[q] is None and q != "hierro": return material_foto(q)
     if q != "hierro": return material_foto(q) if exportando else material_mezcla(q, MEZCLAS[q])
     if "hierro" in bpy.data.materials: return bpy.data.materials["hierro"]
