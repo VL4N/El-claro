@@ -9,7 +9,8 @@ import casas_detalladas as D
 from casas_detalladas import *
 from pueblo import LANZAS
 from plantas import repollo, tomatera
-from telas import tela, corazon, pendon, bandera, ropa, tenido
+from telas import tela, corazon, pendon, bandera, tenido
+from espantapajaros import ropa, cabeza
 
 def pinta(p, color):
     """Colorea el último bloque liso, sin perder sus sombras."""
@@ -95,7 +96,7 @@ def relleno(p, nombre):
 def hacer(nombre):
     empezar(); f, sem = PIEZAS[nombre]; r = random.Random(sem)
     for m in (casas, edificios, pueblo): m.pared, m.dos_aguas, m.en_punta, m.barril, m.zocalo, m.tela, m.pinta, m.corazon = D.pared, D.dos_aguas, D.en_punta, D.barril, D.zocalo, tela, pinta, corazon
-    pueblo.colgar, pueblo.fuelle, pueblo.lancero, pueblo.bandera, edificios.pendon, edificios.ropa, edificios.repollo, edificios.tomatera = colgar, fuelle, lancero, bandera, pendon, ropa, repollo, tomatera
+    pueblo.colgar, pueblo.fuelle, pueblo.lancero, pueblo.bandera, edificios.pendon, edificios.ropa, edificios.cabeza, edificios.repollo, edificios.tomatera = colgar, fuelle, lancero, bandera, pendon, ropa, cabeza, repollo, tomatera
     p = CasaDetallada(r, nombre + "-detallada"); p.marco = None; p.encalada = False; f(p, r); p.marco = None; relleno(p, nombre); largo, fondo = (3.4, 0.4) if nombre == "muralla-tramo" else (2.8, 2.8)
     for _ in range(90):                               # hierba al borde del solar
         a, b = r.uniform(-1, 1), r.choice((-1, 1)); v = V((a * largo, b * (fondo + abs(r.gauss(0, 0.07))), 0)) if largo != fondo or r.random() < 0.5 else V((b * (largo + r.gauss(0, 0.06)), a * fondo, 0))

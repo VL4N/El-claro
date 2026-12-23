@@ -69,7 +69,7 @@ def pano(p, P, color, libre=(), roto=0.0, grueso=0.0016, fino=2, sem=1, orden=0)
     if hilos:
         o, d, l, g, t = (np.array(x) for x in zip(*hilos)); n = len(o); o = o - d * 0.004; filas = []
         for e in (0, 0.5, 1): c = o + d * g[:, None] * e - np.array([0, 0, 0.5]) * (g * e * e)[:, None]; filas += [c - l * 0.0007, c + l * 0.0007]
-        co = np.stack(filas, 1).reshape(-1, 3); k = np.arange(n)[:, None] * 6; q = np.concatenate([k + [0, 1, 3, 2], k + [2, 3, 5, 4]], 1).reshape(-1, 4); q = np.concatenate([q, q[:, ::-1]]); p.sumar(co, np.repeat(t, 6, 0), q, np.tile([[0.1, 0.1], [0.105, 0.1], [0.105, 0.15], [0.1, 0.15]], (len(q), 1)), "lino")
+        co = np.stack(filas, 1).reshape(-1, 3); k = np.arange(n)[:, None] * 6; q = np.concatenate([k + [0, 1, 3, 2], k + [2, 3, 5, 4]], 1).reshape(-1, 4); q = np.concatenate([q, q[:, ::-1] + 6 * n]); p.sumar(np.tile(co, (2, 1)), np.tile(np.repeat(t, 6, 0), (2, 1)), q, np.tile([[0.1, 0.1], [0.105, 0.1], [0.105, 0.15], [0.1, 0.15]], (len(q), 1)), "lino")
     return P
 
 def amarres(p, puntos, eje, r=0.05):
@@ -118,17 +118,3 @@ def bandera(p, x, y, z0, z1, color, largo=1.3):
     p.viga((x, y, z0), (x, y, z1), 0.07); P = malla(lambda a, b: V((x + 0.055 + largo * a, y + 0.02 * math.sin(a * 9), z1 - 0.1 - 0.85 * b * (1 - 0.35 * a) - 0.15 * a)), 0.035); b = P.shape[1]; paso = max(2, (b - 1) // 4); nudo = lambda i, j: i == 0 and (j % paso == 0 or j == b - 1)
     Q = caida(P, nudo, 0.0, ((1, -0.35, 0.12), VIENTO), 70, sem=int(largo * 10)); franja = tenido((0.86, 0.76, 0.52)); c = tenido(color); pano(p, Q, lambda a, b: franja if 0.44 < b < 0.56 else c, ("a1",), 0.16, sem=int(largo * 10)); amarres(p, [P[0, j] - [0.055, 0, 0] for j in range(b) if nudo(0, j)], (0, 0, 1), 0.043)
 VIENTO = 3000
-
-def ropa(p):
-    """Túnica vieja del espantapájaros: un saco colgado del palo, con mangas anchas y ruedo roto."""
-    c = tenido((0.52, 0.27, 0.17)); n = 60; filas = []
-    for i in range(27):
-        t = i / 26; r = []
-        for j in range(n + 1): g = 2 * math.pi * j / n; pliegue = 1 + 0.16 * t * math.sin(g * 9 + 1) + 0.06 * t * math.sin(g * 5); r.append(((0.25 + 0.10 * t) * math.cos(g) * pliegue, (0.055 + 0.17 * t) * math.sin(g) * pliegue, 1.47 + 0.02 * math.cos(g) - 0.86 * t))
-        filas.append(r)
-    pano(p, caida(np.array(filas), lambda i, j: i == 0, 0.02, ((0.6, -1, 0), 40), 50, tubo=True, sem=9), c, ("a1",), 0.13, fino=4, sem=9)
-    for s in (-1, 1):
-        filas = [[(s * (0.2 + 0.5 * i / 14), (0.06 + 0.05 * i / 14) * math.sin(2 * math.pi * j / 30), 1.40 + (0.055 + 0.03 * i / 14) * math.cos(2 * math.pi * j / 30) - 0.02 * i / 14) for j in range(31)] for i in range(15)]
-        pano(p, caida(np.array(filas), lambda i, j: i == 0 or j in (0, 1, 29), 0.02, None, 40, tubo=True, sem=11 + s), c, ("a1",), 0.05, fino=3, sem=11 + s); az = p.az
-        for _ in range(46): a = V((s * 0.62, az.normal(0, 0.03), 1.42 + az.normal(0, 0.025))); b = a + V((s * az.uniform(0.1, 0.26), az.normal(0, 0.05), az.normal(-0.04, 0.05))); l = V((0, 0.0022, 0.0012)); p.sumar([a - l, a + l, b + l * 0.4, b - l * 0.4], [(0.85, 0.75, 0.5, 0)] * 4, [[0, 1, 2, 3], [3, 2, 1, 0]], [(0.3, 0.3), (0.31, 0.3), (0.31, 0.35), (0.3, 0.35)] * 2, "paja")
-    amarres(p, [(0, 0, 1.52)], (0, 0, 1), 0.056)

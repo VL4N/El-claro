@@ -38,6 +38,12 @@ def pinta(p, color):
 
 def tabla(p, a, b, ancho, grueso=0.05, tono=0.9): p.viga(a, b, ancho, grueso, tono=tono)
 
+def cabeza(p):
+    """Cabeza y sombrero del espantapájaros."""
+    p.bloque((0, 0, 1.78), (0.3, 0.3, 0.34), foto="paja", tono=1.0, canto=0.08)
+    ala = [[Vector((r * math.cos(a), r * math.sin(a), z)) for a in [2 * math.pi * i / 8 for i in range(9)]] for r, z in ((0.4, 1.88), (0.19, 1.95), (0.1, 2.2), (0.01, 2.22))]
+    p.red(ala, lambda c: (c.x / PAJA, c.y / PAJA), lambda c: (0.95, 0.8, 0.5), "paja", lambda m: Vector((m.x, m.y, 0.3)))
+
 def ropa(p):
     """Túnica y mangas del espantapájaros."""
     tunica = lambda y: lambda a, b: Vector(((a - 0.5) * (0.62 + 0.35 * b), y * (0.1 + 0.16 * b), 1.5 - 0.85 * b))
@@ -94,9 +100,7 @@ def huerto(p, rnd):
     p.marco = Matrix.Translation((0, 0, 0.1)) @ Matrix.Rotation(0.5, 4, "Z") @ Matrix.Rotation(0.05, 4, "Y")       # espantapájaros
     p.viga((0, 0, 0), (0, 0, 1.75), 0.09); p.viga((-0.72, 0, 1.4), (0.72, 0, 1.44), 0.07)
     ropa(p)
-    p.bloque((0, 0, 1.78), (0.3, 0.3, 0.34), foto="paja", tono=1.0, canto=0.08)
-    ala = [[Vector((r * math.cos(a), r * math.sin(a), z)) for a in [2 * math.pi * i / 8 for i in range(9)]] for r, z in ((0.4, 1.88), (0.19, 1.95), (0.1, 2.2), (0.01, 2.22))]
-    p.red(ala, lambda c: (c.x / PAJA, c.y / PAJA), lambda c: (0.95, 0.8, 0.5), "paja", lambda m: Vector((m.x, m.y, 0.3)))
+    cabeza(p)
     p.marco = None
 
 def taller(p, rnd):

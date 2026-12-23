@@ -1,6 +1,6 @@
 """Pinta las texturas de la versión detallada: roble viejo, testa (el corte del tronco) y lino. Hechas aquí, sin fotos de nadie.
 
-Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|hoja|todas]
+Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|hoja|tierra|cantera|todas]
 roble: 0,5 m de ancho por 2 m de largo, con la veta vertical. testa: 0,5 x 0,5 m, con el centro del tronco en el medio. lino: 0,3 x 0,3 m.
 Las tres salen claras: el color de cada viga o paño lo pone el vértice. roble y lino se repiten sin costura.
 """
@@ -83,6 +83,37 @@ def hoja():
     nervio = np.maximum(medio, np.maximum(lado * 0.85, fino * 0.3)); luz = 0.46 + 0.03 * nube(n, n, 8, 8) + 0.02 * nube(n, n, 200, 200) + 0.03 * panza - 0.035 * red + 0.24 * nervio
     guardar("hoja", luz[..., None] * (np.array([0.95, 1.0, 0.9]) * (1 - nervio[..., None]) + np.array([1.08, 1.0, 0.95]) * nervio[..., None]), 0.004 * medio + 0.0022 * lado + 0.0005 * fino + 0.0014 * panza - 0.0003 * red, 0.52 + 0.1 * red + 0.05 * nube(n, n, 20, 20), 0.2 / n, 0.2 / n)
 
+def tierra():
+    """Tierra pisada con granos, piedritas, grietas finas y restos de raíz. 2 x 2 m, se repite sin costura."""
+    n = 2048; m = 2 / n; A = 0.0022 * nube(n, n, 24, 24) + 0.0012 * nube(n, n, 70, 70) + 0.0006 * nube(n, n, 200, 200) + 0.00025 * nube(n, n, 600, 600); humedo = nube(n, n, 4, 4) + 0.5 * nube(n, n, 14, 14); grumo = nube(n, n, 90, 90); fino = nube(n, n, 420, 420)
+    luz = 1 + 0.13 * grumo + 0.13 * fino - 0.17 * paso(0.0, 1.6, humedo) + 0.05 * nube(n, n, 9, 9); C = np.array([0.178, 0.136, 0.094]) * luz[..., None] * (1 + np.array([0.05, 0, -0.06]) * nube(n, n, 7, 7)[..., None]); g = nube(n, n, 13, 13) + 0.25 * nube(n, n, 60, 60); grieta = paso(0.030, 0.0, np.abs(g)) * paso(0.3, 1.1, nube(n, n, 5, 5)); A -= 0.003 * grieta; C *= (1 - 0.55 * grieta)[..., None]; R = 0.90 + 0.04 * fino - 0.10 * paso(0.4, 1.8, humedo)
+    for _ in range(15000):                                             # granos y piedritas, cada uno con su color
+        r = min(9.0, 1.1 + az.exponential(1.15)); cy, cx = az.uniform(0, n, 2); k = int(r * 1.6) + 2; iy = np.arange(int(cy) - k, int(cy) + k + 1); ix = np.arange(int(cx) - k, int(cx) + k + 1); a = az.uniform(0, 3.14); y, x = np.meshgrid(iy - cy, ix - cx, indexing="ij"); u = x * np.cos(a) + y * np.sin(a); v = (y * np.cos(a) - x * np.sin(a)) * az.uniform(1.1, 1.6)
+        d = np.hypot(u, v) / r * (1 + 0.12 * np.sin(np.arctan2(v, u) * 3 + cx)); q = np.ix_(iy % n, ix % n); s = paso(1.05, 0.80, d); som = paso(1.7, 1.0, d) * (1 - s) * 0.35; col = np.array([[0.36, 0.32, 0.26], [0.27, 0.20, 0.14], [0.20, 0.17, 0.14], [0.42, 0.38, 0.32]][az.integers(4)]) * az.uniform(0.7, 1.15)
+        C[q] = C[q] * (1 - som)[..., None] * (1 - s[..., None]) + col * s[..., None]; A[q] += s * r * m * 0.55 * np.sqrt(np.clip(1 - d ** 2 * 0.8, 0, 1)); R[q] = R[q] * (1 - s) + 0.75 * s
+    for _ in range(420):                                               # raicitas y pajitas
+        L = int(az.uniform(15, 60)); a = az.uniform(0, 6.28) + np.cumsum(az.normal(0, 0.07, L)); y, x = (az.uniform(0, n) + np.cumsum(np.sin(a))), (az.uniform(0, n) + np.cumsum(np.cos(a))); col = np.array([0.40, 0.29, 0.16]) * az.uniform(0.45, 1.05)
+        for w in (0, 1): q = (y.astype(int) % n, (x.astype(int) + w) % n); C[q] = col; A[q] += 0.0011
+    guardar("tierra", C, A, R, m, m)
+
+def cantera():
+    """Piedra de cantera labrada: grano, poros, golpes de cincel y costras de liquen. 1,5 x 1,5 m, se repite sin costura."""
+    n = 2048; m = 1.5 / n; grano = nube(n, n, 640, 640); medio = nube(n, n, 170, 170); ancho = nube(n, n, 40, 40); veta = nube(n, n, 5, 26); A = 0.00022 * grano + 0.00055 * medio + 0.0008 * ancho; luz = 1 + 0.10 * grano + 0.09 * medio + 0.06 * ancho + 0.05 * veta
+    C = np.array([0.345, 0.312, 0.250]) * luz[..., None] * (1 + np.array([0.06, 0.0, -0.08]) * nube(n, n, 6, 6)[..., None]); R = 0.90 + 0.03 * grano
+    def sello(cy, cx, k): iy = np.arange(int(cy) - k, int(cy) + k + 1); ix = np.arange(int(cx) - k, int(cx) + k + 1); y, x = np.meshgrid(iy - cy, ix - cx, indexing="ij"); return y, x, np.ix_(iy % n, ix % n)
+    for _ in range(1500):                                              # golpes de cincel: surcos cortos, casi paralelos
+        y, x, q = sello(*az.uniform(0, n, 2), 34); a = 0.75 + az.normal(0, 0.16); u = x * np.cos(a) + y * np.sin(a); v = y * np.cos(a) - x * np.sin(a); s = np.exp(-(v / 2.6) ** 2) * paso(1, 0.6, np.abs(u) / az.uniform(12, 32)) * az.uniform(0.3, 1); A[q] -= 0.0011 * s; C[q] *= (1 - 0.20 * s)[..., None]
+    zona = nube(n, n, 7, 7)
+    for _ in range(16000):                                             # poros: agrupados, unos pocos grandes
+        cy, cx = az.uniform(0, n, 2)
+        if zona[int(cy), int(cx)] < az.normal(0, 0.8): continue
+        r = min(11, 0.9 + az.exponential(1.5)); y, x, q = sello(cy, cx, int(r * 1.8) + 2); d = np.hypot(x, y * az.uniform(0.7, 1.4)) / r * (1 + 0.2 * np.sin(np.arctan2(y, x) * 3 + cx)); s = paso(1.1, 0.55, d); A[q] -= s * min(r, 5) * m * 0.75; C[q] *= (1 - 0.55 * s)[..., None]
+    for _ in range(5000):                                              # cristales claros y oscuros
+        r = az.uniform(0.8, 2.2); y, x, q = sello(*az.uniform(0, n, 2), 4); s = paso(1.1, 0.6, np.hypot(x, y) / r); C[q] *= (1 + s * az.choice([-0.35, 0.45]))[..., None]
+    for tono, umbral in (((0.52, 0.51, 0.43), 1.15), ((0.13, 0.125, 0.11), 1.35), ((0.42, 0.33, 0.13), 1.75)):       # liquen gris, negro y ocre
+        k = nube(n, n, 16, 16) + 0.55 * nube(n, n, 60, 60) + 0.25 * nube(n, n, 220, 220); s = paso(umbral, umbral + 0.35, k) * 0.7; C = C * (1 - s)[..., None] + np.array(tono) * (1 + 0.12 * grano)[..., None] * s[..., None]; A += 0.0004 * s
+    guardar("cantera", C, A, R, m, m)
+
 if __name__ == "__main__":
-    for q in (roble, testa, lino, hoja):
+    for q in (roble, testa, lino, hoja, tierra, cantera):
         if sys.argv[-1] in (q.__name__, "todas"): az = np.random.default_rng(7); q(); print("LISTO", q.__name__)

@@ -26,6 +26,24 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-23 · Sesión 59: espantapájaros y suelos detallados, para Unreal
+
+**Hecho**
+- Espantapájaros rehecho, a pedido del autor: cabeza de arpillera con costuras, un ojo de botón y otro de hilo, sombrero de paja trenzada, túnica con soga y remiendos, y manos de paja. Está en `espantapajaros.py`.
+- Los seis suelos del laberinto en versión detallada, con las mismas variantes que los livianos: losas gastadas, esquinas partidas, rajas, tierra, musgo y hierba en las juntas. La tallada lleva una greca y un laberinto redondo.
+- Correcciones señaladas por el autor: el palo atravesaba las mangas del espantapájaros y la paja atravesaba el cuello de la bolsa, y la tierra entre las losas se veía de mala calidad. Ahora la tierra es una capa aparte, con textura propia, piedritas y hojas secas.
+- La losa tallada parecía de plástico, según el autor. Rehecha con malla propia más fina, textura de cantera, cortes a filo, roturas y restos de pigmento rojo en los surcos.
+- Corregidos los flecos de las telas detalladas, que salían negros.
+
+**Decidido**
+- **Las piedras del borde son iguales en los seis suelos.** Motivo: así cualquier variante empalma con cualquier otra. Por eso las celdas no se giran.
+
+**Siguiente**
+- Detallar vivero, árboles, rocas, luces y corredores.
+- Probar una pieza en Unreal. **Todavía no se probó ninguna.**
+
+---
+
 ## 2026-12-22 · Sesión 58: versión detallada de los edificios, para Unreal
 
 Pedido del autor: mejorar la calidad de los modelos, porque después pasan a Unreal Engine. En la computadora del autor, con su Blender.

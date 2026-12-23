@@ -102,6 +102,8 @@ El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que c
 - El material `hierro` (yunques, martillos, lanzas) es metálico y no lleva foto.
 - `telas_y_maderas.py` pinta las texturas `roble`, `testa` (el corte del tronco) y `lino`. `telas.py` hace toldos, banderas, mantas y túnica: la caída sale de la física de Blender, ya quieta en el modelo. Si en Unreal se quieren banderas que se muevan, hay que ponerles tela allá.
 - En la versión detallada, el material `madera` usa `roble`, no `weathered_planks`. El color de cada viga, la pudrición y el óxido van en el vértice; los cantos rotos y los clavos son geometría.
+- `losa_detallada.py` hace los seis suelos: `-- exportar hundida`, y lo mismo con `limpia`, `musgo`, `levantada`, `tierra` y `tallada`. No girar las celdas: las piedras del borde son iguales en todas y así empalman.
+- `espantapajaros.py` hace el espantapájaros del huerto: cabeza, sombrero y ropa.
 - `plantas.py` hace los repollos y las tomateras. El material `fruto` es liso y toma su color del vértice.
 - La paja, la hierba y los hilos sueltos son hojas de una sola cara: en Unreal, material *Two Sided*. La paja trae normales propias (las del techo): al importar no hay que recalcularlas.
 - Con tanta geometría conviene activar Nanite. **Todavía no se probó en Unreal.**

@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import casas
 from muro_detallado import *
 
-MEZCLAS = {"piedra": "musgo", "madera": "musgo", "paja": "musgo", "barro": "cal", "cal": "cal", "hierro": None, "testa": None, "lino": None, "hoja": None, "fruto": None}; MATS = list(MEZCLAS)
+MEZCLAS = {"piedra": "musgo", "madera": "musgo", "paja": "musgo", "barro": "cal", "cal": "cal", "hierro": None, "testa": None, "lino": None, "hoja": None, "fruto": None, "losa": "musgo"}; MATS = list(MEZCLAS)
 FOTOS.update(madera=("roble", 2.0), testa=("testa", 0.5), lino=("lino", 0.3), hoja=("hoja", 1))      # solo aquí: las livianas siguen con weathered_planks
 MADERAS = ((0.42, 0.29, 0.19), (0.30, 0.205, 0.14), (0.52, 0.38, 0.25), (0.36, 0.27, 0.195), (0.46, 0.39, 0.32)); CANA = (0.60, 0.575, 0.53)      # tonos de viga, y el gris de la intemperie
 TODAS = {(e, s) for e in range(3) for s in (-1, 1)}
@@ -294,7 +294,7 @@ def hacer_detallada(n):
         else: t = r.uniform(0.04, 0.13); p.d.piedra(v + V((0, 0, t * 0.2)), (t * 1.4, t, t * 0.8), (0, 0, r.uniform(0, 6)), TODAS, (), (0.9, 0.88, 0.84), 5, 0)
     return p.terminar()
 
-def entregar(o, nombre, modo, lejos, cerca):
+def entregar(o, nombre, modo, lejos, cerca, suelo=0.0):
     """Pone los materiales, calcula la sombra, saca las vistas y exporta. lejos y cerca: (cámara, adónde mira, lente)."""
     for q in MATS: o.data.materials.append(material(q))
     sombrear(o, 0.7, 24 if modo == "exportar" else 8); print("LISTO", nombre, len(o.data.polygons) * 2, "triángulos", [round(x, 2) for x in o.dimensions], flush=True)
@@ -302,7 +302,7 @@ def entregar(o, nombre, modo, lejos, cerca):
         if modo not in (cual, "exportar"): continue
         for q in [q for q in bpy.data.objects if q != o]: bpy.data.objects.remove(q)      # `vista` pone sol, suelo y cámara cada vez
         if cual == "vista": persona(-2.9, -3.2)
-        vista(nombre + ("-cerca" if cual == "cerca" else ""), camara, mira, lente=lente, ancho=ancho, alto=alto, muestras=12)
+        vista(nombre + ("-cerca" if cual == "cerca" else ""), camara, mira, lente=lente, ancho=ancho, alto=alto, muestras=12, suelo=suelo)
     if modo == "exportar":
         for i, q in enumerate(MATS): o.data.materials[i] = material(q, True)
         os.makedirs(os.path.join(RAIZ, "modelos", "unreal"), exist_ok=True); ruta = os.path.join(RAIZ, "modelos", "unreal", nombre + ".gltf"); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
