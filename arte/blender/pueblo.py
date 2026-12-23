@@ -66,6 +66,17 @@ def lanza(p, a, b):
     p.viga(a, b, 0.06, tono=1, puntas=False); b = Vector(b); d = (b - Vector(a)).normalized()
     p.bloque(b + d * 0.14, (0.11, 0.05, 0.36), tono=0.5, canto=0.02, torcido=0.01, roto=0)
 
+# (x al pie, x arriba, distancia del pie al armero, largo): cada una apoyada a su manera
+LANZAS = ((0.93, 0.86, 0.42, 2.05), (1.16, 1.33, 0.55, 2.2), (1.55, 1.44, 0.36, 1.9), (1.83, 1.93, 0.6, 2.12), (2.2, 2.06, 0.47, 2.28))
+
+def apoyo(x0, x1, d, largo, gr):
+    """Pie y punta de una lanza de grosor gr que descansa en el travesaño del armero (y = -1.35, z = 1.1)."""
+    pie = Vector((x0, -1.4 - gr / 2 - d, 0.02)); toca = Vector((x0 + (x1 - x0) * 0.55, -1.4 - gr / 2, 1.1)); return pie, pie + (toca - pie).normalized() * largo
+
+def lancero(p, rnd):
+    p.viga((0.75, -1.35, 0), (0.75, -1.35, 1.15), 0.1); p.viga((2.35, -1.35, 0), (2.35, -1.35, 1.15), 0.1); p.viga((0.65, -1.35, 1.1), (2.45, -1.35, 1.1), 0.1)
+    for q in LANZAS: lanza(p, *apoyo(*q, 0.06))
+
 def muralla(p, rnd):
     """Puesto de guardia: un bastión de sillares con escalera, almenas y lanzas."""
     X0, X1, Y0, Y1, H = -2.2, 1.5, -0.6, 2.4, 2.8; filas = 4; h = H / filas; f = 0.6
@@ -93,8 +104,7 @@ def muralla(p, rnd):
     for z in (0.45, 1.3): p.viga((-1.0, Y0 - 0.12, z), (0.1, Y0 - 0.12, z), 0.1, 0.05, tono=0.7)
     p.bloque((-0.45, Y0 - 0.06, 1.92), (1.5, 0.32, 0.34), tono=0.9, canto=0.04)
     bandera(p, X0 + 0.55, Y1 - 0.9, H - 0.1, H + 2.9, (0.72, 0.3, 0.12), 1.5)
-    p.viga((0.75, -1.35, 0), (0.75, -1.35, 1.15), 0.1); p.viga((2.35, -1.35, 0), (2.35, -1.35, 1.15), 0.1); p.viga((0.65, -1.35, 1.1), (2.45, -1.35, 1.1), 0.1)    # lancero
-    for i in range(5): lanza(p, (0.92 + i * 0.31, -1.85, 0.02), (0.95 + i * 0.31, -1.18, 2.0 + rnd.uniform(-0.1, 0.1)))
+    lancero(p, rnd)
     for x, y, r in ((-1.75, -1.35, 0.42), (-2.3, -1.75, 0.36)):      # sillares para reparar
         p.bloque((x, y, 0.28), (0.9, 0.6, 0.55), giro=(0, 0, r), tono=0.85, ocultas={(2, -1)})
     p.bloque((-1.95, -1.5, 0.8), (0.85, 0.55, 0.5), giro=(0, 0, 0.9), tono=0.78)
@@ -121,6 +131,22 @@ def llave(p, o, largo, gx=0.0):
         p.bloque(c, t, foto="cal", canto=0.015, torcido=0, roto=0); pinta(p, ORO)
     p.marco = antes
 
+def colgar(p, v, z, d):
+    """Gancho desde la viga, en v, hasta la pieza colgada, cuyo eje pasa a la altura z y va en la dirección d."""
+    p.viga(v, (v.x, v.y, z), 0.04, tono=0.4, puntas=False)
+
+def fuelle(p):
+    """Acostado sobre x, con la boquilla hacia +x. El suelo queda en z = -0.75."""
+    cuero = (0.42, 0.25, 0.15); alto = lambda x: 0.28 - 0.15 * (x + 0.75)
+    for s in (-1, 1):
+        tabla(p, (-0.75, 0, 0.28 * s), (0.45, 0, 0.1 * s), 0.62, 0.06, 1.0); p.viga((-0.6, 0, 0.29 * s), (-1.1, 0, 0.36 * s), 0.07)
+        p.red([[Vector((x, s * y * w, z * alto(x))) for y, z in ((1, 1), (0.82, 0), (1, -1))] for x, w in ((-0.7, 0.3), (0.0, 0.3), (0.45, 0.22))], lambda c: (c.x / 2, c.z / 2), lambda c: cuero, "cal", (0, s, 0))
+    p.red([[Vector((-0.7 + (0.05 if z == 0 else 0), y, z * 0.27)) for z in (-1, 0, 1)] for y in (-0.3, 0.3)], lambda c: (c.y / 2, c.z / 2), lambda c: cuero, "cal", (-1, 0, 0))
+    p.viga((0.4, 0, 0), (1.15, 0, 0), 0.1, tono=0.5)
+    for x in (-0.45, 0.2):
+        z = -alto(x) - 0.07; p.viga((x, -0.3, z), (x, 0.3, z), 0.08)
+        for s in (-1, 1): p.viga((x, s * 0.26, -0.75), (x, s * 0.22, z), 0.08)
+
 def forja(p, rnd):
     cx, cy = -0.75, 0.95                                  # horno redondo de piedra con la boca encendida
     for k in range(6):
@@ -142,19 +168,14 @@ def forja(p, rnd):
         pinta(p, rnd.choice(((1, 0.55, 0.1), (1, 0.32, 0.05), (1, 0.75, 0.25), (0.15, 0.11, 0.1))))
     g = -math.pi / 4
     p.bloque(q(1.36, 0, 0.17), (0.5, 1.25, 0.34), giro=(0, 0, g), tono=0.6, ocultas={(2, -1)}); p.bloque(q(1.3, 0, 1.28), (0.56, 1.5, 0.32), giro=(0, 0, g), tono=0.8)        # umbral y dintel
-    p.marco = Matrix.Translation((-2.55, -0.55, 0.75)) @ Matrix.Rotation(0.95, 4, "Z")                                          # fuelle
-    for s in (-1, 1): tabla(p, (-0.75, 0, 0.12 * s + 0.16 * s), (0.45, 0, 0.1 * s), 0.62, 0.06, 1.0)
-    p.red([[Vector((x, y * w, z * (0.24 - 0.1 * (x + 0.75) / 1.2))) for y, z in ((1, 1), (0.82, 0), (1, -1))] for x, w in ((-0.7, 0.3), (0.0, 0.3), (0.45, 0.22))], lambda c: (c.x / 2, c.z / 2), lambda c: (0.42, 0.25, 0.15), "cal", (0, 1, 0))
-    p.red([[Vector((x, -y * w, z * (0.24 - 0.1 * (x + 0.75) / 1.2))) for y, z in ((1, 1), (0.82, 0), (1, -1))] for x, w in ((-0.7, 0.3), (0.0, 0.3), (0.45, 0.22))], lambda c: (c.x / 2, c.z / 2), lambda c: (0.42, 0.25, 0.15), "cal", (0, -1, 0))
-    p.viga((0.4, 0, 0), (1.0, 0, 0), 0.1, tono=0.5); p.marco = None
-    for x, y in ((-2.85, -0.75), (-2.3, -0.4)): p.viga((x, y, 0), (x, y, 0.5), 0.1)
+    p.marco = Matrix.Translation((-2.55, -0.55, 0.75)) @ Matrix.Rotation(0.95, 4, "Z"); fuelle(p); p.marco = None
     ax, ay = 1.35, -1.75                                  # yunque con la llave recién hecha
     p.viga((ax, ay, 0), (ax, ay, 0.55), 0.62, tono=0.95)
     for c, t in (((0, 0, 0.62), (0.46, 0.32, 0.14)), ((0, 0, 0.77), (0.26, 0.2, 0.18)), ((0.02, 0, 0.94), (0.86, 0.34, 0.18)), ((0.56, 0, 0.96), (0.32, 0.17, 0.11))):
         p.bloque((ax + c[0], ay + c[1], c[2]), t, tono=0.3, canto=0.02, torcido=0.005, roto=0)
     a, b = Vector((1.25, 0.25, 2.95)), Vector((2.75, 1.75, 2.95))      # letrero con la llave grande, de frente a la cámara
     p.viga((a.x, a.y, 0), (a.x, a.y, 3.15), 0.16); p.viga(a - (b - a) * 0.08, b, 0.12); p.viga((a.x, a.y, 2.25), a.lerp(b, 0.4), 0.09, puntas=False)
-    for k in (0.42, 0.88): v = a.lerp(b, k); p.viga(v, v - Vector((0, 0, 0.5)), 0.04, tono=0.4, puntas=False)
+    for k, z in ((0.42, 2.585), (0.88, 2.3)): colgar(p, a.lerp(b, k), z, (b - a).normalized())
     v = a.lerp(b, 0.42); llave(p, Matrix.Translation((v.x, v.y, 2.3)) @ Matrix.Rotation(math.pi / 4, 4, "Z"), 1.5)
     for i in range(14):                                   # montón de carbón
         a, r = rnd.uniform(0, 6.3), rnd.uniform(0, 0.55); p.bloque((-1.6 + r * math.cos(a), -2.3 + r * math.sin(a) * 0.8, 0.12 + (0.55 - r) * 0.5), (0.34, 0.3, 0.26), giro=(0, 0, a), tono=rnd.uniform(0.1, 0.2), canto=0.05, ocultas={(2, -1)})

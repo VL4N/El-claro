@@ -26,6 +26,30 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-22 · Sesión 58: versión detallada de los edificios, para Unreal
+
+Pedido del autor: mejorar la calidad de los modelos, porque después pasan a Unreal Engine. En la computadora del autor, con su Blender.
+
+**Hecho**
+- Versión detallada del primer muro, las tres casas, el huerto, el taller, la enfermería, la atalaya, el puesto de muralla, el tramo de muralla y la forja: entre 130.000 y 580.000 triángulos cada una, contra unos miles de las livianas. Paja hebra por hebra, barro caído que deja ver el entramado, piedra partida, madera rajada, hierro.
+- El autor vio que en la casa 3 una piedra tapaba la puerta. Corregido en la versión detallada: las piedras del zócalo se cortan al llegar a la puerta y cada una apoya en la de abajo.
+- También corregido al revisar: telas rosadas, yunques que parecían de piedra, luz por las juntas de los muros, mantas que flotaban.
+- Más correcciones señaladas por el autor: la llave de la forja cuelga de cadenas (antes un gancho no la tocaba y el otro la atravesaba), el fuelle está cerrado y tiene mangos, y las lanzas son redondas, distintas entre sí y se apoyan en el armero. La forma liviana también se corrigió en `pueblo.py`, pero no se volvió a exportar ni está en el juego.
+- Madera y telas rehechas, porque el autor las vio poco reales. Vigas labradas a hacha, con veta, anillos en las puntas y un tono distinto cada una. Toldos, banderas, mantas y túnica con tejido de lino, tintes apagados, bordes gastados y caída calculada con la física de Blender. Las texturas se pintan con `telas_y_maderas.py`; no se descargó nada. A pedido del autor, la madera quedó envejecida: fibra corta para que no parezca estirada, polilla, manchas, cantos saltados, base podrida en lo que toca el suelo y clavos con óxido.
+- Obra a medias: cimientos, andamio, escalera, herramientas y el movimiento `trabajar` ya están modelados. No están en el juego; lo que falta está en `arte/README.md`.
+
+**Decidido**
+- **Dos versiones de cada modelo.** El juego web sigue con las livianas; las detalladas son solo para Unreal. Motivo: el celular no puede con esa cantidad de geometría.
+- **La forma sale del mismo script en las dos.** Motivo: cambiar una medida cambia las dos y no se separan.
+- **Los archivos para Unreal no se suben a git** (`arte/modelos/unreal/`). Motivo: pesan decenas de MB cada uno y se vuelven a generar con el script.
+
+**Siguiente**
+- Detallar vivero, suelos, árboles, rocas, luces y corredores.
+- Probar una pieza en Unreal, en una computadora con tarjeta gráfica dedicada. **Todavía no se probó ninguna.**
+- Terminar la obra en el juego web.
+
+---
+
 ## 2026-12-16 · Sesión 57: el árbol pasa a ser una red de nodos
 
 Pedido del autor: cambiar el árbol de habilidades por algo como el de los juegos de rol con árbol pasivo, "pero tampoco tan extenso".

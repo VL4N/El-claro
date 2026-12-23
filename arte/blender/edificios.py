@@ -38,6 +38,18 @@ def pinta(p, color):
 
 def tabla(p, a, b, ancho, grueso=0.05, tono=0.9): p.viga(a, b, ancho, grueso, tono=tono)
 
+def ropa(p):
+    """Túnica y mangas del espantapájaros."""
+    tunica = lambda y: lambda a, b: Vector(((a - 0.5) * (0.62 + 0.35 * b), y * (0.1 + 0.16 * b), 1.5 - 0.85 * b))
+    for s in (-1, 1):
+        f = tunica(s); p.red([[f(i / 3, j / 3) for j in range(4)] for i in range(4)], lambda c: (c.x / 2, c.z / 2), lambda c: (0.72, 0.3, 0.2), "cal", (0, s, 0.1))
+        p.red([[Vector((s * x, y, 1.5 - abs(y) * 2.2 - (0.04 if x > 0.5 else 0))) for y in (-0.1, 0, 0.1)] for x in (0.2, 0.45, 0.66)], lambda c: (c.x / 2, c.y / 2), lambda c: (0.72, 0.3, 0.2), "cal", (0, 0, 1))
+        p.red([[Vector((s * x, y, z)) for y, z in ((-0.08, 1.46), (0.08, 1.46))] for x in (0.66, 0.85)], lambda c: (c.x / 3, c.y / 3), lambda c: (1, 0.9, 0.65), "paja", (0, 0, 1))
+
+def pendon(p, punto, color):
+    for s in (-1, 1):
+        p.red([[punto(i / 4, j / 2) + Vector((0, 0.008 * s, 0)) for j in range(3)] for i in range(5)], lambda c: (c.x / 2, c.z / 2), lambda c: color, "cal", (0, s, 0))
+
 def huerto(p, rnd):
     X0, X1, Y0, Y1 = -2.3, 2.3, -2.1, 2.1
     surcos = 5; w = (X1 - X0) / surcos; NY = 10; fase = 4.0
@@ -77,11 +89,7 @@ def huerto(p, rnd):
                 a, b = -B + B * i / 2, -B + B * (i + 1) / 2; p.viga((a - 0.1, -B - 0.07, z + rnd.uniform(-0.06, 0.06)), (b + 0.1, -B - 0.07, z + rnd.uniform(-0.06, 0.06)), 0.07, tono=rnd.uniform(0.85, 1), puntas=False)
     p.marco = Matrix.Translation((0, 0, 0.1)) @ Matrix.Rotation(0.5, 4, "Z") @ Matrix.Rotation(0.05, 4, "Y")       # espantapájaros
     p.viga((0, 0, 0), (0, 0, 1.75), 0.09); p.viga((-0.72, 0, 1.4), (0.72, 0, 1.44), 0.07)
-    tunica = lambda y: lambda a, b: Vector(((a - 0.5) * (0.62 + 0.35 * b), y * (0.1 + 0.16 * b), 1.5 - 0.85 * b))
-    for s in (-1, 1):
-        f = tunica(s); p.red([[f(i / 3, j / 3) for j in range(4)] for i in range(4)], lambda c: (c.x / 2, c.z / 2), lambda c: (0.72, 0.3, 0.2), "cal", (0, s, 0.1))
-        p.red([[Vector((s * x, y, 1.5 - abs(y) * 2.2 - (0.04 if x > 0.5 else 0))) for y in (-0.1, 0, 0.1)] for x in (0.2, 0.45, 0.66)], lambda c: (c.x / 2, c.y / 2), lambda c: (0.72, 0.3, 0.2), "cal", (0, 0, 1))
-        p.red([[Vector((s * x, y, z)) for y, z in ((-0.08, 1.46), (0.08, 1.46))] for x in (0.66, 0.85)], lambda c: (c.x / 3, c.y / 3), lambda c: (1, 0.9, 0.65), "paja", (0, 0, 1))
+    ropa(p)
     p.bloque((0, 0, 1.78), (0.3, 0.3, 0.34), foto="paja", tono=1.0, canto=0.08)
     ala = [[Vector((r * math.cos(a), r * math.sin(a), z)) for a in [2 * math.pi * i / 8 for i in range(9)]] for r, z in ((0.4, 1.88), (0.19, 1.95), (0.1, 2.2), (0.01, 2.22))]
     p.red(ala, lambda c: (c.x / PAJA, c.y / PAJA), lambda c: (0.95, 0.8, 0.5), "paja", lambda m: Vector((m.x, m.y, 0.3)))
@@ -176,8 +184,7 @@ def enfermeria(p, rnd):
     barril(p, -2.55, -0.75, 0.22, 0.45)
     p.viga((-2.65, -2.6, 0), (-2.65, -2.6, 3.3), 0.09); p.viga((-2.65, -2.6, 3.2), (-1.85, -2.6, 3.2), 0.05)             # bandera
     paño = lambda a, b: Vector((-2.58 + 0.7 * a, -2.6 - 0.05 * math.sin(a * 5), 3.17 - 0.95 * b))
-    for s in (-1, 1):
-        p.red([[paño(i / 4, j / 2) + Vector((0, 0.008 * s, 0)) for j in range(3)] for i in range(5)], lambda c: (c.x / 2, c.z / 2), lambda c: ROJO, "cal", (0, s, 0))
+    pendon(p, paño, ROJO)
     corazon(p, paño, 0.5, 0.5, 0.3, 0.27, (1, 0.98, 0.93), (0, -0.022, 0), (0, -1, 0))
 
 if __name__ == "__main__":

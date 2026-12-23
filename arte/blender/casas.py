@@ -169,6 +169,10 @@ def caja_paredes(p, X, Y, alto, foto, pico=0.0):
     if pico:
         for s in (-1, 1): pared(p, (s * X, -s * Y), (s * X, s * Y), alto, "madera", base=alto, tono=1.0, pico=pico)
 
+def toldo(p, tela, raya):
+    for lado, k in ((1, 1.0), (-1, 0.4)):
+        p.red([[tela(i, j) + Vector((0, 0, 0.012 * lado)) for j in range(5)] for i in range(6)], lambda c: (c.y / 2, c.x / 2), lambda c: tuple(q * k for q in raya(c)), "barro", (0, 0, lado))
+
 def hacer(n):
     empezar(); rnd = random.Random(40 + n); p = Casa(rnd, "Casa"); p.marco = None
     R4 = Matrix.Rotation(math.pi / 2, 4, "Z")
@@ -202,8 +206,7 @@ def hacer(n):
         def tela(i, j):
             a, b = i / 5, j / 4; return Vector((x0 + (x1 + 0.12 - x0) * a, y0 - 0.1 + (y1 - y0 + 0.2) * b, 2.2 - 0.38 * a - 0.16 * math.sin(math.pi * a) * (0.6 + 0.4 * math.sin(math.pi * b))))
         raya = lambda c: (1.0, 0.5, 0.36) if round((c.y - y0 + 0.1) / ((y1 - y0 + 0.2) / 4)) % 2 else (1.0, 0.92, 0.85)
-        for lado, k in ((1, 1.0), (-1, 0.4)):
-            p.red([[tela(i, j) + Vector((0, 0, 0.012 * lado)) for j in range(5)] for i in range(6)], lambda c: (c.y / 2, c.x / 2), lambda c: tuple(q * k for q in raya(c)), "barro", (0, 0, lado))
+        toldo(p, tela, raya)
         barril(p, 1.75, 0.45); barril(p, 2.3, 0.2, 0.25, 0.65)
         for c, t in (((1.75, -0.75, 0.3), 0.6), ((2.25, -1.1, 0.22), 0.44), ((1.8, -0.8, 0.8), 0.38)):
             g = rnd.uniform(-0.3, 0.3)

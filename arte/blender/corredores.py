@@ -1,6 +1,6 @@
 """Corredores: tres cuerpos según su rasgo (rápido, fuerte, buen ojo). Miden 1,7 a 1,85 m y miran hacia -y.
 
-Uso:  blender --background --python arte/blender/corredores.py -- [vista|cerca|arriba|exportar|quieto|caminar|correr|cargar|caer|llevado|esperar|anciano]
+Uso:  blender --background --python arte/blender/corredores.py -- [vista|cerca|arriba|exportar|quieto|caminar|correr|cargar|caer|llevado|esperar|anciano|trabajar]
 La ropa va en capas de tubos que se solapan. Cada capa sigue las articulaciones de `medidas`, que serán los huesos.
 Lo que lleva el color del corredor se ve desde arriba: túnica, pañuelo, capa o manto.
 """
@@ -438,12 +438,20 @@ def caer(t, r):
     suelo = {"pelvis": (86, 0, 10), "thigh_l": (5, 16, 8), "thigh_r": (-1, 5, 4), "calf_l": (-20, 0, 0), "calf_r": (-5, 0, 0), "foot_l": (-58, 0, 0), "foot_r": (-58, 0, 0), "spine_01": (2, 0, 3), "spine_03": (1, 0, 5), "head": (-6, 0, 58),
              "upperarm_l": (170, 22, 0), "upperarm_r": (-2, 34, 0), "lowerarm_l": (6, 18, 0), "lowerarm_r": (5, 0, 0), "hand_l": (0, 0, 0), "hand_r": (0, 0, 0)}
     return mezcla([(0, q), (0.22, flojo), (0.5, rodillas), (0.86, suelo), (1, suelo)], t), 0
+def trabajar(t, r):
+    """Golpea con la herramienta de la mano derecha; con la izquierda sostiene la pieza. El golpe cae en t = 0,62."""
+    a = r["brazo"]
+    pie = {"pelvis": (6, 0, -6), "thigh_l": (26, 2, 4), "calf_l": (-30, 0, 0), "foot_l": (-2, 0, 0), "thigh_r": (-8, 3, 8), "calf_r": (-18, 0, 0), "foot_r": (20, 0, 0), "upperarm_l": (38, a + 2, 0), "lowerarm_l": (52, 0, 22), "hand_l": (8, 0, 0)}
+    arriba = {**pie, "spine_01": (2, 0, -8), "spine_03": (0, 0, -14), "head": (2, 0, 16), "upperarm_r": (72, a + 12, 0), "lowerarm_r": (104, 0, 8), "hand_r": (-14, 0, 0)}
+    golpe = {**pie, "spine_01": (13, 0, 5), "spine_03": (12, 0, 9), "head": (-4, 0, -8), "upperarm_r": (52, a + 2, 0), "lowerarm_r": (34, 0, 14), "hand_r": (16, 0, 0)}
+    rebote = {**golpe, "spine_01": (11, 0, 3), "spine_03": (9, 0, 5), "lowerarm_r": (50, 0, 12), "hand_r": (4, 0, 0)}
+    return mezcla([(0, rebote), (0.4, arriba), (0.5, arriba), (0.62, golpe), (0.7, golpe), (1, rebote)], t), 0
 def llevado(t, r):
     """Doblado sobre el hombro de quien lo rescata. El juego lo sube a su altura."""
     w = sen(PI2 * t) * 4
     return {"pelvis": (62, 0, 0), "spine_01": (38, 0, 0), "spine_03": (34, 0, 0), "head": (22 + w, 0, 8), "thigh_l": (44 + w, 0, 0), "thigh_r": (38 - w, 0, 0), "calf_l": (-18, 0, 0), "calf_r": (-24, 0, 0), "foot_l": (-30, 0, 0), "foot_r": (-30, 0, 0),
             "upperarm_l": (46 + w, -6, 0), "upperarm_r": (40 - w, -6, 0), "lowerarm_l": (10, 0, 0), "lowerarm_r": (14, 0, 0)}, 0
-MOVIMIENTOS = {"quieto": (quieto, 4.0, 10), "caminar": (caminar, 1.0, 30), "correr": (correr, 0.6, 40), "cargar": (cargar, 0.75, 32), "caer": (caer, 1.3, 30), "esperar": (esperar, 4.0, 10), "anciano": (anciano, 5.0, 8), "llevado": (llevado, 1.0, 12)}      # función, segundos y cuadros por segundo
+MOVIMIENTOS = {"quieto": (quieto, 4.0, 10), "caminar": (caminar, 1.0, 30), "correr": (correr, 0.6, 40), "cargar": (cargar, 0.75, 32), "caer": (caer, 1.3, 30), "esperar": (esperar, 4.0, 10), "anciano": (anciano, 5.0, 8), "llevado": (llevado, 1.0, 12), "trabajar": (trabajar, 1.1, 30)}      # función, segundos y cuadros por segundo
 
 def poner(a, r, pose, sube=0.0):
     k = r["alto"]; R = Matrix.Rotation

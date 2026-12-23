@@ -90,3 +90,26 @@ python juego/herramientas-empaquetar.py
 ```
 
 El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que correrlo cada vez que cambia una pieza. El juego los carga al abrir la vista 3D; si no puede, usa formas simples.
+
+## Versión detallada, para Unreal
+
+- `muro_detallado.py` es la primera pieza: 560.854 triángulos, contra unos 2.000 del liviano. Las fracturas, grietas y bordes gastados son geometría. Comparación en `vistas/muro-antes-despues.jpg`.
+- `-- exportar 1` escribe `modelos/unreal/muro-detallado-1.gltf`. Pesa 21 MB, por eso esa carpeta no se sube a git: se vuelve a generar con el script. **No va en el juego web.**
+- El alfa del color de vértice dice cuánto musgo hay. Importado sin más, se ve solo la piedra: en Unreal hay que armar un material que mezcle las fotos `piedra` y `musgo` con ese alfa, como `material_mezcla`.
+- `casas_detalladas.py` hace las tres casas: `-- vista 1` y `-- cerca 1` sacan una vista cada una, `-- exportar 1` saca las dos y escribe `modelos/unreal/casa-detallada-1.gltf`. La forma sigue saliendo de `casas.py`; ahí se cambia una medida y cambia en las dos versiones.
+- En las casas el alfa mezcla la segunda foto de cada material: musgo en `piedra`, `madera` y `paja`; cal en `barro`.
+- `edificios_detallados.py` hace los demás: `-- exportar huerto`, y lo mismo con `taller`, `enfermeria`, `atalaya`, `muralla`, `muralla-tramo` y `forja`. La forma sale de `edificios.py` y `pueblo.py`. Van a tamaño completo: el juego web los achica a la mitad, salvo el tramo.
+- El material `hierro` (yunques, martillos, lanzas) es metálico y no lleva foto.
+- `telas_y_maderas.py` pinta las texturas `roble`, `testa` (el corte del tronco) y `lino`. `telas.py` hace toldos, banderas, mantas y túnica: la caída sale de la física de Blender, ya quieta en el modelo. Si en Unreal se quieren banderas que se muevan, hay que ponerles tela allá.
+- En la versión detallada, el material `madera` usa `roble`, no `weathered_planks`. El color de cada viga, la pudrición y el óxido van en el vértice; los cantos rotos y los clavos son geometría.
+- La paja, la hierba y los hilos sueltos son hojas de una sola cara: en Unreal, material *Two Sided*. La paja trae normales propias (las del techo): al importar no hay que recalcularlas.
+- Con tanta geometría conviene activar Nanite. **Todavía no se probó en Unreal.**
+
+## En curso: la obra
+
+`obra.py` ya exporta cimientos, tramo de andamio, escalera, tres montones de material, martillo y hacha. `corredores.py` tiene el movimiento `trabajar`. **Todavía no están en el juego.** Falta:
+
+1. En `trabajar`, separar más el brazo derecho al levantarlo: el martillo del cuerpo rápido pasa pegado a la cara.
+2. Exportar de nuevo `corredores.py`, y sumar las piezas `obra-*` a `empaquetar_web.py` y `martillo` y `hacha` a `empaquetar_corredores.py` (rígidas, como `equipo`, pero del hueso `hand_r`).
+3. En `juego/index.html`, cambiar las cajas de la obra por los modelos: tramos de 1,9 m apilados hasta la altura de las paredes, girados un cuarto de vuelta cada uno, y sin andamio en el huerto. Usar `trabajar` en vez de la inclinación; hacha para talar, martillo para lo demás.
+4. Probar a 390 px, medir y anotar en la bitácora.
