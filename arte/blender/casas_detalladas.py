@@ -296,16 +296,19 @@ def hacer_detallada(n):
 
 def entregar(o, nombre, modo, lejos, cerca, suelo=0.0):
     """Pone los materiales, calcula la sombra, saca las vistas y exporta. lejos y cerca: (cámara, adónde mira, lente)."""
-    for q in MATS: o.data.materials.append(material(q))
-    sombrear(o, 0.7, 24 if modo == "exportar" else 8); print("LISTO", nombre, len(o.data.polygons) * 2, "triángulos", [round(x, 2) for x in o.dimensions], flush=True)
+    obs = o if isinstance(o, list) else [o]           # el arco trae dos objetos: marco y puerta
+    for o in obs:
+        for q in MATS: o.data.materials.append(material(q))
+        sombrear(o, 0.7, 24 if modo == "exportar" else 8); print("LISTO", nombre, o.name, len(o.data.polygons) * 2, "triángulos", [round(x, 2) for x in o.dimensions], flush=True)
     for cual, (camara, mira, lente), ancho, alto in (("cerca", cerca, 800, 560), ("vista", lejos, 640, 640)):
         if modo not in (cual, "exportar"): continue
-        for q in [q for q in bpy.data.objects if q != o]: bpy.data.objects.remove(q)      # `vista` pone sol, suelo y cámara cada vez
+        for q in [q for q in bpy.data.objects if q not in obs]: bpy.data.objects.remove(q)      # `vista` pone sol, suelo y cámara cada vez
         if cual == "vista": persona(-2.9, -3.2)
         vista(nombre + ("-cerca" if cual == "cerca" else ""), camara, mira, lente=lente, ancho=ancho, alto=alto, muestras=12, suelo=suelo)
     if modo == "exportar":
-        for i, q in enumerate(MATS): o.data.materials[i] = material(q, True)
-        os.makedirs(os.path.join(RAIZ, "modelos", "unreal"), exist_ok=True); ruta = os.path.join(RAIZ, "modelos", "unreal", nombre + ".gltf"); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+        for o in obs:
+            for i, q in enumerate(MATS): o.data.materials[i] = material(q, True)
+        os.makedirs(os.path.join(RAIZ, "modelos", "unreal"), exist_ok=True); ruta = os.path.join(RAIZ, "modelos", "unreal", nombre + ".gltf"); bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in obs]
         bpy.ops.export_scene.gltf(filepath=ruta, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_keep_originals=True, export_vertex_color="ACTIVE"); print("LISTO", nombre, os.path.getsize(ruta[:-5] + ".bin") // 1024, "KB")
 
 if __name__ == "__main__":

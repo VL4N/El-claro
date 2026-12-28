@@ -102,6 +102,10 @@ El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que c
 - El material `hierro` (yunques, martillos, lanzas) es metálico y no lleva foto.
 - `telas_y_maderas.py` pinta las texturas `roble`, `testa` (el corte del tronco) y `lino`. `telas.py` hace toldos, banderas, mantas y túnica: la caída sale de la física de Blender, ya quieta en el modelo. Si en Unreal se quieren banderas que se muevan, hay que ponerles tela allá.
 - En la versión detallada, el material `madera` usa `roble`, no `weathered_planks`. El color de cada viga, la pudrición y el óxido van en el vértice; los cantos rotos y los clavos son geometría.
+- `muros_detallados.py` hace los demás muros y lo que los acompaña: `-- exportar nicho`, y lo mismo con `gigante`, `cornisa`, `derrumbe`, `musgo`, `bajo`, `arco`, `monton`, `pesado`, `marca-clara` y `marca-borrosa`. El arco trae dos nodos, `Arco` y `Puerta`, igual que el liviano: para abrirlo se baja la puerta 5,6 m.
+- Con `-2` al final sale la segunda versión, con otras piedras y otro desgaste: `-- exportar nicho-2`. Vale para todos menos el arco y las marcas. En los suelos hay hasta `limpia-4`, y una segunda de `musgo`, `hundida`, `levantada` y `tierra`.
+- `piedras.py` hace la piedra suelta partida, la de los escombros y el cascote.
+- `pasillo.py` arma un pedazo de laberinto con lo exportado (`-- adentro` o `-- arriba`) y muestra la regla para repartir las piezas: ninguna se repite a dos celdas o menos, los muros se giran al azar en cuatro posiciones y los suelos no se giran.
 - `losa_detallada.py` hace los seis suelos: `-- exportar hundida`, y lo mismo con `limpia`, `musgo`, `levantada`, `tierra` y `tallada`. No girar las celdas: las piedras del borde son iguales en todas y así empalman.
 - `espantapajaros.py` hace el espantapájaros del huerto: cabeza, sombrero y ropa.
 - `plantas.py` hace los repollos y las tomateras. El material `fruto` es liso y toma su color del vértice.

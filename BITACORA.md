@@ -26,6 +26,27 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-28 · Sesión 60: el resto del laberinto detallado, y que no se repita
+
+**Hecho**
+- Versión detallada de todo lo que faltaba del laberinto (`muros_detallados.py`): muro gigante, con cornisa, con nicho, derrumbado, con musgo y hiedra, y muro bajo; el arco con su puerta, los dos escombros y las dos marcas. Lo tallado lleva grecas, laberintos y una escritura inventada, con restos de pigmento.
+- El autor señaló que las piedras de los escombros parecían de plástico. Rehechas desde cero (`piedras.py`): caras planas de rotura, cantos saltados, poros, grano fino y un color distinto para la cara vieja, la rotura y el canto gastado. Se acomodan con la física de Blender, así apoyan unas en otras.
+- El autor pidió que ni el suelo ni las paredes se vuelvan repetitivos:
+  - Cada suelo tiene ahora su propio trazado de losas. Antes los seis compartían el mismo dibujo, que además se repetía cada 2 m.
+  - Hay trece suelos en vez de seis, y dos versiones de cada muro, del muro bajo y de los escombros. Con los tres muros de sillares son trece muros.
+  - `pasillo.py` arma un pedazo de laberinto con las piezas exportadas, para mirar si algo se repite.
+- Corregido: la tierra de relleno asomaba por el medio del nicho.
+
+**Decidido**
+- **Una pieza no se repite a dos celdas o menos, y los muros se giran al azar en cuatro posiciones.** Motivo: así cada muro se ve de cuatro maneras sin pesar más. Los suelos no se giran, porque empalman por sus bordes.
+- **El pigmento de las marcas es azul y el de todo lo demás, rojo.** Motivo: el azul ya identifica a las marcas en el juego y no conviene repetirlo.
+
+**Siguiente**
+- Detallar vivero, árboles, rocas, luces y corredores.
+- Probar una pieza en Unreal, en una computadora con placa de video dedicada.
+
+---
+
 ## 2026-12-23 · Sesión 59: espantapájaros y suelos detallados, para Unreal
 
 **Hecho**
