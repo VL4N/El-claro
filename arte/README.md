@@ -93,7 +93,7 @@ El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que c
 
 ## Versión detallada, para Unreal
 
-- `muro_detallado.py` es la primera pieza: 560.854 triángulos, contra unos 2.000 del liviano. Las fracturas, grietas y bordes gastados son geometría. Comparación en `vistas/muro-antes-despues.jpg`.
+- `muro_detallado.py` es la primera pieza: 560.854 triángulos, contra unos 2.000 del liviano. Las fracturas, grietas y bordes gastados son geometría. Comparación en `vistas/muro-antes-despues.jpg`. Se exporta con `muros_detallados.py -- exportar 1` (o `2`, `3`), que le agrega la hierba nueva.
 - `-- exportar 1` escribe `modelos/unreal/muro-detallado-1.gltf`. Pesa 21 MB, por eso esa carpeta no se sube a git: se vuelve a generar con el script. **No va en el juego web.**
 - El alfa del color de vértice dice cuánto musgo hay. Importado sin más, se ve solo la piedra: en Unreal hay que armar un material que mezcle las fotos `piedra` y `musgo` con ese alfa, como `material_mezcla`.
 - `casas_detalladas.py` hace las tres casas: `-- vista 1` y `-- cerca 1` sacan una vista cada una, `-- exportar 1` saca las dos y escribe `modelos/unreal/casa-detallada-1.gltf`. La forma sigue saliendo de `casas.py`; ahí se cambia una medida y cambia en las dos versiones.
@@ -105,11 +105,14 @@ El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que c
 - `muros_detallados.py` hace los demás muros y lo que los acompaña: `-- exportar nicho`, y lo mismo con `gigante`, `cornisa`, `derrumbe`, `musgo`, `bajo`, `arco`, `monton`, `pesado`, `marca-clara` y `marca-borrosa`. El arco trae dos nodos, `Arco` y `Puerta`, igual que el liviano: para abrirlo se baja la puerta 5,6 m.
 - Con `-2` al final sale la segunda versión, con otras piedras y otro desgaste: `-- exportar nicho-2`. Vale para todos menos el arco y las marcas. En los suelos hay hasta `limpia-4`, y una segunda de `musgo`, `hundida`, `levantada` y `tierra`.
 - `piedras.py` hace la piedra suelta partida, la de los escombros y el cascote.
+- `bosque_detallado.py` hace la naturaleza: `-- exportar encina`, y lo mismo con `pino`, `joven`, `tocon`, `roca-1` a `roca-3` y `mata-1` a `mata-3`. Los árboles tienen un segundo ejemplar con `-2`. El material `follaje` va en Unreal como *Two Sided Foliage*, para que la luz atraviese las hojas.
+- La hierba de todas las piezas sale de `mata()`, en `casas_detalladas.py`.
+- `efectos.py` dibuja la muestra de luz (`vistas/efecto-*.png`). Primero `-- armar escena.blend` y después `-- todo escena.blend`. Los modelos solo llevan el color, el relieve y la rugosidad; el resto se activa en Unreal: reflejos con *Lumen*, brillo con *Bloom*, rayos de luz con *Exponential Height Fog* y *Volumetric Fog*, y color con un *Post Process Volume*.
 - `pasillo.py` arma un pedazo de laberinto con lo exportado (`-- adentro` o `-- arriba`) y muestra la regla para repartir las piezas: ninguna se repite a dos celdas o menos, los muros se giran al azar en cuatro posiciones y los suelos no se giran.
 - `losa_detallada.py` hace los seis suelos: `-- exportar hundida`, y lo mismo con `limpia`, `musgo`, `levantada`, `tierra` y `tallada`. No girar las celdas: las piedras del borde son iguales en todas y así empalman.
 - `espantapajaros.py` hace el espantapájaros del huerto: cabeza, sombrero y ropa.
 - `plantas.py` hace los repollos y las tomateras. El material `fruto` es liso y toma su color del vértice.
-- La paja, la hierba y los hilos sueltos son hojas de una sola cara: en Unreal, material *Two Sided*. La paja trae normales propias (las del techo): al importar no hay que recalcularlas.
+- La paja y los hilos sueltos son hojas de una sola cara: en Unreal, material *Two Sided*. La paja trae normales propias (las del techo): al importar no hay que recalcularlas.
 - Con tanta geometría conviene activar Nanite. **Todavía no se probó en Unreal.**
 
 ## En curso: la obra

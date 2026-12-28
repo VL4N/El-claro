@@ -17,16 +17,19 @@ def perlin(P):
             for c in (0, 1): h = _t[_t[_t[i[..., 0] + a] + i[..., 1] + b] + i[..., 2] + c]; s = s + ((_g[h] * (f - np.array([a, b, c]))).sum(-1)) * (u[..., 0] if a else 1 - u[..., 0]) * (u[..., 1] if b else 1 - u[..., 1]) * (u[..., 2] if c else 1 - u[..., 2])
     return s * 1.7
 
-def roca(p, r, centro, tam, giro=(0, 0, 0), cortes=5, tinte=(0.95, 0.94, 0.86), musgo=0.0, labrada=0.6, paso_m=0.02, piso=True):
+def roca(p, r, centro, tam, giro=(0, 0, 0), cortes=5, tinte=(0.95, 0.94, 0.86), musgo=0.0, labrada=0.6, paso_m=0.02, piso=True, tope=64, redonda=False):
     """labrada: qué parte de las caras de la caja conserva la talla del sillar; el resto es rotura. piso: se mancha de tierra abajo."""
     az = np.random.default_rng(r.randrange(10 ** 9)); h = np.array(tam) / 2; S = az.uniform(-80, 80, 3); chica = min(1.0, float(h.min()) / 0.12); N, D, F = [], [], []
     for e in range(3):
         for sg in (-1, 1): n = np.zeros(3); n[e] = sg; n += az.normal(0, 0.045, 3); n /= np.linalg.norm(n); N.append(n); D.append((np.abs(n) * h).sum() * az.uniform(0.86, 0.94)); F.append(az.random() > labrada)
-    for _ in range(cortes):                       # roturas: la mayoría se come un canto o una esquina
+    if redonda:                                   # peñasco: muchas caras repartidas alrededor, sin restos de la caja
+        N, D, F = [], [], []; k = np.arange(20) + 0.5; z = 1 - k / 10; a = k * 2.39996 + az.uniform(0, 6); q = np.stack([np.cos(a) * np.sqrt(1 - z * z), np.sin(a) * np.sqrt(1 - z * z), z], 1) + az.normal(0, 0.22, (20, 3))
+        for n in q / np.linalg.norm(q, axis=1)[:, None]: N.append(n); D.append(np.linalg.norm(n * h) * az.uniform(0.70, 0.98)); F.append(az.random() < 0.75)
+    for _ in range(0 if redonda else cortes):                       # roturas: la mayoría se come un canto o una esquina
         n = az.choice([-1, 1], 3) * az.uniform(0.35, 1, 3); k = az.integers(3)
         if az.random() < 0.6: n[k] *= 0.12
         n = n / h ** 0.6; n /= np.linalg.norm(n); D.append((np.abs(n) * h).sum() * az.uniform(0.62, 0.88)); N.append(n); F.append(True)
-    N, D, F = np.array(N), np.array(D), np.array(F, float); giros, corre = az.uniform(0, 6.28, len(N)), az.random((len(N), 2)); R = np.array((Matrix.Rotation(giro[2], 3, "Z") @ Matrix.Rotation(giro[1], 3, "Y") @ Matrix.Rotation(giro[0], 3, "X"))); m = int(np.clip(2 * h.max() / paso_m, 7, 64)); g = np.tan(np.linspace(-1, 1, m + 1) * 0.72) / math.tan(0.72); Q, CF, n0 = [], [], 0
+    N, D, F = np.array(N), np.array(D), np.array(F, float); giros, corre = az.uniform(0, 6.28, len(N)), az.random((len(N), 2)); R = np.array((Matrix.Rotation(giro[2], 3, "Z") @ Matrix.Rotation(giro[1], 3, "Y") @ Matrix.Rotation(giro[0], 3, "X"))); m = int(np.clip(2 * h.max() / paso_m, 7, tope)); g = np.tan(np.linspace(-1, 1, m + 1) * 0.72) / math.tan(0.72); Q, CF, n0 = [], [], 0
     for e in range(3):
         a, b = (e + 1) % 3, (e + 2) % 3
         for sg in (-1, 1):

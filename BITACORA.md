@@ -26,6 +26,25 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-28 · Sesión 61: árboles, rocas y hierba detallados, para Unreal
+
+**Hecho**
+- Versión detallada de la encina, el pino, el árbol joven, el tocón con leña y las rocas (`bosque_detallado.py`), con las medidas de los livianos. Hay dos ejemplares de cada árbol y una tercera roca, más grande.
+- Las ramas crecen buscando el espacio libre de la copa, así no hay dos iguales. Cada hoja y cada aguja es geometría.
+- Textura nueva de corteza, hecha por script (`telas_y_maderas.py -- corteza`). El relieve del tronco sale de la misma foto, así las grietas coinciden con el dibujo.
+- Hierba rehecha: se veía negra porque cada hoja tenía una sola cara. Ahora tiene dos, con el nervio doblado, y hay verdes y secas. Cambia en todas las piezas que ya la llevaban, sin mover ninguna piedra.
+- Tres matas sueltas para sembrar en Unreal: pasto bajo con tréboles, pasto alto con espigas y pasto seco.
+- Muestra de luz a pedido del autor (`efectos.py`): un pasillo al atardecer donde se suman, de a uno, los materiales PBR, los reflejos, el brillo del fuego, la luz volumétrica y la corrección de color. Es la referencia de aspecto para Unreal.
+
+**Decidido**
+- **En Unreal las hojas llevan el material de follaje de dos caras** (*Two Sided Foliage*), para que dejen pasar la luz. Motivo: el glTF no puede guardar esa propiedad.
+
+**Siguiente**
+- Detallar vivero, luces y corredores.
+- Probar una pieza en Unreal, en una computadora con placa de video dedicada.
+
+---
+
 ## 2026-12-28 · Sesión 60: el resto del laberinto detallado, y que no se repita
 
 **Hecho**

@@ -288,7 +288,8 @@ def marca(cual):
     return p.terminar(), ((3.4, -5.6, 2.6), (0, 0, 1.4), 50), ((-0.9, -2.9, 1.75), (0, 0, 1.75), 32)
 
 if __name__ == "__main__":
-    modo, pedido = sys.argv[-2:]; n, _, num = pedido.rpartition("-"); n, VAR = (n, int(num) - 1) if num.isdigit() else (pedido, 0); empezar()
+    modo, pedido = sys.argv[-2:]; n, _, num = pedido.rpartition("-"); n, VAR = (n, int(num) - 1) if n and num.isdigit() else (pedido, 0); empezar()
+    if n in ("1", "2", "3"): p = CasaDetallada(random.Random(0), "muro-detallado-" + n); p.marco = None; muro(int(n), p.d); entregar(p.terminar(), "muro-detallado-" + n, modo, ((12.5, -15.5, 8), (0, 0, 3.9), 50), ((-3.6, -6.4, 1.7), (0.4, -3, 1.75), 32)); sys.exit()      # los de sillares, con la hierba nueva
     o, lejos, cerca = {"bajo": bajo, "arco": arco}[n]() if n in ("bajo", "arco") else escombros(n) if n in ("monton", "pesado") else marca(n[6:]) if n.startswith("marca") else muro_tipo(n)
     nombre = "arco-detallado" if n == "arco" else "escombros-detallados-" + n if n in ("monton", "pesado") else "marca-detallada-" + n[6:] if n.startswith("marca") else "muro-detallado-" + n
     entregar(o, nombre + (f"-{VAR + 1}" if VAR else ""), modo, lejos, cerca)

@@ -34,7 +34,20 @@ def afina(P, K):
 
 class CasaDetallada(casas.Casa):
     def __init__(self, rnd, nombre):
-        super().__init__(rnd, nombre); self.d = Detallada(rnd); self.rm = random.Random(nombre); self.telas = {}; self.trozos = []; self.az = np.random.default_rng(rnd.randrange(10 ** 6))
+        super().__init__(rnd, nombre); self.d = Detallada(rnd); self.rm = random.Random(nombre); self.telas = {}; self.trozos = []; self.az = np.random.default_rng(rnd.randrange(10 ** 6)); self.d.hierba = self.hierba
+    def hierba(self, base, n, alto):
+        """Reemplaza la hierba de Detallada. Gasta los mismos números al azar que ella: así las piedras que vienen después no cambian."""
+        for _ in range(n * 8): self.d.rnd.random()
+        viejo = self.marco; self.marco = None; self.mata(base, round(n * 1.7) + 2, alto, np.random.default_rng([abs(int(q * 1000)) for q in base] + [n])); self.marco = viejo
+    def mata(self, base, n, alto, az, seca=0.22, ancho=1.0, radio=0.05, verde=(0.62, 0.86, 0.26)):
+        """Mata de hierba: hojas dobladas por el nervio, con torsión, unas verdes y otras secas. Las normales miran arriba, así no se ve negra."""
+        A = 7; t = np.linspace(0, 1, A)[None, :, None]; g = az.uniform(0, 6.283, n); d = np.stack([np.cos(g), np.sin(g), g * 0], 1)[:, None]; giro = g + az.normal(0, 0.5, n); l = np.stack([-np.sin(giro), np.cos(giro), g * 0], 1)[:, None]; largo = (alto * az.uniform(0.45, 1.15, n))[:, None, None]; cae = az.uniform(0.1, 1.0, n)[:, None, None] ** 1.3; o = np.array(base, float) + d * az.uniform(0, 1, n)[:, None, None] ** 0.7 * radio + l * az.uniform(-0.5, 0.5, n)[:, None, None] * radio
+        up = np.array([0, 0, 1.0]); eje = o + d * cae * largo * t ** 2 * 0.85 + up * largo * (t - 0.45 * cae * t ** 2.4) - up * 0.01; w = (az.uniform(0.0022, 0.0048, n)[:, None, None] * ancho * (0.7 + 1.3 * largo)) * (0.55 + 0.9 * t) * np.clip(1 - t ** 3, 0.03, 1); tor = az.normal(0, 0.9, n)[:, None, None] * t; lado = l * np.cos(tor) + d * np.sin(tor); pliegue = d * np.cos(tor) - l * np.sin(tor)
+        P = np.stack([eje - lado * w + pliegue * w * 0.55, eje, eje + lado * w + pliegue * w * 0.55], 2)
+        s = (az.random(n) < seca)[:, None, None]; k = az.uniform(0.75, 1.15, n)[:, None, None]; tono = np.array(verde) * (1 + az.normal(0, 0.10, (n, 1, 3))); punta = np.clip((t - az.uniform(0.55, 1.1, n)[:, None, None]) / 0.35, 0, 1); paja = np.array([1.0, 0.82, 0.46]); T = np.where(s, paja * k, tono * k) * (0.42 + 0.58 * t ** 0.6); T = T * (1 - 0.8 * punta) + paja * 0.8 * k * 0.8 * punta; T = T * (1 - 0.35 * np.exp(-t * 9)) + np.array([0.9, 0.85, 0.6]) * 0.3 * np.exp(-t * 9)
+        C = np.concatenate([np.repeat(T[:, :, None], 3, 2) * np.array([0.93, 1.06, 0.93])[None, None, :, None], np.zeros((n, A, 3, 1))], 3); i, a, b = np.meshgrid(np.arange(n), np.arange(A - 1), np.arange(2), indexing="ij"); c = (i * A * 3 + a * 3 + b).ravel(); q = np.stack([c, c + 1, c + 4, c + 3], 1); uv = np.stack(np.broadcast_arrays(np.array([0.36, 0.5, 0.64])[None, None], np.linspace(0.05, 0.95, A)[None, :, None], ), 3).reshape(-1, 2); uv = np.tile(uv, (n, 1)); F = np.repeat(pliegue[:, :, None] * np.ones((n, A, 1))[:, :, None], 3, 2).reshape(-1, 3); X = P.reshape(-1, 3)
+        geo = np.cross(X[q[:, 2]] - X[q[:, 0]], X[q[:, 3]] - X[q[:, 1]]); alreves = (geo * F[q[:, 0]]).sum(1) < 0
+        for cara in (1, -1): h = np.where((alreves == (cara > 0))[:, None], q[:, ::-1], q); NN = F * cara * 0.55 + up * 0.75; NN /= np.linalg.norm(NN, axis=1)[:, None]; self.sumar(X + F * cara * 0.0003, C.reshape(-1, 4), h, uv[h.ravel()], "hoja", NN)      # dos caras: el revés de una sola quedaría negro
     def M(self): return self.marco or Matrix.Identity(4)
     def sumar(self, co, tono, caras, uvs, mat, nor=None):
         co = np.asarray(co, np.float32).reshape(-1, 3)
@@ -294,12 +307,12 @@ def hacer_detallada(n):
         else: t = r.uniform(0.04, 0.13); p.d.piedra(v + V((0, 0, t * 0.2)), (t * 1.4, t, t * 0.8), (0, 0, r.uniform(0, 6)), TODAS, (), (0.9, 0.88, 0.84), 5, 0)
     return p.terminar()
 
-def entregar(o, nombre, modo, lejos, cerca, suelo=0.0):
+def entregar(o, nombre, modo, lejos, cerca, suelo=0.0, sombra=0.7):
     """Pone los materiales, calcula la sombra, saca las vistas y exporta. lejos y cerca: (cámara, adónde mira, lente)."""
     obs = o if isinstance(o, list) else [o]           # el arco trae dos objetos: marco y puerta
     for o in obs:
         for q in MATS: o.data.materials.append(material(q))
-        sombrear(o, 0.7, 24 if modo == "exportar" else 8); print("LISTO", nombre, o.name, len(o.data.polygons) * 2, "triángulos", [round(x, 2) for x in o.dimensions], flush=True)
+        sombrear(o, sombra, 24 if modo == "exportar" else 8); print("LISTO", nombre, o.name, len(o.data.polygons) * 2, "triángulos", [round(x, 2) for x in o.dimensions], flush=True)
     for cual, (camara, mira, lente), ancho, alto in (("cerca", cerca, 800, 560), ("vista", lejos, 640, 640)):
         if modo not in (cual, "exportar"): continue
         for q in [q for q in bpy.data.objects if q not in obs]: bpy.data.objects.remove(q)      # `vista` pone sol, suelo y cámara cada vez

@@ -114,6 +114,21 @@ def cantera():
         k = nube(n, n, 16, 16) + 0.55 * nube(n, n, 60, 60) + 0.25 * nube(n, n, 220, 220); s = paso(umbral, umbral + 0.35, k) * 0.7; C = C * (1 - s)[..., None] + np.array(tono) * (1 + 0.12 * grano)[..., None] * s[..., None]; A += 0.0004 * s
     guardar("cantera", C, A, R, m, m)
 
+def corteza():
+    """Corteza vieja: placas alargadas separadas por grietas hondas, con fibras, escamas y liquen. 0,8 x 0,8 m, se repite sin costura."""
+    n = 2048; m = 0.8 / n; Y, X = np.mgrid[0:n, 0:n].astype(np.float32); X = X + 42 * nube(n, n, 5, 4) + 13 * nube(n, n, 18, 14) + 4 * nube(n, n, 60, 60); Y = Y + 50 * nube(n, n, 6, 5) + 12 * nube(n, n, 24, 24)
+    def placas(cols, filas):
+        """Distancia a la frontera entre celdas estiradas, y el número de cada celda."""
+        a, b = n / cols, n / filas; jx, jy = az.uniform(0.05, 0.95, (2, filas, cols)); u, v = X / a, Y / b; cu, cv = np.floor(u).astype(int), np.floor(v).astype(int); d1 = np.full(X.shape, 9.0); d2 = d1.copy(); quien = np.zeros(X.shape, int)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1): fi, co = (cv + i) % filas, (cu + j) % cols; d = np.hypot(cu + j + jx[fi, co] - u, (cv + i + jy[fi, co] - v) * 0.9); cerca = d < d1; d2 = np.where(cerca, d1, np.minimum(d2, d)); quien = np.where(cerca, fi * cols + co, quien); d1 = np.minimum(d1, d)
+        return d2 - d1, az.random(filas * cols)[quien]
+    g, k = placas(15, 5); g2, k2 = placas(34, 17); fibra = nube(n, n, 170, 14); fino = nube(n, n, 300, 90); grano = nube(n, n, 420, 420); hondo = paso(0.30, 0.02, g + 0.03 * fibra); placa = paso(0.0, 0.55, g); esc = paso(0.13, 0.0, g2 + 0.02 * grano) * paso(0.05, 0.4, g)
+    A = 0.011 * placa ** 0.7 + 0.0012 * k2 * placa - 0.0022 * esc + 0.0007 * fibra + 0.0004 * fino + 0.0002 * grano; luz = (0.30 + 0.07 * (k - 0.5) + 0.05 * (k2 - 0.5) + 0.022 * fibra + 0.02 * fino + 0.015 * grano) * (1 - 0.80 * hondo) * (1 - 0.45 * esc) * (1 + 0.25 * placa)
+    C = luz[..., None] * (np.array([1.0, 0.92, 0.82]) * (1 - hondo[..., None]) + np.array([1.15, 0.80, 0.55]) * hondo[..., None])
+    for tono, umbral in (((0.46, 0.49, 0.40), 1.2), ((0.40, 0.36, 0.16), 1.9)): q = nube(n, n, 14, 14) + 0.5 * nube(n, n, 60, 60) + 0.3 * nube(n, n, 200, 200); s = paso(umbral, umbral + 0.4, q) * 0.6 * placa; C = C * (1 - s)[..., None] + np.array(tono) * (1 + 0.1 * grano)[..., None] * s[..., None]
+    guardar("corteza", C, A, 0.88 + 0.06 * hondo - 0.03 * k, m, m)
+
 if __name__ == "__main__":
-    for q in (roble, testa, lino, hoja, tierra, cantera):
+    for q in (roble, testa, lino, hoja, tierra, cantera, corteza):
         if sys.argv[-1] in (q.__name__, "todas"): az = np.random.default_rng(7); q(); print("LISTO", q.__name__)

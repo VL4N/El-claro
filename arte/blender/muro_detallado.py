@@ -116,8 +116,8 @@ def sombrear(o, fuerza=0.75, muestras=32):
     ao = np.empty(n * 4, np.float32); s.data.foreach_get("color", ao); k = 1 - fuerza + fuerza * np.clip(ao.reshape(-1, 4)[:, :1], 0, 1)
     tono = tono.reshape(-1, 4); tono[:, :3] *= k; c.data.foreach_set("color", tono.ravel()); m.color_attributes.remove(m.color_attributes["sombra"]); m.color_attributes.active_color = m.color_attributes["Color"]
 
-def muro(sem):
-    r = random.Random(sem); p = Detallada(r); altos = [r.uniform(0.8, 1.25) for _ in range(8)]; altos = [a * 8 / sum(altos) for a in altos]; z = 0; apoyos = []
+def muro(sem, d=None):
+    r = random.Random(sem); p = d or Detallada(r); p.rnd = r; altos = [r.uniform(0.8, 1.25) for _ in range(8)]; altos = [a * 8 / sum(altos) for a in altos]; z = 0; apoyos = []
     TINTES = ((1.0, 0.96, 0.9), (0.9, 0.92, 0.92), (1.0, 0.9, 0.78), (0.74, 0.77, 0.77), (0.98, 0.95, 0.92))
     for h, alto in enumerate(altos):
         falta = {6: 0.25, 7: 0.4}.get(h, 0)
@@ -155,7 +155,7 @@ def muro(sem):
         g = math.pi / 2 * r.randrange(4); q = r.random()
         v = V((r.uniform(-2.9, 2.9), -3.0 - r.uniform(0, 0.12), 0)) if q < 0.72 else V((r.uniform(-2.8, 2.8), -2.93, r.choice(zs))) if q < 0.87 else V((r.uniform(-1.8, 1.8), r.uniform(-1.8, 1.8), nucleo))
         v.rotate(Matrix.Rotation(g, 3, "Z")); p.hierba(v, r.randrange(14, 32) if q < 0.72 else r.randrange(6, 12), r.uniform(0.14, 0.42) if q < 0.72 else r.uniform(0.1, 0.2))
-    return p.objeto(f"Muro-detallado-{sem}")
+    return d or p.objeto(f"Muro-detallado-{sem}")
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]; modo = args[0]; sem = int(args[1]) if len(args) > 1 else 1; empezar()
