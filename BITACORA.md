@@ -26,6 +26,23 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-28 · Sesión 62: luces y vivero detallados, para Unreal
+
+**Hecho**
+- Versión detallada de la hoguera, la antorcha, el candil y el farol (`luces_detalladas.py`), y del vivero (`vivero_detallado.py`), con las medidas de los livianos.
+- La llama sigue sin estar en el modelo, y nace en el mismo punto que antes (`LLAMAS`, en `luces.py`). La hoguera sí trae brasas encendidas: son un material aparte, `brasa`, que se puede apagar.
+- Tres texturas nuevas hechas por script: `forja` (hierro viejo con óxido), `carbon` (con su mapa de fuego en las grietas) y `terracota` (macetas).
+- Vista de noche con las cuatro luces encendidas: `vistas/luces-detalladas-noche.png`.
+
+**Decidido**
+- El puntal del farol es más corto que en el liviano: en el largo de antes, el techo de hierro lo tocaba.
+
+**Siguiente**
+- Detallar los corredores, que llevan esqueleto y animaciones.
+- Probar una pieza en Unreal, en una computadora con placa de video dedicada.
+
+---
+
 ## 2026-12-28 · Sesión 61: árboles, rocas y hierba detallados, para Unreal
 
 **Hecho**

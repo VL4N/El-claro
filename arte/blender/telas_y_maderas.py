@@ -1,6 +1,6 @@
 """Pinta las texturas de la versión detallada: roble viejo, testa (el corte del tronco) y lino. Hechas aquí, sin fotos de nadie.
 
-Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|hoja|tierra|cantera|todas]
+Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|hoja|tierra|cantera|corteza|forja|carbon|terracota|todas]
 roble: 0,5 m de ancho por 2 m de largo, con la veta vertical. testa: 0,5 x 0,5 m, con el centro del tronco en el medio. lino: 0,3 x 0,3 m.
 Las tres salen claras: el color de cada viga o paño lo pone el vértice. roble y lino se repiten sin costura.
 """
@@ -114,21 +114,43 @@ def cantera():
         k = nube(n, n, 16, 16) + 0.55 * nube(n, n, 60, 60) + 0.25 * nube(n, n, 220, 220); s = paso(umbral, umbral + 0.35, k) * 0.7; C = C * (1 - s)[..., None] + np.array(tono) * (1 + 0.12 * grano)[..., None] * s[..., None]; A += 0.0004 * s
     guardar("cantera", C, A, R, m, m)
 
+def placas(X, Y, cols, filas):
+    """Distancia a la frontera entre celdas estiradas, y el número de cada celda."""
+    a, b = X.shape[1] / cols, X.shape[0] / filas; jx, jy = az.uniform(0.05, 0.95, (2, filas, cols)); u, v = X / a, Y / b; cu, cv = np.floor(u).astype(int), np.floor(v).astype(int); d1 = np.full(X.shape, 9.0); d2 = d1.copy(); quien = np.zeros(X.shape, int)
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1): fi, co = (cv + i) % filas, (cu + j) % cols; d = np.hypot(cu + j + jx[fi, co] - u, (cv + i + jy[fi, co] - v) * 0.9); cerca = d < d1; d2 = np.where(cerca, d1, np.minimum(d2, d)); quien = np.where(cerca, fi * cols + co, quien); d1 = np.minimum(d1, d)
+    return d2 - d1, az.random(filas * cols)[quien]
+
 def corteza():
     """Corteza vieja: placas alargadas separadas por grietas hondas, con fibras, escamas y liquen. 0,8 x 0,8 m, se repite sin costura."""
     n = 2048; m = 0.8 / n; Y, X = np.mgrid[0:n, 0:n].astype(np.float32); X = X + 42 * nube(n, n, 5, 4) + 13 * nube(n, n, 18, 14) + 4 * nube(n, n, 60, 60); Y = Y + 50 * nube(n, n, 6, 5) + 12 * nube(n, n, 24, 24)
-    def placas(cols, filas):
-        """Distancia a la frontera entre celdas estiradas, y el número de cada celda."""
-        a, b = n / cols, n / filas; jx, jy = az.uniform(0.05, 0.95, (2, filas, cols)); u, v = X / a, Y / b; cu, cv = np.floor(u).astype(int), np.floor(v).astype(int); d1 = np.full(X.shape, 9.0); d2 = d1.copy(); quien = np.zeros(X.shape, int)
-        for i in (-1, 0, 1):
-            for j in (-1, 0, 1): fi, co = (cv + i) % filas, (cu + j) % cols; d = np.hypot(cu + j + jx[fi, co] - u, (cv + i + jy[fi, co] - v) * 0.9); cerca = d < d1; d2 = np.where(cerca, d1, np.minimum(d2, d)); quien = np.where(cerca, fi * cols + co, quien); d1 = np.minimum(d1, d)
-        return d2 - d1, az.random(filas * cols)[quien]
-    g, k = placas(15, 5); g2, k2 = placas(34, 17); fibra = nube(n, n, 170, 14); fino = nube(n, n, 300, 90); grano = nube(n, n, 420, 420); hondo = paso(0.30, 0.02, g + 0.03 * fibra); placa = paso(0.0, 0.55, g); esc = paso(0.13, 0.0, g2 + 0.02 * grano) * paso(0.05, 0.4, g)
+    g, k = placas(X, Y, 15, 5); g2, k2 = placas(X, Y, 34, 17); fibra = nube(n, n, 170, 14); fino = nube(n, n, 300, 90); grano = nube(n, n, 420, 420); hondo = paso(0.30, 0.02, g + 0.03 * fibra); placa = paso(0.0, 0.55, g); esc = paso(0.13, 0.0, g2 + 0.02 * grano) * paso(0.05, 0.4, g)
     A = 0.011 * placa ** 0.7 + 0.0012 * k2 * placa - 0.0022 * esc + 0.0007 * fibra + 0.0004 * fino + 0.0002 * grano; luz = (0.30 + 0.07 * (k - 0.5) + 0.05 * (k2 - 0.5) + 0.022 * fibra + 0.02 * fino + 0.015 * grano) * (1 - 0.80 * hondo) * (1 - 0.45 * esc) * (1 + 0.25 * placa)
     C = luz[..., None] * (np.array([1.0, 0.92, 0.82]) * (1 - hondo[..., None]) + np.array([1.15, 0.80, 0.55]) * hondo[..., None])
     for tono, umbral in (((0.46, 0.49, 0.40), 1.2), ((0.40, 0.36, 0.16), 1.9)): q = nube(n, n, 14, 14) + 0.5 * nube(n, n, 60, 60) + 0.3 * nube(n, n, 200, 200); s = paso(umbral, umbral + 0.4, q) * 0.6 * placa; C = C * (1 - s)[..., None] + np.array(tono) * (1 + 0.1 * grano)[..., None] * s[..., None]
     guardar("corteza", C, A, 0.88 + 0.06 * hondo - 0.03 * k, m, m)
 
+def forja():
+    """Hierro forjado viejo: golpes de martillo, costra negra y óxido en lo hondo. 0,3 x 0,3 m."""
+    n = 1024; m = 0.3 / n; Y, X = np.mgrid[0:n, 0:n].astype(np.float32); Xd = X + 9 * nube(n, n, 9, 9); Yd = Y + 9 * nube(n, n, 9, 9); g, k = placas(Xd, Yd, 13, 15); fino = nube(n, n, 190, 190); medio = nube(n, n, 50, 50); golpe = paso(0.0, 0.8, g)
+    ox = paso(0.35, 1.5, nube(n, n, 7, 7) + 0.55 * nube(n, n, 34, 34) + 0.3 * fino - 0.8 * golpe + 0.3); pica = paso(1.5, 2.3, nube(n, n, 120, 120)) * (0.35 + 0.65 * ox); gasto = paso(0.9, 1.8, 0.8 * medio + 0.7 * golpe + 0.5 * (k - 0.5)) * (1 - ox)
+    C = np.array([0.075, 0.070, 0.068])[None, None] * (1 + 0.25 * (k - 0.5) + 0.14 * medio + 0.10 * fino)[..., None]; C = C * (1 - 0.7 * gasto)[..., None] + np.array([0.20, 0.19, 0.18]) * 0.7 * gasto[..., None]; o = np.array([0.30, 0.115, 0.040]) * (0.75 + 0.22 * medio + 0.2 * fino)[..., None]; C = C * (1 - 0.8 * ox)[..., None] + np.clip(o, 0, 1) * 0.8 * ox[..., None]; C = C * (1 - 0.6 * pica)[..., None]
+    guardar("forja", C, -0.0011 * golpe + 0.0005 * (k - 0.5) + 0.00016 * medio + 0.00010 * fino * (0.4 + ox) - 0.0007 * pica, 0.50 + 0.38 * ox - 0.16 * gasto + 0.03 * medio, m, m)
+
+def carbon():
+    """Madera hecha carbón: cuadros partidos por grietas, con ceniza en los cantos. Además `carbon_emi`: el fuego que queda en las grietas. 0,4 x 0,4 m."""
+    n = 1024; m = 0.4 / n; Y, X = np.mgrid[0:n, 0:n].astype(np.float32); X = X + 10 * nube(n, n, 7, 7) + 3 * nube(n, n, 40, 40); Y = Y + 10 * nube(n, n, 7, 7) + 3 * nube(n, n, 40, 40); g, k = placas(X, Y, 13, 9); g2, _ = placas(X, Y, 34, 20); fibra = nube(n, n, 170, 20); fino = nube(n, n, 220, 220)
+    hondo = paso(0.16, 0.0, g); menor = paso(0.08, 0.0, g2) * (1 - hondo); bloque = paso(0.0, 0.4, g); ceniza = paso(0.5, 1.7, nube(n, n, 6, 6) + 0.5 * nube(n, n, 40, 40) + 0.6 * bloque - 0.2) * (1 - hondo)
+    C = np.array([0.030, 0.029, 0.031])[None, None] * (1 + 0.3 * fibra + 0.5 * (k - 0.5))[..., None] * (1 - 0.75 * hondo - 0.4 * menor)[..., None]; C = C * (1 - 0.6 * ceniza)[..., None] + np.array([0.36, 0.34, 0.32]) * (1 + 0.15 * fino)[..., None] * 0.6 * ceniza[..., None]
+    guardar("carbon", C, 0.0042 * bloque ** 0.7 + 0.0010 * (k - 0.5) - 0.0009 * menor + 0.00022 * fibra, 0.62 + 0.3 * ceniza + 0.2 * hondo - 0.12 * k, m, m)
+    vivo = paso(-0.9, 1.2, nube(n, n, 4, 4) + 0.4 * nube(n, n, 24, 24)); E = np.clip(paso(0.30, 0.0, g) ** 1.6 + 0.35 * menor, 0, 1) * vivo; E = np.stack([E, 0.42 * E ** 1.6, 0.05 * E ** 3], 2); s = np.where(E < 0.0031308, E * 12.92, 1.055 * np.maximum(E, 1e-6) ** (1 / 2.4) - 0.055); im = bpy.data.images.new("emi", n, n); im.pixels.foreach_set(np.concatenate([s, np.ones((n, n, 1))], 2).astype(np.float32).ravel()); im.filepath_raw = os.path.join(DIR, "carbon_emi_1k.jpg"); im.file_format = "JPEG"; im.save(quality=90)
+
+def terracota():
+    """Barro cocido torneado: líneas del torno a lo ancho, sales blancas, poros y verdín. 0,4 x 0,4 m."""
+    n = 1024; m = 0.4 / n; torno = nube(n, n, 1.2, 75); torno2 = nube(n, n, 2.5, 230); mancha = nube(n, n, 5, 5); medio = nube(n, n, 30, 30); fino = nube(n, n, 260, 260); poro = paso(2.1, 2.8, nube(n, n, 150, 150)); sal = paso(0.55, 1.9, nube(n, n, 6, 4) + 0.5 * nube(n, n, 40, 26) + 0.25 * fino); humo = paso(0.9, 2.0, nube(n, n, 4, 5) + 0.3 * medio)
+    C = np.array([0.56, 0.245, 0.125])[None, None] * (1 + 0.07 * mancha + 0.05 * medio + 0.045 * torno + 0.03 * torno2 + 0.05 * fino)[..., None]; C = C * (1 - 0.55 * sal)[..., None] + np.array([0.66, 0.58, 0.48]) * 0.55 * sal[..., None]; C = C * (1 - 0.35 * humo)[..., None] + np.array([0.20, 0.12, 0.07]) * 0.35 * humo[..., None]; C = C * (1 - 0.6 * poro)[..., None]
+    guardar("terracota", C, 0.00035 * torno + 0.00016 * torno2 + 0.00009 * fino + 0.0003 * medio - 0.0010 * poro + 0.00012 * sal, 0.84 + 0.08 * sal - 0.04 * mancha, m, m)
+
 if __name__ == "__main__":
-    for q in (roble, testa, lino, hoja, tierra, cantera, corteza):
+    for q in (roble, testa, lino, hoja, tierra, cantera, corteza, forja, carbon, terracota):
         if sys.argv[-1] in (q.__name__, "todas"): az = np.random.default_rng(7); q(); print("LISTO", q.__name__)

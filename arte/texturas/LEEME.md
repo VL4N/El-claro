@@ -11,6 +11,6 @@ Materiales fotografiados de [Poly Haven](https://polyhaven.com/license), licenci
 | `clay_plaster` | Paredes de barro y toldo | https://polyhaven.com/a/clay_plaster |
 | `clay_plaster_cal` | Paredes encaladas, tela y hojas. Hecha con `arte/blender/cal.py` a partir de `clay_plaster`; solo el color | |
 | `reed_roof_04` | Techos de paja | https://polyhaven.com/a/reed_roof_04 |
-| `roble`, `testa`, `lino`, `hoja`, `tierra`, `cantera`, `corteza` | Madera, puntas de viga, telas, plantas, tierra de los suelos, piedra labrada y troncos de la versión detallada. Propias, hechas con `arte/blender/telas_y_maderas.py`. `roble` mide 2048 x 4096, aunque su nombre termine en 1k | |
+| `roble`, `testa`, `lino`, `hoja`, `tierra`, `cantera`, `corteza`, `forja`, `carbon`, `terracota` | Madera, puntas de viga, telas, plantas, tierra de los suelos, piedra labrada, troncos, hierro viejo, leña quemada y macetas de la versión detallada. Propias, hechas con `arte/blender/telas_y_maderas.py`. `roble` mide 2048 x 4096, aunque su nombre termine en 1k | |
 
 Tres imágenes por textura: `diff` es el color, `nor_gl` el relieve y `rough` la rugosidad (lo oscuro brilla, lo claro es mate). Todos los modelos livianos comparten estos archivos.
