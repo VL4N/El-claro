@@ -119,7 +119,7 @@ class CasaDetallada(casas.Casa):
         q = np.array(q); c = np.array([tuple(p) for p in co]); m = c[q[:NS]].mean(1) - (c[:NS].mean(0) + dd * largo / n / 2); s0 = np.cross(c[q[:NS, 1]] - c[q[:NS, 0]], c[q[:NS, 3]] - c[q[:NS, 0]]); uv = np.array(uv).reshape(-1, 4, 2); dentro = (m * s0).sum() < 0
         if dentro: q, uv = q[:, ::-1], uv[:, ::-1]
         self.sumar(c, to, q, uv.reshape(-1, 2), "madera")
-        if max(g, h) >= 0.06 and max(g, h) > 2.2 * fino and largo > 0.5:      # tablas: clavos de hierro cerca de las puntas, con el óxido chorreado
+        if max(g, h) >= 0.06 and max(g, h) > 2.2 * fino and largo > 0.5 and not self.sin_clavos:      # tablas: clavos de hierro cerca de las puntas, con el óxido chorreado
             cara, lado = (w, u) if g > h else (u, w); madera = self.trozos[-1][1]; col = np.array(to)
             for t in (0.09, largo - 0.09):
                 for k in (-0.55, 0.55):
@@ -176,7 +176,7 @@ class CasaDetallada(casas.Casa):
         E[1:3] += (self.az.normal(0, 0.012, (2, b, 1)) * f).astype(np.float32); te = np.repeat(T[-1][None], 4, 0) * np.array([0.9, 0.62, 0.45, 0.3])[:, None, None]; ue = np.stack([np.repeat(U[-1, :, 0][None], 4, 0), np.arange(4)[:, None] * 0.03 + np.zeros((4, b))], -1); self.rejilla(E, ue, te, "paja", (*afuera[:2], -0.2))
         self.hebras(S, N, ab, int(np.linalg.norm(S[-1, -1] - S[-1, 0]) * 1500), 0.17, 0.0045, 0.012, T, 0.5, cuelga=0.05, desde=0.955)
         NE = np.broadcast_to(f, E.shape).copy(); AE = np.broadcast_to(np.array([0, 0, -1.0]) - f * 0.25, E.shape).copy(); self.hebras(E, NE, AE, int(np.linalg.norm(S[-1, -1] - S[-1, 0]) * 1300), 0.1, 0.004, 0.01, te * 1.5, 0.2)
-    punta = False
+    punta = sin_clavos = False                         # sin_clavos: tablas apiladas, todavía sin usar
 
     def terminar(self):
         d = self.d

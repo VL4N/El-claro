@@ -118,6 +118,9 @@ El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que c
 - `aligerar.py` hace los tres niveles de cada corredor: `-- exportar rapido`, `-- exportar@medio rapido` y `-- exportar@lejos rapido`. Se importan en Unreal como LOD 0, 1 y 2. Los topes de triángulos por pieza están en `TOPES`. La cara usa sus propias imágenes, `texturas/cara-rapido_*`.
 - El archivo del corredor trae tres mallas con el mismo esqueleto: cuerpo vestido, equipo (morral, manta, vara y farol) y canasta. La canasta y el equipo se muestran u ocultan según lo que haga el corredor. `prenda`, `piel` y `pelo` llevan el tono en el material, para poder cambiarlo.
 - `cuerpo_detallado.py` adapta a esas medidas un cuerpo humano realista de *Human Base Meshes*, de Blender Studio, licencia CC0. `fuentes/sacar_humano.py` lo sacó del paquete original y lo dejó en `fuentes/hombre.npz` y `fuentes/mujer.npz`.
+- `obra_detallada.py` hace la obra: `-- exportar cimientos`, y lo mismo con `andamio`, `escalera`, `troncos`, `sillares`, `tablas`, `martillo` y `hacha`. Con `-2` sale otro ejemplar de los cimientos, el andamio y los montones. `-- conjunto 1` dibuja una casa en obra con todo puesto.
+- El andamio va por tramos de 1,9 m que se apilan girados un cuarto de vuelta, como en `obra.py`. Los montones van a tamaño real.
+- `martillo` y `hacha` tienen el origen en el agarre y el mango a lo largo de Y. Cuelgan del hueso `hand_r`, en el hueco de los dedos cerrados durante `trabajar`. `-- conjunto mano-fuerte` lo dibuja y muestra la matriz para ese corredor. El material `acero` (filo y boca del martillo) es metálico y no lleva foto.
 - Con tanta geometría conviene activar Nanite. **Todavía no se probó en Unreal.**
 
 ## En curso: la obra

@@ -26,6 +26,30 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-29 · Sesión 64: la obra detallada, para Unreal
+
+**Hecho**
+- Versión detallada de la obra (`obra_detallada.py`): cimientos, tramo de andamio, escalera, tres montones de material, martillo y hacha.
+- Los cimientos tienen zanja cavada, tierra amontonada, lecho de mortero, sillares esperando su lugar, artesa y pala.
+- En el andamio, cada palo se apoya en otro y va atado con soga trenzada que sigue el contorno de los dos.
+- Segunda versión de los cimientos, el andamio y los montones, para que no se repitan.
+- El martillo y el hacha quedan dentro de los dedos cerrados. Medido con la mano de los tres corredores.
+- Triángulos: cimientos, 410.000; andamio, 261.000 por tramo; troncos, 109.000; sillares, 57.000; escalera, 50.000; tablas, 45.000; herramientas, menos de 9.000.
+
+**Decidido**
+- Las herramientas tienen el origen en el agarre, no en el lugar de la mano como las livianas. Motivo: en Unreal se cuelgan de un punto de la mano.
+
+**Falta o conviene saber**
+- Al trabajar, visto muy de cerca, la manga del fuerte se mete en el borde del chaleco, y en el rápido se ven unas ranuras oscuras en la axila.
+- Lo que la casa tiene pegado afuera, como el barril y la leña, se cruza con la hilada de los cimientos: conviene ocultarlo mientras dura la obra.
+- No se probó en Unreal.
+
+**Siguiente**
+- Corregir la ropa al trabajar.
+- Probar un corredor y una casa en Unreal, en una computadora con placa de video dedicada.
+
+---
+
 ## 2026-12-29 · Sesión 63: los corredores detallados, para Unreal
 
 **Hecho**
