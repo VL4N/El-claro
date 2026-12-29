@@ -26,6 +26,30 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-29 · Sesión 65: la ropa de los corredores al moverse
+
+**Hecho**
+- Al levantar el brazo, la ropa se desgarraba en la axila en los tres corredores, y los tirantes se hundían en el pecho. Era más que lo anotado en la sesión 64. Corregido.
+- Causa: cada punto de la ropa copiaba el movimiento de la piel más cercana, y junto a la axila esa piel podía ser la del brazo o la del torso. Ahora cada prenda usa los pesos de la parte del cuerpo de la que salió.
+- Las correas y los tirantes siguen a la tela que tienen debajo. Cada hebilla se mueve entera, sin doblarse.
+- Quitado el forro interior de las telas y del chaleco: al bajar los triángulos asomaba como manchas oscuras. Los materiales ya se ven de los dos lados.
+- Exportados de nuevo los tres corredores, en sus tres niveles, con los mismos límites de triángulos.
+
+**Decidido**
+- Al trabajar, los brazos van 8 grados más abiertos. El ojo levanta menos el codo y lo abre más: con el movimiento anterior la manga atravesaba la capa.
+
+**Falta o conviene saber**
+- Con el brazo pegado al cuerpo, la manga del fuerte todavía se apoya contra el chaleco y se cruza un poco con él. Se ve como un pliegue.
+- En el nivel medio, visto de muy cerca, quedan puntitos de camisa en el hombro del rápido. Ese nivel es para verlo de lejos.
+- El equipo ya no cuelga entero de `spine_03`: los tirantes usan más huesos. En Unreal va como malla con esqueleto, no como pieza fija.
+- La capa no tiene física. En Unreal se le puede poner tela simulada.
+- No se probó en Unreal.
+
+**Siguiente**
+- Probar un corredor y una casa en Unreal, en una computadora con placa de video dedicada.
+
+---
+
 ## 2026-12-29 · Sesión 64: la obra detallada, para Unreal
 
 **Hecho**

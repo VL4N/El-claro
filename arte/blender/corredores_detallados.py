@@ -45,7 +45,7 @@ def cierra(P): return np.concatenate([P, P[:, :1]], 1)
 def alisar(P, F, veces, fuerza=0.5, fijo=None):
     E = np.unique(np.sort(np.concatenate([F[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0); n = np.bincount(E.ravel(), minlength=len(P))[:, None]; P = P.copy()
     for _ in range(veces):
-        S = np.stack([np.bincount(E[:, 0], P[E[:, 1], i], len(P)) + np.bincount(E[:, 1], P[E[:, 0], i], len(P)) for i in range(3)], 1) / np.maximum(n, 1); Q = P + (S - P) * fuerza
+        S = np.stack([np.bincount(E[:, 0], P[E[:, 1], i], len(P)) + np.bincount(E[:, 1], P[E[:, 0], i], len(P)) for i in range(P.shape[1])], 1) / np.maximum(n, 1); Q = P + (S - P) * fuerza
         if fijo is not None: Q[fijo] = P[fijo]
         P = Q
     return P
@@ -70,8 +70,8 @@ def relieve(P, vueltas=10):
     for _ in range(vueltas): S[1:-1] = (S[:-2] + 2 * S[1:-1] + S[2:]) / 4; S[:, 1:-1] = (S[:, :-2] + 2 * S[:, 1:-1] + S[:, 2:]) / 4
     return P - S
 
-def tejido(p, P, mat, color, metros=0.13, tubo=True, fino=2, dobla=(False, True), grueso=0.0011, sucio=None, revés=True, hilo=None, ancho_dobla=0.018):
-    """Tela de dos caras con dobladillo cosido. P en filas de arriba abajo. color: multiplicador del tono. sucio(P): cuánto barro, de 0 a 1."""
+def tejido(p, P, mat, color, metros=0.13, tubo=True, fino=2, dobla=(False, True), grueso=0.0011, sucio=None, revés=False, hilo=None, ancho_dobla=0.018):
+    """Tela con dobladillo cosido. revés: además hace el forro; casi nunca conviene, porque al bajar triángulos asoma por la tela de afuera, y los materiales ya se ven de los dos lados. P en filas de arriba abajo. color: multiplicador del tono. sucio(P): cuánto barro, de 0 a 1."""
     P = afina(P, fino); T_ = P.transpose(1, 0, 2)
     if tubo: k = 3; T_ = np.concatenate([T_[-k - 1:-1], T_, T_[1:k + 1]]); T_ = afina(T_, fino)[k * fino:-k * fino]
     else: T_ = afina(T_, fino)
@@ -145,10 +145,34 @@ def hebilla(p, c, n, lado, ancho, alto, r=0.0026, color=(0.62, 0.42, 0.17)):
     cano(p, c + l * q * ancho * 0.52 + n * (r * 2.6 + 0.0012 * (1 - q ** 2)), np.interp(q[:, 0], (-1, 1), (r * 0.9, r * 0.6)), "laton", t, 10); cano(p, c - l * ancho / 2 + v * q * alto * 0.5 + n * r * 1.2, np.full(9, r * 1.25), "laton", t, 12)
 
 # ---------- prendas ----------
+def pesos_tela(h, W, f, veces): return h._cuatro(alisar(W, np.asarray(f), veces))
+def sigue(p, R, W, firme=None):
+    """Lo hecho desde la última llamada se mueve con la tela (R, W) sobre la que está, y no con la piel más cercana: junto a la axila, la más cercana puede ser la del brazo. Cada hebilla se mueve entera, sin doblarse. firme: retoca los pesos de cada punto."""
+    ve = Vecinos(R); a = len(p.pesos); L = []
+    for t in p.trozos[a:]: X = t[0].astype(float); I, _, d = ve(X, 24); w = 1 / (d + 0.006) ** 2; w /= w.sum(1, keepdims=True); w = (W[I] * w[..., None]).sum(1); L.append(w if firme is None else firme(X, w))
+    i = 0
+    while i < len(L):
+        k = i + 1
+        if p.marcas.get(a + i) == "hebilla":
+            while k < len(L) and p.marcas.get(a + k) == "hebilla": k += 1
+            m = np.concatenate(L[i:k]).mean(0)
+            for q in range(i, k): L[q] = np.repeat(m[None], len(L[q]), 0)
+        i = k
+    p.pesos += [p.h._cuatro(w) for w in L]
+def pesos_manga(A, R, f, W, tunica_, v):
+    """Pesos de la manga. Lo que queda debajo de la túnica se mueve igual que ella, así no asoma por el hombro. v: lugar a lo largo del brazo (0 hombro, 1 codo). Lejos del hombro solo manda el brazo: la parte de adentro, que descansa contra el torso, no se estira hacia él."""
+    h = A.h; P, F = tunica_; q = np.array([n.startswith(BRAZOS) for n in h.nombres]); W = W.copy(); W[:, ~q] *= liso3(0.55, 0.25, v)[:, None]; W[v > 0.5, h.nombres.index("upperarm_l" if R[:, 0].mean() > 0 else "upperarm_r")] += 1e-6; W = pesos_tela(h, W / W.sum(1, keepdims=True), f, 12); a = arbol(P, F); N = normales(P, F); quita = np.zeros(len(P), bool); quita[np.concatenate(bordes(F))] = True; m = np.zeros((len(R), 1)); T = W.copy(); Wt = A.ropa[0][1]
+    for i, q in enumerate(R):
+        o, _, k, d = a.find_nearest(Vector(q), 0.025)
+        if o is None or quita[F[k]].any() or (q - np_(o)) @ N[F[k]].mean(0) > 0: continue
+        m[i] = 1; T[i] = Wt[F[k]].mean(0)
+    brazo = W[:, [i for i, n in enumerate(h.nombres) if n.startswith(BRAZOS)]].sum(1); m = alisar(m, f, 6) * liso3(0.97, 0.75, brazo)[:, None]; return h._cuatro(W * (1 - m) + T * m)
+def ropa(A): return np.concatenate([q[0] for q in A.ropa]), np.concatenate([q[1] for q in A.ropa])
+
 class Armario:
     """Cuerpo, árboles de choque y prendas ya puestas."""
     def __init__(self, h):
-        self.h = h; self.perneras = []; D = h.D; nb = int(D["base_puntos"]); la = D["base_lados"].astype(int); pts = D["base_caras"]; ini = np.concatenate([[0], np.cumsum(la)[:-1]]); self.Pb = h.P[:nb]; q = la == 4; self.Fb = np.stack([pts[ini[q] + i] for i in range(4)], 1); tr = np.stack([pts[ini[~q] + i] for i in (0, 1, 2, 2)], 1); self.todo = arbol(h.P, h.caras)
+        self.h = h; self.perneras = []; self.ropa = []; D = h.D; nb = int(D["base_puntos"]); la = D["base_lados"].astype(int); pts = D["base_caras"]; ini = np.concatenate([[0], np.cumsum(la)[:-1]]); self.Pb = h.P[:nb]; q = la == 4; self.Fb = np.stack([pts[ini[q] + i] for i in range(4)], 1); tr = np.stack([pts[ini[~q] + i] for i in (0, 1, 2, 2)], 1); self.todo = arbol(h.P, h.caras)
         W = h.W[:nb]; n = h.nombres; de = lambda *k: W[:, [i for i, z in enumerate(n) if z.startswith(k)]].sum(1); brazo = de("upperarm", "lowerarm", "hand", *DEDOS); self.sin_brazos = self.Fb[(brazo[self.Fb] < 0.5).all(1)]; self.tronco = arbol(h.P, h.caras[(h.W[:, [i for i, z in enumerate(n) if z.startswith(("upperarm", "lowerarm", "hand", *DEDOS))]].sum(1)[h.caras] < 0.55).all(1)])
     def choque(self, cuales=None): F = self.Fb if cuales is None else cuales; u, g = np.unique(F, return_inverse=True); return self.Pb[u], g.reshape(-1, 4)
     def tubo(self, a, b, t, lados, sale, frente=(0, -1, 0), arbol_=None, giro=0.0):
@@ -168,14 +192,14 @@ def pantalon(p, A, color):
 
 def tunica(p, A, mat, largo, vuelo=0.05):
     """Cuerpo sin mangas y falda. El corpiño nace de la forma del tronco; la falda cae desde el cinturón."""
-    h = A.h; z = h.zona; cint = 1.052; F = h.caras; cz = h.P[F].mean(1); ok = np.isin(z, (1, 19)) | ((cz[:, 2] > 1.06) & (cz[:, 2] < 1.36) & (np.abs(cz[:, 0]) < 0.17 * h.r['hombros']) & ~np.isin(z, (20, 21, 11, 12))); ok &= cz[:, 2] < 1.52; u, X, f, U = recorte(h.P, F, uv_parejo(h.P, F, h.uv.astype(float), 0.13), ok); N = normales(alisar(X, f, 40), f); L = alisar(X, f, 90); L = L + N * (0.0125 + 0.014 * bulbo(1.14, 0.09, L[:, 2]) + np.clip(((X - L) * N).sum(1), 0, None))[:, None]; ok2 = (L[f][..., 2] > cint - 0.012).all(1); u2, X, f, U = recorte(L, f, U, ok2); B_ = bordes(f); fijos = np.unique(np.concatenate(B_)); abajo = min(B_, key=lambda q: X[q, 2].mean()); sisas = [q for q in B_ if q is not abajo and len(q) > 60]; print("LISTO bordes", [len(q) for q in B_], len(X))
+    h = A.h; z = h.zona; cint = 1.052; F = h.caras; cz = h.P[F].mean(1); ok = np.isin(z, (1, 19)) | ((cz[:, 2] > 1.06) & (cz[:, 2] < 1.36) & (np.abs(cz[:, 0]) < 0.17 * h.r['hombros']) & ~np.isin(z, (20, 21, 11, 12))); ok &= cz[:, 2] < 1.52; u, X, f, U = recorte(h.P, F, uv_parejo(h.P, F, h.uv.astype(float), 0.13), ok); N = normales(alisar(X, f, 40), f); L = alisar(X, f, 90); L = L + N * (0.0125 + 0.014 * bulbo(1.14, 0.09, L[:, 2]) + np.clip(((X - L) * N).sum(1), 0, None))[:, None]; ok2 = (L[f][..., 2] > cint - 0.012).all(1); u2, X, f, U = recorte(L, f, U, ok2); W = pesos_tela(h, h.W[u][u2], f, 25); B_ = bordes(f); fijos = np.unique(np.concatenate(B_)); abajo = min(B_, key=lambda q: X[q, 2].mean()); sisas = [q for q in B_ if q is not abajo and len(q) > 60]; print("LISTO bordes", [len(q) for q in B_], len(X))
     X = alisar(X, f, 6, fijo=None); meta = X.copy(); C, Nn = aro(A.tronco, (0, 0.0, cint), (1, 0, 0), (0, -1, 0), 120, 0.006); an = np.arctan2(X[abajo, 0], -X[abajo, 1]); ac = np.arctan2(C[:-1, 0], -C[:-1, 1]); o = np.argsort(ac); ac, Cc = ac[o], C[:-1][o]; ac = np.concatenate([ac[-3:] - 2 * np.pi, ac, ac[:3] + 2 * np.pi]); Cc = np.concatenate([Cc[-3:], Cc, Cc[:3]]); meta[abajo] = np.stack([np.interp(an, ac, Cc[:, i]) for i in range(3)], 1); R = cae(X, f, fijos, [A.choque(A.sin_brazos)], 32, 0.14, 0.07, hacia=meta, sep=0.004); R = alisar(R, f, 1, 0.4); N = normales(R, f)
-    k = 1 + ondas(R, (6, 0.16), (22, 0.12), (70, 0.06)); cv = np.clip(((R - alisar(R, f, 14)) * N).sum(1) / 0.0016, -1, 1); k = k * (1 + 0.20 * cv); T = np.repeat((k * 0.80)[:, None], 3, 1); sol = np.clip(ondas(R, (5, 0.5), (17, 0.3)) + 0.35 * liso3(1.33, 1.46, R[:, 2]) + 0.2 * np.clip(cv, 0, 1), 0, 0.5)[:, None]; T = T * (1 + 0.40 * sol); mu = np.clip(0.5 * liso3(0.1, 0.5, ondas(R, (9, 0.8), (31, 0.4))) + 0.35 * liso3(1.12, 1.05, R[:, 2]), 0, 0.6)[:, None]; T = T * (1 - mu) + 0.8 * np_((0.70, 0.52, 0.36)) * mu * 0.8; p.sumar(R + N * 0.0012, np.concatenate([T, 0 * T[:, :1]], 1), f, U.reshape(-1, 2), mat, N); p.cuelga(saca=ANTEBRAZO)
+    k = 1 + ondas(R, (6, 0.16), (22, 0.12), (70, 0.06)); cv = np.clip(((R - alisar(R, f, 14)) * N).sum(1) / 0.0016, -1, 1); k = k * (1 + 0.20 * cv); T = np.repeat((k * 0.80)[:, None], 3, 1); sol = np.clip(ondas(R, (5, 0.5), (17, 0.3)) + 0.35 * liso3(1.33, 1.46, R[:, 2]) + 0.2 * np.clip(cv, 0, 1), 0, 0.5)[:, None]; T = T * (1 + 0.40 * sol); mu = np.clip(0.5 * liso3(0.1, 0.5, ondas(R, (9, 0.8), (31, 0.4))) + 0.35 * liso3(1.12, 1.05, R[:, 2]), 0, 0.6)[:, None]; T = T * (1 - mu) + 0.8 * np_((0.70, 0.52, 0.36)) * mu * 0.8; p.sumar(R + N * 0.0012, np.concatenate([T, 0 * T[:, :1]], 1), f, U.reshape(-1, 2), mat, N); p.cuelga(W)
     for q in sisas:                                   # sisas y cuello: ribete cosido
-        q = np.append(q, q[0]); Nq = alisa_linea(N[q], 40); Nq /= np.linalg.norm(Nq, axis=1, keepdims=True); cinta(p, alisa_linea(R[q], 30) + Nq * 0.0012, Nq, 0.013, 0.0022, mat, (0.66, 0.66, 0.66), 0.13, True, True, hilo=(0.75, 0.72, 0.62)); p.cuelga(saca=ANTEBRAZO)
+        q = np.append(q, q[0]); Nq = alisa_linea(N[q], 40); Nq /= np.linalg.norm(Nq, axis=1, keepdims=True); cinta(p, alisa_linea(R[q], 30) + Nq * 0.0012, Nq, 0.013, 0.0022, mat, (0.66, 0.66, 0.66), 0.13, True, True, hilo=(0.75, 0.72, 0.62)); sigue(p, R, W)
     a, b = 30, 176; ang = np.linspace(-np.pi, np.pi, b, endpoint=False); top = np.stack([np.interp(ang, ac, Cc[:, i]) for i in range(3)], 1); q = np.linspace(0, 1, a); sale = np.stack([np.sin(ang), -np.cos(ang) * 0.9, 0 * ang], 1); onda = 0.008 * np.sin(ang * 13 + 1) + 0.006 * np.sin(ang * 7); G = np.stack([top + sale * ((vuelo + 0.055) * t ** 0.8 + onda * min(1, t * 4))[:, None] - np_([0, 0, 1]) * (cint - largo) * t for t in q]); R2 = cae(G.reshape(-1, 3), caras_tubo(a, b), list(range(b)), [(R1.reshape(-1, 3), caras_tubo(*R1.shape[:2])) for R1 in A.perneras] + [A.choque(A.sin_brazos)], 40, 0.03, 0.10, sep=0.007).reshape(a, b, 3)
     P, Nf = tejido(p, cierra(R2), mat, (0.86, 0.86, 0.86), 0.13, dobla=(False, True), hilo=(0.75, 0.72, 0.62), sucio=lambda P: 0.75 * liso3(largo + 0.12, largo - 0.01, P[..., 2]))
-    p.cuelga(saca=("calf", *BRAZOS)); return (R, f), P
+    k = len(p.pesos); p.cuelga(saca=("calf", *BRAZOS)); A.ropa += [(R, W), (p.trozos[k][0].astype(float)[::3], p.pesos[k][::3])]; return (R, f), P
 def alisa_linea(C, v):
     C = C.copy()
     for _ in range(v): D = C[:-1]; D = (np.roll(D, 1, 0) + 2 * D + np.roll(D, -1, 0)) / 4; C = np.concatenate([D, D[:1]])
@@ -198,11 +222,11 @@ def camisa(p, A, color, tunica_, hasta=0.60):
         ho, co = (np_(h.huesos[n + l][1]) for n in ("upperarm", "lowerarm")); e = (co - ho) / np.linalg.norm(co - ho); cen = h.P[F].mean(1); t = ((cen - ho) @ e) / np.linalg.norm(co - ho); ok = ((z == HUECO["brazo"][i]) & (t < hasta)) | ((z == 1) & (np.linalg.norm(cen - ho, axis=1) < 0.125) & (cen[:, 0] * s > 0.05)); u, X, f, U = recorte(h.P, F, uv_parejo(h.P, F, h.uv.astype(float), 0.3), ok); N = normales(alisar(X, f, 10), f); tt = ((X - ho) @ e) / np.linalg.norm(co - ho); L = alisar(X, f, 25) + N * np.interp(tt, (0.1, 0.35, hasta), (0.0065, 0.016, 0.020))[:, None]
         B_ = bordes(f); puno = min(B_[:2], key=lambda q: L[q, 2].mean()); fijos = np.unique(np.concatenate(B_)); meta = L.copy(); c = L[puno].mean(0); g = L[puno] - c; g = g - e * (g @ e)[:, None]; meta[puno] = c + g * 0.90 - e * 0.004; R = cae(L, f, fijos, [A.choque()], 32, 0.10, 0.10, hacia=meta, sep=0.003); R = alisar(R, f, 1, 0.4); D = debajo(R, tunica_) - R
         for _ in range(10): D = np.where(np.linalg.norm(D, axis=1, keepdims=True) > 1e-5, D, 0) * 0.5 + 0.5 * alisar(D, f, 1, 1.0)      # se hunde de a poco, sin escalón en la sisa
-        R = debajo(R + D, tunica_, 0.002); N = normales(R, f); T = np_(color) * (1 + ondas(R, (8, 0.22), (26, 0.16), (80, 0.08)))[:, None]; T = T * (1 - 0.35 * np.clip(ondas(R, (12, 0.9)), 0, 1)[:, None] * np_((0.5, 0.8, 1))); p.sumar(R + N * 0.001, np.concatenate([T, 0 * T[:, :1]], 1), f, U.reshape(-1, 2), "lino", N); p.cuelga()
+        R = debajo(R + D, tunica_, 0.002); N = normales(R, f); T = np_(color) * (1 + ondas(R, (8, 0.22), (26, 0.16), (80, 0.08)))[:, None]; T = T * (1 - 0.35 * np.clip(ondas(R, (12, 0.9)), 0, 1)[:, None] * np_((0.5, 0.8, 1))); p.sumar(R + N * 0.001, np.concatenate([T, 0 * T[:, :1]], 1), f, U.reshape(-1, 2), "lino", N); W = pesos_manga(A, R, f, h.W[u], tunica_, tt); p.cuelga(W)
         C0_ = R[puno]; g = C0_ - C0_.mean(0); a1 = np.cross(e, [0, 1.0, 0]); a1 /= np.linalg.norm(a1); b1 = np.cross(e, a1); an = np.arctan2(g @ b1, g @ a1); o = np.argsort(an); r = np.hypot(g @ b1, g @ a1); q = np.linspace(-np.pi, np.pi, 91); rr = np.interp(q, an[o], r[o], period=2 * np.pi)
         for _ in range(4): rr[:-1] = (np.roll(rr[:-1], 1) + 2 * rr[:-1] + np.roll(rr[:-1], -1)) / 4; rr[-1] = rr[0]
         for k, (d, w) in enumerate(((-0.004, 0.0090), (0.010, 0.0085))):
-            C = C0_.mean(0) + e * d + (a1 * np.cos(q)[:, None] + b1 * np.sin(q)[:, None]) * (rr * (1.02 - 0.03 * k) + 0.001)[:, None]; F0 = p.az.uniform(0, 90); cano(p, C, np.full(91, w), "lino", lambda P, g, s_: np_(color) * (0.95 + ondas(P, (20, 0.3), (80, 0.25)))[..., None], 18, (0.3, 0.3), None, (False, False), lambda P, g, s_: 0.0030 * ondas(P, (45, 1)) + 0.0016 * np.sin(g * 3 + s_ * 55 + F0)); p.cuelga()
+            C = C0_.mean(0) + e * d + (a1 * np.cos(q)[:, None] + b1 * np.sin(q)[:, None]) * (rr * (1.02 - 0.03 * k) + 0.001)[:, None]; F0 = p.az.uniform(0, 90); cano(p, C, np.full(91, w), "lino", lambda P, g, s_: np_(color) * (0.95 + ondas(P, (20, 0.3), (80, 0.25)))[..., None], 18, (0.3, 0.3), None, (False, False), lambda P, g, s_: 0.0030 * ondas(P, (45, 1)) + 0.0016 * np.sin(g * 3 + s_ * 55 + F0)); sigue(p, R, W)
 
 def panuelo(p, A, mat, tunica_, tono=(0.92, 0.92, 0.92), sem=1):
     """Pañuelo de cuello: un tubo de tela que se deja caer sobre los hombros, y dos puntas a la espalda."""
@@ -210,33 +234,33 @@ def panuelo(p, A, mat, tunica_, tono=(0.92, 0.92, 0.92), sem=1):
     for q in t: rx, ry = np.interp(q, (0, 0.5, 1), (0.090, 0.098, 0.124)), np.interp(q, (0, 0.5, 1), (0.092, 0.102, 0.122)); z = 1.575 - 0.155 * q; w = 0.010 * math.sin(q * 14); X.append(np.stack([np.sin(ang) * (rx + w + 0.005 * np.sin(ang * 5 + q * 9)), -np.cos(ang) * (ry + w) - 0.022 + 0.030 * q, z - 0.022 * np.cos(ang) * (1 - q) - 0.018 * np.cos(ang) * q + 0.006 * np.sin(ang * 3 + q * 6)], 1))
     X = np.array(X); R = cae(X.reshape(-1, 3), caras_tubo(a, b), [], [tunica_, A.choque(A.sin_brazos)], 46, 0.06, 0.35, propio=0.0045, sep=0.010, friccion=30, quality=5).reshape(a, b, 3); print("LISTO pañuelo", R.reshape(-1, 3).min(0).round(3), R.reshape(-1, 3).max(0).round(3)); tejido(p, cierra(R), mat, tono, 0.13, dobla=(True, True), hilo=None, grueso=0.0016, ancho_dobla=0.008); p.cuelga(saca=BRAZOS); return R
 
-def mangas(p, A, mat, color, tunica_, hasta=0.50):
-    """Manga larga: del hombro, debajo de la túnica, hasta quedar metida en el brazal. hasta: parte del antebrazo."""
+def mangas(p, A, mat, color, tunica_, hasta=0.50, tapada=1.0):
+    """Manga larga: del hombro, debajo de la túnica, hasta quedar metida en el brazal. hasta: parte del antebrazo. tapada: grosor de lo que siempre cubre la capa; más fina, no la atraviesa al levantar el brazo."""
     h = A.h; F = h.caras; z = h.zona; escala = 0.13 if mat == "prenda" else 0.3; R_ = []
     for s, l, i in ((1, "_l", 0), (-1, "_r", 1)):
         ho, co, mu = (np_(h.huesos[n + l][1]) for n in ("upperarm", "lowerarm", "hand")); e = (co - ho) / np.linalg.norm(co - ho); e2 = (mu - co) / np.linalg.norm(mu - co); lb, la = np.linalg.norm(co - ho), np.linalg.norm(mu - co); cen = h.P[F].mean(1); va = lambda X: np.where((X - co) @ (e + e2) > 0, 1 + ((X - co) @ e2) / la, ((X - ho) @ e) / lb)
         ok = (np.isin(z, (HUECO["brazo"][i], HUECO["antebrazo"][i])) & (va(cen) < 1 + hasta)) | ((z == 1) & (np.linalg.norm(cen - ho, axis=1) < 0.125 * h.r["hombros"] ** 0.7) & (cen[:, 0] * s > 0.05)); u, X, f, U = recorte(h.P, F, uv_parejo(h.P, F, h.uv.astype(float), escala), ok); N = normales(alisar(X, f, 10), f); v = va(X); L = alisar(X, f, 20) + N * np.interp(v, (0.1, 0.35, 0.95, 1.15, 1.34, 1 + hasta), (0.0065, 0.013, 0.014, 0.012, 0.0045, 0.0015))[:, None]
         fijos = np.unique(np.concatenate([*bordes(f), np.nonzero(v > 1.38)[0]])); R = cae(L, f, fijos, [A.choque()], 34, 0.15, 0.08, hacia=L, sep=0.003); R = alisar(R, f, 1, 0.4); q = liso3(1.28, 1.37, v)[:, None]; R = R * (1 - q) + L * q; D = debajo(R, tunica_) - R
         for _ in range(10): D = np.where(np.linalg.norm(D, axis=1, keepdims=True) > 1e-5, D, 0) * 0.5 + 0.5 * alisar(D, f, 1, 1.0)
-        R = debajo(R + D, tunica_, 0.002); N = normales(R, f); cv = np.clip(((R - alisar(R, f, 14)) * N).sum(1) / 0.0016, -1, 1); T = np_(color) * ((1 + ondas(R, (8, 0.18), (26, 0.14), (80, 0.08))) * (1 + 0.20 * cv))[:, None]; mu = np.clip(ondas(R, (11, 0.9), (35, 0.4)) + 0.5 * bulbo(1.05, 0.12, v) * (N[:, 1] > 0), 0, 0.6)[:, None]; T = T * (1 - mu * np_((0.25, 0.32, 0.40))); p.sumar(R + N * 0.001, np.concatenate([T, 0 * T[:, :1]], 1), f, U.reshape(-1, 2), mat, N); p.cuelga(); R_.append((R, f))
+        R = debajo(R + D, tunica_, 0.002); N = normales(R, f); cv = np.clip(((R - alisar(R, f, 14)) * N).sum(1) / 0.0016, -1, 1); T = np_(color) * ((1 + ondas(R, (8, 0.18), (26, 0.14), (80, 0.08))) * (1 + 0.20 * cv))[:, None]; mu = np.clip(ondas(R, (11, 0.9), (35, 0.4)) + 0.5 * bulbo(1.05, 0.12, v) * (N[:, 1] > 0), 0, 0.6)[:, None]; T = T * (1 - mu * np_((0.25, 0.32, 0.40))); eje = np.where((v < 1)[:, None], ho + e * ((R - ho) @ e)[:, None], R); fina = R + (eje - R) * ((1 - tapada) * np.interp(v, (0.0, 0.2, 0.78, 0.96), (0, 1, 1, 0)))[:, None]; p.sumar(fina + N * 0.001, np.concatenate([T, 0 * T[:, :1]], 1), f, U.reshape(-1, 2), mat, N); p.cuelga(pesos_manga(A, R, f, h.W[u], tunica_, v)); R_.append((R, f))
     return R_
 
 def chaleco(p, A, tunica_, color=CURTIDO, abre=0.040):
     """Chaleco de cuero sobre la túnica, abierto al frente y cerrado con un cordón. Termina arriba del cinturón."""
-    R, f = tunica_; corte = lambda z: abre + 0.030 * liso3(1.30, 1.46, z); c = R[f].mean(1); ok = ~((c[:, 1] < 0) & (np.abs(c[:, 0]) < corte(c[:, 2]))) & (c[:, 2] > 1.080); u, X, f, _ = recorte(R, f, np.zeros((len(f), 4, 2)), ok); N0 = normales(X, f); N = normales(alisar(X, f, 12), f); X = alisar(X, f, 10) + N * 0.0068; X = X + N * np.clip(((R[u] - X) * N).sum(1) + 0.0055, 0, None)[:, None]
+    R, f = tunica_; W = A.ropa[0][1]; corte = lambda z: abre + 0.030 * liso3(1.30, 1.46, z); c = R[f].mean(1); ok = ~((c[:, 1] < 0) & (np.abs(c[:, 0]) < corte(c[:, 2]))) & (c[:, 2] > 1.080); u, X, f, _ = recorte(R, f, np.zeros((len(f), 4, 2)), ok); W = W[u]; N0 = normales(X, f); N = normales(alisar(X, f, 12), f); X = alisar(X, f, 10) + N * 0.0068; X = X + N * np.clip(((R[u] - X) * N).sum(1) + 0.0055, 0, None)[:, None]
     for q in bordes(f):
         if len(q) < 40: continue
         d = (X[q, 1] < 0) & (np.abs(X[q, 0]) < corte(X[q, 2]) + 0.012); X[q[d], 0] = np.sign(X[q[d], 0]) * corte(X[q[d], 2]); a = (X[q, 2] < 1.095); X[q[a], 2] = 1.0835; X[q] = alisa_linea(X[np.append(q, q[0])], 6)[:-1]
-    N = normales(X, f); X = X + N * (0.0016 * ondas(X, (18, 0.8), (50, 0.5)))[:, None]; N = normales(X, f); cuero_sobre(p, X, f, N, color, 1 - 0.25 * liso3(0.05, 0.5, ondas(X, (7, 0.9)))); p.cuelga(saca=ANTEBRAZO); cuero_sobre(p, X - N * 0.0022, f[:, ::-1], -N, color, 0.6); p.cuelga(saca=ANTEBRAZO)
+    N = normales(X, f); X = X + N * (0.0016 * ondas(X, (18, 0.8), (50, 0.5)))[:, None]; N = normales(X, f); cuero_sobre(p, X, f, N, color, 1 - 0.25 * liso3(0.05, 0.5, ondas(X, (7, 0.9)))); p.cuelga(W)
     for q in bordes(f):
         if len(q) < 40: continue
-        q = np.append(q, q[0]); Nq = alisa_linea(N[q], 12); Nq /= np.linalg.norm(Nq, axis=1, keepdims=True); cinta(p, alisa_linea(X[q], 5) + Nq * 0.0004, Nq, 0.013, 0.0022, color=CURTIDO2, cerrada=True); p.cuelga(saca=ANTEBRAZO)
+        q = np.append(q, q[0]); Nq = alisa_linea(N[q], 12); Nq /= np.linalg.norm(Nq, axis=1, keepdims=True); cinta(p, alisa_linea(X[q], 5) + Nq * 0.0004, Nq, 0.013, 0.0022, color=CURTIDO2, cerrada=True); sigue(p, X, W)
     ar = arbol(X, f); zs = np.linspace(1.115, 1.335, 6); ojal = {}      # ojales y cordón cruzado
     for z in zs:
         for s in (-1, 1): o, n, _, _ = ar.find_nearest(Vector((s * (corte(z) + 0.010), -0.2, z))); o, n = np_(o), np_(n); n = n * np.sign(-n[1]); ojal[s, z] = o + n * 0.0040; g = np.linspace(0, 2 * np.pi, 25); l = np.cross(n, [0, 0, 1.0]); cano(p, o + n * 0.0026 + (l * np.cos(g)[:, None] + np.cross(n, l) * np.sin(g)[:, None]) * 0.0034, np.full(25, 0.0010), "laton", (0.5, 0.34, 0.15), 8, tapas=(False, False))
     for s in (-1, 1):
         C = suavizar(np_([ojal[s * (1 if i % 2 else -1), z] + [0, -0.0012 * s - 0.0015, 0] for i, z in enumerate(zs)]), [0.0013] * 6, 0.004)[0]; cuerda(p, C, 0.0014, (0.50, 0.38, 0.22), 8); o = ojal[s * 1, zs[-1]]; q = np.linspace(0, 1, 20)[:, None]; cuerda(p, o + np_([-s * 0.030, -0.006, -0.085]) * q + np_([s * 0.012, -0.004, 0]) * np.sin(q * 4), 0.0014, (0.50, 0.38, 0.22), 12)
-    p.cuelga(saca=ANTEBRAZO); return X, f
+    sigue(p, X, W); A.ropa.append((X, W)); return X, f
 
 def linea_abierta(L, veces):
     """Suaviza una línea sin mover sus puntas."""
@@ -274,7 +298,7 @@ def capa(p, A, mat, choca, tono=(1.0, 1.0, 1.0), hasta=1.10):
     for l in ("_l", "_r"):
         q = [i for i, x in enumerate(n) if x.endswith(l) and x.startswith(ANTEBRAZO)]; W[:, n.index("upperarm" + l)] += W[:, q].sum(1); W[:, q] = 0
     W = W.reshape(a, b, -1)
-    for _ in range(5): m = np.pad(W, ((1, 1), (1, 1), (0, 0)), mode="edge"); W = (2 * W + m[:-2, 1:-1] + m[2:, 1:-1] + m[1:-1, :-2] + m[1:-1, 2:]) / 6
+    for _ in range(25): m = np.pad(W, ((1, 1), (1, 1), (0, 0)), mode="edge"); W = (2 * W + m[:-2, 1:-1] + m[2:, 1:-1] + m[1:-1, :-2] + m[1:-1, 2:]) / 6
     W = p.h._cuatro(W.reshape(a * b, -1)); ve = Vecinos(R.reshape(-1, 3))
     for t in p.trozos[len(p.pesos):]: p.pesos.append(p.h._pasar(ve, W, t[0].astype(float)))
     return R.reshape(-1, 3), rejilla_abierta(a, b)
@@ -360,7 +384,7 @@ def correajes(p, A, mallas, lado=1, bolsas=BOLSAS, soga=True, cinto=0.0010, cruz
     todo = junta_mallas(mallas); C, N = aro(todo, (0, 0, 1.049), (1, 0, 0), (0, -1, -0.05), 150, cinto, ancho=0.044); cinta(p, C, N, 0.044, 0.0042, color=CURTIDO, cerrada=True, metros=0.25); k = int(np.argmin(C[:, 1] + 5 * np.abs(C[:, 0]))); hebilla(p, C[k] + N[k] * 0.0044, N[k], (1, 0, 0), 0.050, 0.060, 0.0032)
     q = np.arange(k + 4, k + 21) % 150; C2 = C[q] + N[q] * 0.0046; C2[:, 2] -= np.linspace(0, 1, 17) ** 2 * 0.006; cinta(p, C2, N[q], np.r_[np.full(14, 0.040), 0.036, 0.026, 0.010], 0.0036, color=CURTIDO)
     for j in (3, 5, 7, 9): p.bulto(tuple(C2[j] + N[q[j]] * 0.0036), (0.0052, 0.0052, 0.0052), (0, 0, 0), "cuero", (0.012, 0.009, 0.007), 1)
-    p.cuelga(saca=("thigh", *BRAZOS)); Cb, Nb = aro(todo, (0.02 * lado, 0.0, 1.24), (-0.135 * lado, 0, 0.185), (0, -1, 0), 170, cruz, ancho=0.036); cinta(p, Cb, Nb, 0.034, 0.0036, color=CURTIDO2, cerrada=True); j = int(np.argmin(Cb[:, 1] + 3 * np.abs(Cb[:, 2] - 1.20))); hebilla(p, Cb[j] + Nb[j] * 0.0038, Nb[j], Cb[j + 1] - Cb[j - 1], 0.034, 0.048, 0.0026); p.cuelga(saca=("thigh", *ANTEBRAZO))
+    p.cuelga(saca=("thigh", *BRAZOS)); Cb, Nb = aro(todo, (0.02 * lado, 0.0, 1.24), (-0.135 * lado, 0, 0.185), (0, -1, 0), 170, cruz, ancho=0.036); cinta(p, Cb, Nb, 0.034, 0.0036, color=CURTIDO2, cerrada=True); j = int(np.argmin(Cb[:, 1] + 3 * np.abs(Cb[:, 2] - 1.20))); hebilla(p, Cb[j] + Nb[j] * 0.0038, Nb[j], Cb[j + 1] - Cb[j - 1], 0.034, 0.048, 0.0026); sigue(p, *ropa(A))
     def apoyo(ang, z, sale=0.002): d = np_([math.sin(ang), -math.cos(ang), 0]); r = max(rayo(todo, (0, 0, z + w), d) for w in (-0.05, 0, 0.05)); return np_([0, 0, z]) + d * (r + sale), d
     for ang, z, tam, inc in bolsas:
         c, d = apoyo(ang, z); faltriquera(p, c, tam, d, inclina=inc); l = np.cross(d, [0, 0, 1.0])
@@ -389,7 +413,7 @@ def manta(p, c, L_=0.33, rr=0.052, lana=(0.42, 0.33, 0.25)):
 
 def tirantes(p, A, todo, arriba, abajo, alto=0.0022, tapa=None):
     """Del bulto de la espalda, por encima del hombro, por el pecho y bajo el brazo. arriba y abajo: dónde se agarran, del lado +x."""
-    arriba, abajo = np_(arriba), np_(abajo)
+    arriba, abajo = np_(arriba), np_(abajo); p.cuelga(de="spine_03"); R, W = ropa(A); esp = p.h.nombres.index("spine_03")
     for s in (-1, 1):
         C1, N1 = aro(todo, (s * 0.118 * A.h.r["hombros"], 0.0, 1.27), (0, -1, 0), (0, 0, 1), 160, alto, ancho=0.03); g = np.degrees(np.arctan2(C1[:, 2] - 1.27, -C1[:, 1])); q = np.nonzero((g[:-1] > -28) & (g[:-1] < 158))[0]; q = q[np.argsort(-g[q])]; C2, N2 = aro(todo, (0, 0, 1.115), (1, 0, 0), (0, -1, 0.35), 160, alto, ancho=0.03); h2 = np.degrees(np.arctan2(C2[:, 0] * s, -C2[:, 1])); q2 = np.nonzero((h2[:-1] > 52) & (h2[:-1] < 142))[0]; q2 = q2[np.argsort(h2[q2])]
         pts = np.concatenate([[arriba * np_([s, 1, 1])], C1[q][3::7], C2[q2][3::9], [abajo * np_([s, 1, 1])]]); C = suavizar(pts, [1] * len(pts), 0.006)[0]; N = []
@@ -398,6 +422,8 @@ def tirantes(p, A, todo, arriba, abajo, alto=0.0022, tapa=None):
         for _ in range(12): N[1:-1] = (N[:-2] + 2 * N[1:-1] + N[2:]) / 4
         N /= np.linalg.norm(N, axis=1, keepdims=True); an = np.interp(np.linspace(0, 1, len(C)), (0, 0.55, 0.75, 1), (0.036, 0.036, 0.022, 0.022)); k = int(len(C) * 0.60); d = 0 if tapa is None else int(np.argmax(C[:, 2])) + int(np.argmax(C[int(np.argmax(C[:, 2])):, 2] < tapa)); cinta(p, C[d:], N[d:], an[d:], 0.0042, color=CURTIDO)      # tapa: por encima de esa altura lo cubre la capa y no se hace
         hebilla(p, C[k] + N[k] * 0.0044, N[k], C[k + 1] - C[k - 1], 0.030, 0.040, 0.0022)
+        def firme(X, w): q = liso3(0.02, 0.10, X[:, 1])[:, None]; w = w * (1 - q); w[:, esp] += q[:, 0]; return w
+        sigue(p, R, W, firme)                         # por el pecho sigue a la ropa; atrás queda firme con el bulto
 
 def vara(p, V0, V1, atada):
     """Vara con el farol colgado del travesaño. atada: (altura, punto al que la sujeta una cuerda)."""
@@ -447,7 +473,7 @@ for _n in aligerar.TOPES.keys() | aligerar.PELOS.keys():
 
 SEXO = {"rapido": "hombre", "fuerte": "hombre", "ojo": "mujer"}
 def vestir(n="rapido", con_equipo=False):
-    r = dict(RASGOS[n]); r["brazo"] = {"rapido": -9, "fuerte": -5, "ojo": -8}[n]; h = traer(r, SEXO[n], cara=CARAS[n]); A = Armario(h); tinte = lineal(r["color"], 1.0)
+    r = dict(RASGOS[n]); r["brazo"] = {"rapido": -9, "fuerte": -5, "ojo": -8}[n]; r["capa"] = n == "ojo"; h = traer(r, SEXO[n], cara=CARAS[n]); A = Armario(h); tinte = lineal(r["color"], 1.0)
     material_corredor.tonos = {"piel": tuple(q / 0.8 for q in r["piel"]), "pelo": tuple(q / 0.25 for q in r["pelo"]), "prenda": tuple(min(1, q * 0.95) for q in tinte)}
     if n == "ojo": material_corredor.tonos["prenda"] = tuple(0.62 * q + 0.38 * w for q, w in zip(material_corredor.tonos["prenda"], (0.13, 0.15, 0.09))); material_corredor.tonos["pelo"] = tuple(q * k for q, k in zip(material_corredor.tonos["pelo"], (0.50, 0.42, 0.40)))
     p = Corredor(h, "corredor-detallado-" + n, {"rapido": 81, "fuerte": 82, "ojo": 83}[n]); mallas = PRENDAS[n](p, A, r); q = None
@@ -468,7 +494,7 @@ def fuerte(p, A, r):
 
 def ojo(p, A, r):
     h = A.h; cabeza(p, h, 3, barba=0.0, base_="mujer"); ojos(p, h, (0.030, 0.062, 0.040), 3); cejas_y_pestanas(p, h, sem=3); manos(p, h, 3, 1.40); melena(p, h, n=26000, largo=(0.030, 0.055), volumen=0.011, sem=3, donde=lambda f: f[:, 1] < -0.01); verde = (0.70, 0.70, 0.70)
-    pantalon(p, A, (0.24, 0.235, 0.19)); tun, falda = tunica(p, A, "prenda", 0.70); man = mangas(p, A, "lino", (0.80, 0.70, 0.54), tun); M = [tun, malla_tubo(falda)]; correajes(p, A, M, 1, ((2.02, 0.950, (0.150, 0.060, 0.140), 0.03),), False, 0.0055, 0.0040); catalejo(p, A, M); brazales(p, A); botas(p, A)
+    pantalon(p, A, (0.24, 0.235, 0.19)); tun, falda = tunica(p, A, "prenda", 0.70); man = mangas(p, A, "lino", (0.80, 0.70, 0.54), tun, tapada=0.62); M = [tun, malla_tubo(falda)]; correajes(p, A, M, 1, ((2.02, 0.950, (0.150, 0.060, 0.140), 0.03),), False, 0.0055, 0.0040); catalejo(p, A, M); brazales(p, A); botas(p, A)
     cinchas = []                                       # por donde pasan los tirantes del morral, para que la capa los cubra
     for s in (-1, 1): C1, _ = aro(junta_mallas(M), (s * 0.118 * h.r["hombros"], 0.0, 1.27), (0, -1, 0), (0, 0, 1), 160, 0.0085, ancho=0.03); cinchas.append((np.stack([C1 + [x, 0, 0] for x in (-0.020, 0.0, 0.020)]).reshape(-1, 3), rejilla_abierta(3, len(C1))))
     cap = capa(p, A, "prenda", [tun, *man, M[1], A.choque(), *cinchas], (0.72, 0.68, 0.60)); capucha(p, A, "prenda", (0.72, 0.68, 0.60)); V_ = cap[0].reshape(-1, 150, 3); broche(p, (V_[2, 0] + V_[2, -1]) / 2 + [0, -0.004, 0], (0, -1, 0.35)); p.cuelga(de="spine_03"); p.capa = cap; return M
@@ -507,18 +533,6 @@ def canasta(p):
     p.cuelga(de="spine_01")
 
 # ---------- movimientos ----------
-def puno(l, k): return {f"{d}_0{i}{l}": (0, -k * {1: 48, 2: 58, 3: 34}[i] * (1 if d != "thumb" else 0.0), 0) for d in DEDOS for i in (1, 2, 3)}
-AGARRE = {"correr": (0.62, 0.62), "caminar": (0.10, 0.10), "cargar": (0.30, 0.30), "esperar": (0.30, 0.30), "trabajar": (0.45, 1.0), "anciano": (0.15, 0.15)}
-ABRE = {"quieto": 6, "caminar": 8, "correr": 7, "cargar": 3, "esperar": 3, "anciano": 7, "llevado": 8}      # grados que se abren los brazos: con la ropa gruesa, los ángulos del corredor liviano los meten en la cintura
-def con_dedos(n, f):
-    a, b = AGARRE.get(n, (0, 0)); extra = {**puno("_l", a), **puno("_r", b)}
-    def g(t, r):
-        q, sube = f(t, r); q = {**extra, **q}; d = np.interp(t, (0, 0.10, 0.45, 0.86), (6, 13, 13, 9)) if n == "caer" else ABRE.get(n, 0)
-        for l in ("_l", "_r"): x, y, z = q["upperarm" + l]; q["upperarm" + l] = (x, y + float(d), z)
-        return q, sube
-    return g
-MOVIMIENTOS = {n: (con_dedos(n, f), s, c) for n, (f, s, c) in MOVIMIENTOS.items()}
-
 def escena(ancho, alto, muestras=24):
     e = bpy.context.scene; e.render.engine = "CYCLES"; e.cycles.device = "CPU"; e.cycles.samples = muestras; e.cycles.use_denoising = True; w = bpy.data.worlds.new("w"); w.use_nodes = True; f = w.node_tree.nodes["Background"]; f.inputs[0].default_value = (0.42, 0.50, 0.60, 1); f.inputs[1].default_value = 0.55; e.world = w
     for pos, en, tam, col in (((2.2, -3.0, 3.4), 190, 0.9, (1, 0.89, 0.76)), ((-2.6, 1.6, 2.6), 110, 1.2, (0.72, 0.84, 1)), ((-2.0, -2.6, 1.4), 25, 2.0, (1, 0.95, 0.9))): l = bpy.data.lights.new("l", "AREA"); l.energy, l.size, l.color = en, tam, col; k = bpy.data.objects.new("l", l); k.location = pos; k.rotation_euler = (Vector((0, 0, 1.15)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler(); e.collection.objects.link(k)
@@ -528,7 +542,7 @@ def foto(ruta, pos, mira, lente):
 
 def hacer(n, nivel="cerca", sombra=0.62):
     """Abre el corredor armado, con esqueleto. La primera vez, o si cambió el código, hace el modelo entero y sus tres niveles, y los guarda en la carpeta temporal."""
-    aqui = os.path.dirname(os.path.abspath(__file__)); clave = hashlib.md5(b"".join(open(os.path.join(aqui, q), "rb").read().split(b"# ---------- salida")[0] for q in ("aligerar.py", "corredores.py", "cuerpo_detallado.py", "corredores_detallados.py", "luces_detalladas.py")) + n.encode()).hexdigest()[:12]; ruta = os.path.join(tempfile.gettempdir(), f"claro-corredor-{n}-{clave}.blend"); r = dict(RASGOS[n]); r["brazo"] = {"rapido": -9, "fuerte": -5, "ojo": -8}[n]
+    aqui = os.path.dirname(os.path.abspath(__file__)); clave = hashlib.md5(b"".join(open(os.path.join(aqui, q), "rb").read().split(b"# ---------- salida")[0] for q in ("aligerar.py", "corredores.py", "cuerpo_detallado.py", "corredores_detallados.py", "luces_detalladas.py")) + n.encode()).hexdigest()[:12]; ruta = os.path.join(tempfile.gettempdir(), f"claro-corredor-{n}-{clave}.blend"); r = dict(RASGOS[n]); r["brazo"] = {"rapido": -9, "fuerte": -5, "ojo": -8}[n]; r["capa"] = n == "ojo"
     if not os.path.exists(ruta):
         p, h, r, q = vestir(n, True); a, o, e = armar(p, h, r, n, q); c = Corredor(h, "canasta-detallada", 222); canasta(c); k = c.terminar(); v = np.empty(len(k.data.vertices) * 3, np.float32); k.data.vertices.foreach_get("co", v); k.data.vertices.foreach_set("co", v * r["alto"]); H = [*h.nombres, "carga"]
         for x in (o, e, k):
@@ -536,7 +550,7 @@ def hacer(n, nivel="cerca", sombra=0.62):
             for w in (o, e, k): w.hide_render = w is not x and x is k or w is k and x is not k
             sombrear(x, sombra, 10)
         print("LISTO entero", {x.name: len(x.data.polygons) * 2 for x in (o, e, k)}, flush=True); L = []
-        for x, q_, hu, falta in ((o, p, None, "otros"), (e, q, "spine_03", "equipo"), (k, c, "carga", "canasta")):
+        for x, q_, hu, falta in ((o, p, None, "otros"), (e, q, None, "equipo"), (k, c, "carga", "canasta")):
             if hu: q_.pesos = [np.eye(len(H))[[H.index(hu)]].repeat(len(t[0]), 0) for t in q_.trozos]
             else: q_.pesos = [np.concatenate([w, 0 * w[:, :1]], 1) for w in q_.pesos]
             L += aligerar.niveles(q_, x, r["alto"], n, H, falta)
@@ -551,6 +565,19 @@ def hacer(n, nivel="cerca", sombra=0.62):
     d = {x.name.split("-")[0]: x for x in a.children}; k = d["canasta"]; k.hide_render = True; print("LISTO", n, nivel, {x.name: len(x.data.polygons) for x in d.values()}, "triángulos", flush=True); return a, r, d["corredor"], [d["equipo"]], k
 
 # ---------- salida ----------
+def puno(l, k): return {f"{d}_0{i}{l}": (0, -k * {1: 48, 2: 58, 3: 34}[i] * (1 if d != "thumb" else 0.0), 0) for d in DEDOS for i in (1, 2, 3)}
+AGARRE = {"correr": (0.62, 0.62), "caminar": (0.10, 0.10), "cargar": (0.30, 0.30), "esperar": (0.30, 0.30), "trabajar": (0.45, 1.0), "anciano": (0.15, 0.15)}
+ABRE = {"quieto": 6, "caminar": 8, "correr": 7, "cargar": 3, "esperar": 3, "anciano": 7, "llevado": 8, "trabajar": 8}      # grados que se abren los brazos: con la ropa gruesa, los ángulos del corredor liviano los meten en la cintura
+def con_dedos(n, f):
+    a, b = AGARRE.get(n, (0, 0)); extra = {**puno("_l", a), **puno("_r", b)}
+    def g(t, r):
+        q, sube = f(t, r); q = {**extra, **q}; d = np.interp(t, (0, 0.10, 0.45, 0.86), (6, 13, 13, 9)) if n == "caer" else ABRE.get(n, 0) + (10 if n == "trabajar" and r.get("capa") else 0)      # con capa, el brazo trabaja más separado del pecho
+        if n == "trabajar" and r.get("capa"): x, y, z = q["upperarm_r"]; u = float(np.clip((x - 52) / 20, 0, 1)); q["upperarm_r"] = (x - 25 * u, y + 14 * u, z)      # con capa levanta menos el codo y lo abre más: si no, la manga la atraviesa
+        for l in ("_l", "_r"): x, y, z = q["upperarm" + l]; q["upperarm" + l] = (x, y + float(d), z)
+        return q, sube
+    return g
+MOVIMIENTOS = {n: (con_dedos(n, f), s, c) for n, (f, s, c) in MOVIMIENTOS.items()}
+
 VISTAS = {"vista": ((1.35, -4.7, 1.55), (0.06, 0, 1.0), 62, 760, 1000), "vista-atras": ((1.9, 3.9, 1.75), (0.06, 0, 1.0), 58, 760, 1000), "cerca": ((0.42, -1.25, 1.55), (0.02, -0.02, 1.47), 78, 1000, 900), "cadera": ((-0.75, -1.35, 1.12), (0, 0, 0.95), 62, 1000, 800), "pies": ((0.95, -1.35, 0.55), (0, 0, 0.23), 62, 1000, 800)}
 def exportar(a, r, o, resto, k, n, nivel):
     """Un archivo con esqueleto, cuerpo, equipo, canasta y los movimientos. Va a modelos/unreal/."""
