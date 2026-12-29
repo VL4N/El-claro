@@ -114,6 +114,10 @@ El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que c
 - `espantapajaros.py` hace el espantapájaros del huerto: cabeza, sombrero y ropa.
 - `plantas.py` hace los repollos y las tomateras. El material `fruto` es liso y toma su color del vértice.
 - La paja y los hilos sueltos son hojas de una sola cara: en Unreal, material *Two Sided*. La paja trae normales propias (las del techo): al importar no hay que recalcularlas.
+- `corredores_detallados.py` hace los corredores: `-- vista rapido`, `-- cerca rapido`, `-- correr rapido` (cualquier movimiento) y `-- exportar rapido`. Los nombres son `rapido`, `fuerte` y `ojo`. Usa las medidas, los huesos y los movimientos de `corredores.py`, y suma huesos en los dedos. La primera vez tarda más, porque calcula la caída de cada tela y hace los tres niveles; después los guarda en la carpeta temporal.
+- `aligerar.py` hace los tres niveles de cada corredor: `-- exportar rapido`, `-- exportar@medio rapido` y `-- exportar@lejos rapido`. Se importan en Unreal como LOD 0, 1 y 2. Los topes de triángulos por pieza están en `TOPES`. La cara usa sus propias imágenes, `texturas/cara-rapido_*`.
+- El archivo del corredor trae tres mallas con el mismo esqueleto: cuerpo vestido, equipo (morral, manta, vara y farol) y canasta. La canasta y el equipo se muestran u ocultan según lo que haga el corredor. `prenda`, `piel` y `pelo` llevan el tono en el material, para poder cambiarlo.
+- `cuerpo_detallado.py` adapta a esas medidas un cuerpo humano realista de *Human Base Meshes*, de Blender Studio, licencia CC0. `fuentes/sacar_humano.py` lo sacó del paquete original y lo dejó en `fuentes/hombre.npz` y `fuentes/mujer.npz`.
 - Con tanta geometría conviene activar Nanite. **Todavía no se probó en Unreal.**
 
 ## En curso: la obra

@@ -26,6 +26,36 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-29 · Sesión 63: los corredores detallados, para Unreal
+
+**Hecho**
+- Versión detallada de los tres corredores (`corredores_detallados.py`): cara, pelo, manos, ropa, cuero, botas, equipo, vara con farol y canasta.
+- El fuerte lleva chaleco de cuero acordonado, mangas largas y, en vez del morral, un armazón de palos con fardo y manta. El ojo lleva capa corta, capucha puesta, broche, catalejo y bolso.
+- El cuerpo sale de una base humana realista de Blender Studio, licencia CC0, ajustada a las medidas del corredor liviano (`cuerpo_detallado.py`, `arte/fuentes/`).
+- La túnica, las mangas, el pantalón y el pañuelo caen con la física de tela de Blender. En el modelo ya quedan quietos.
+- Mismo esqueleto y mismos movimientos que el liviano, con las mismas duraciones, más huesos en los dedos. Trae también `trabajar`.
+- Brazos más abiertos que en el liviano, entre 3 y 13 grados según el movimiento (`ABRE`): con la ropa gruesa, los antebrazos se metían en la cintura, el cinturón y las bolsas. Se midió cuadro por cuadro contra la ropa y el equipo.
+- La capa sigue del todo al brazo que tapa. Los tirantes del morral no se hacen donde ella los cubre.
+- Los labios se pintan con las medidas de cada base (`BOCA`, en `cuerpo_detallado.py`). Los del ojo salían corridos porque se usaban las de la cara de hombre.
+- Tres texturas nuevas hechas por script: `piel`, `cuero` y `sarga` (lana).
+- La primera versión tenía 1,87 millones de triángulos. `aligerar.py` la baja y saca tres niveles según la distancia, contando equipo y canasta: cerca, unos 300.000; media, 75.000; lejos, entre 17.000 y 21.000. El detalle de la cara pasó a tres imágenes por corredor (`cara-rapido`, `cara-fuerte`, `cara-ojo`), y el relieve de la ropa, a las normales.
+
+**Decidido**
+- **Cuidar los triángulos de los personajes.** Motivo: pedido del autor; se mueven y salen varios a la vez. El presupuesto por pieza está en `TOPES`, en `aligerar.py`.
+- El verde del ojo es más apagado que el del corredor liviano: con la tela realista se veía chillón.
+
+**Falta o conviene saber**
+- Al ir llevado (`llevado`), el equipo se mete en la ropa: hay que ocultarlo en ese movimiento, como ya hace el juego web.
+- Al caer, el cuerpo termina un poco por encima del piso, como en el liviano. Medido en el ojo: la cadera queda 2 cm más alta que en el liviano.
+- La falda y el pelo siguen al cuerpo, pero no se mueven con el viento.
+- No se probó en Unreal.
+
+**Siguiente**
+- Detallar la obra (cimientos y andamio).
+- Probar un corredor en Unreal, en una computadora con placa de video dedicada.
+
+---
+
 ## 2026-12-28 · Sesión 62: luces y vivero detallados, para Unreal
 
 **Hecho**

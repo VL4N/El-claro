@@ -1,6 +1,6 @@
 """Pinta las texturas de la versión detallada: roble viejo, testa (el corte del tronco) y lino. Hechas aquí, sin fotos de nadie.
 
-Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|hoja|tierra|cantera|corteza|forja|carbon|terracota|todas]
+Uso:  blender --background --python arte/blender/telas_y_maderas.py -- [roble|testa|lino|hoja|tierra|cantera|corteza|forja|carbon|terracota|piel|cuero|sarga|todas]
 roble: 0,5 m de ancho por 2 m de largo, con la veta vertical. testa: 0,5 x 0,5 m, con el centro del tronco en el medio. lino: 0,3 x 0,3 m.
 Las tres salen claras: el color de cada viga o paño lo pone el vértice. roble y lino se repiten sin costura.
 """
@@ -151,6 +151,30 @@ def terracota():
     C = np.array([0.56, 0.245, 0.125])[None, None] * (1 + 0.07 * mancha + 0.05 * medio + 0.045 * torno + 0.03 * torno2 + 0.05 * fino)[..., None]; C = C * (1 - 0.55 * sal)[..., None] + np.array([0.66, 0.58, 0.48]) * 0.55 * sal[..., None]; C = C * (1 - 0.35 * humo)[..., None] + np.array([0.20, 0.12, 0.07]) * 0.35 * humo[..., None]; C = C * (1 - 0.6 * poro)[..., None]
     guardar("terracota", C, 0.00035 * torno + 0.00016 * torno2 + 0.00009 * fino + 0.0003 * medio - 0.0010 * poro + 0.00012 * sal, 0.84 + 0.08 * sal - 0.04 * mancha, m, m)
 
+def piel():
+    """Piel de cerca: poros, surcos finos que los unen y manchas leves. Casi blanca: el tono de cada persona va en el material. 0,08 x 0,08 m."""
+    n = 1024; m = 0.08 / n; Y, X = np.mgrid[0:n, 0:n].astype(np.float32); X = X + 5 * nube(n, n, 12, 12); Y = Y + 5 * nube(n, n, 12, 12); g, k = placas(X, Y, 74, 74); g2, k2 = placas(X + 7, Y + 3, 30, 34); poro = paso(1.35, 2.3, nube(n, n, 78, 78)); fino = nube(n, n, 260, 260); medio = nube(n, n, 24, 24); mancha = nube(n, n, 5, 5)
+    surco = paso(0.24, 0.0, g); surco2 = paso(0.10, 0.0, g2); luz = 0.80 * (1 + 0.020 * mancha + 0.020 * medio + 0.012 * fino) * (1 - 0.10 * surco - 0.06 * surco2 - 0.12 * poro); rojo = np.clip(0.5 + 0.22 * mancha + 0.18 * medio, 0, 1)[..., None]
+    guardar("piel", luz[..., None] * (np.array([1.0, 1.0, 1.0]) * (1 - rojo) + np.array([1.04, 0.93, 0.91]) * rojo), -0.000080 * surco - 0.000085 * surco2 - 0.00015 * poro + 0.000022 * k + 0.000008 * fino + 0.00002 * medio, 0.50 + 0.10 * surco + 0.10 * poro - 0.05 * k + 0.03 * medio, m, m)
+
+def cuero():
+    """Cuero curtido y usado: grano, arrugas, rayones claros y grasa oscura en lo hondo. Claro, para teñirlo con el vértice. 0,25 x 0,25 m."""
+    n = 1024; m = 0.25 / n; Y, X = np.mgrid[0:n, 0:n].astype(np.float32); X = X + 6 * nube(n, n, 10, 10); Y = Y + 6 * nube(n, n, 10, 10); g, k = placas(X, Y, 92, 92); g2, k2 = placas(X + 5 * nube(n, n, 30, 30), Y, 17, 20); fino = nube(n, n, 260, 260); medio = nube(n, n, 34, 34); mancha = nube(n, n, 6, 6)
+    grano = paso(0.0, 0.45, g); arruga = paso(0.09, 0.0, g2 + 0.03 * medio) * paso(-0.4, 0.9, nube(n, n, 8, 8)); raya = np.zeros((n, n))
+    for _ in range(46):
+        cy, cx, l, g0 = az.uniform(0, n), az.uniform(0, n), az.uniform(20, 150), az.uniform(0, 3.14); dy = (Y - cy + n / 2) % n - n / 2; dx = (X - cx + n / 2) % n - n / 2; a = dx * np.cos(g0) + dy * np.sin(g0); b = -dx * np.sin(g0) + dy * np.cos(g0) + 0.0012 * a * a * az.normal(); raya = np.maximum(raya, az.uniform(0.3, 1) * paso(1.7, 0.2, np.abs(b)) * paso(l, l * 0.5, np.abs(a)))
+    gasto = paso(0.5, 1.7, 0.8 * nube(n, n, 9, 9) + 0.5 * medio + 0.3 * grano); graso = paso(0.6, 1.8, mancha + 0.35 * medio)
+    luz = 0.52 * (1 + 0.05 * mancha + 0.04 * medio + 0.03 * fino + 0.06 * (k - 0.5)) * (0.80 + 0.20 * grano) * (1 - 0.24 * arruga) * (1 + 0.30 * raya) * (1 + 0.22 * gasto) * (1 - 0.30 * graso); c = np.clip(0.6 * gasto + 0.6 * raya, 0, 1)[..., None]
+    guardar("cuero", luz[..., None] * (np.array([1.03, 0.98, 0.92]) * (1 - c) + np.array([1.0, 0.96, 0.90]) * c), 0.00011 * grano - 0.00022 * arruga - 0.00016 * raya + 0.00003 * fino + 0.00012 * medio, 0.72 + 0.10 * gasto + 0.08 * raya + 0.08 * arruga - 0.10 * graso, m, m)
+
+def sarga():
+    """Lana tejida en diagonal, algo afieltrada, con pelusa y bolitas. Clara, para teñirla. 0,2 x 0,2 m."""
+    n = 1024; m = 0.2 / n; H = 96; Y, X = np.mgrid[0:n, 0:n].astype(np.float32); X = X + 1.4 * nube(n, n, 9, 12); Y = Y + 1.4 * nube(n, n, 12, 9); u, v = X / n * H, Y / n * H; iu, iv = np.floor(u).astype(int) % H, np.floor(v).astype(int) % H; fu, fv = u % 1, v % 1
+    gu, gv = az.uniform(0.82, 1.1, H), az.uniform(0.82, 1.1, H); sobre = (iu + iv) % 4 < 2; urd = np.sin(np.pi * fu) ** 0.7 * gu[iu] * (0.75 + 0.25 * np.sin(np.pi * ((v + iu) % 4 - 0) / 2) ** 2); tra = np.sin(np.pi * fv) ** 0.7 * gv[iv] * 0.80; alto = np.where(sobre, urd, tra); torsion = 0.5 + 0.5 * np.sin(2 * np.pi * (np.where(sobre, v + fu * 0.8, u + fv * 0.8)) * 3)
+    pelusa = nube(n, n, 330, 60) + nube(n, n, 60, 330); bola = paso(2.4, 3.1, nube(n, n, 70, 70)); suave_ = paso(0.2, 1.6, nube(n, n, 5, 5)); alto = alto * (1 - 0.35 * suave_) + 0.35 * suave_ * 0.7
+    luz = (0.42 + 0.34 * np.clip(alto, 0, 1.2) + 0.05 * torsion * alto) * (1 + 0.022 * pelusa + 0.035 * nube(n, n, 5, 5) + 0.03 * nube(n, n, 40, 40)) * (1 + 0.10 * bola)
+    guardar("sarga", luz[..., None] * np.array([1.0, 0.985, 0.965]), 0.00055 * alto + 0.00006 * pelusa + 0.0007 * bola + 0.00006 * torsion, 0.95 - 0.04 * alto, m, m)
+
 if __name__ == "__main__":
-    for q in (roble, testa, lino, hoja, tierra, cantera, corteza, forja, carbon, terracota):
+    for q in (roble, testa, lino, hoja, tierra, cantera, corteza, forja, carbon, terracota, piel, cuero, sarga):
         if sys.argv[-1] in (q.__name__, "todas"): az = np.random.default_rng(7); q(); print("LISTO", q.__name__)
