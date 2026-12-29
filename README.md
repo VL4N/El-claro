@@ -38,6 +38,7 @@ El material de la fase está en [`fase-0/`](fase-0/):
 - [docs/07-vista-3d.md](docs/07-vista-3d.md): la primera escena 3D, qué muestra, cómo está hecha y qué falta.
 - [docs/08-direccion-de-arte.md](docs/08-direccion-de-arte.md): el mundo de El Claro, la escala en metros, la paleta y la lista de objetos a modelar.
 - [docs/09-el-pueblo.md](docs/09-el-pueblo.md): el sistema para construir dentro del claro: solares, edificios y población.
+- [docs/10-prueba-en-unreal.md](docs/10-prueba-en-unreal.md): cómo llevar una casa y un corredor a Unreal y qué mirar.
 
 ## Cómo seguir el avance
 

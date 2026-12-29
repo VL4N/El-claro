@@ -26,6 +26,24 @@ Seguimiento vivo en GitHub: [issues por fase](../../issues?q=label%3Aseguimiento
 
 ---
 
+## 2026-12-29 · Sesión 66: guía para la primera prueba en Unreal
+
+**Hecho**
+- Guía paso a paso en `docs/10-prueba-en-unreal.md`: qué importar, qué opciones marcar, cómo colgar el martillo y qué revisar. Sale de la documentación de Unreal 5.9.
+- `arte/empacar_prueba.py` junta en un `.zip` los modelos, las texturas y las imágenes de referencia de esa prueba.
+
+**Decidido**
+- La primera prueba es con una casa, el fuerte y el martillo. Lo demás se lleva después de corregir lo que falle.
+- El cuerpo, el equipo y la canasta entran como mallas separadas. Motivo: la canasta viene visible en todos los movimientos y hay que poder ocultarla.
+
+**Falta o conviene saber**
+- Los pasos no se probaron. Hay dos dudas: si Unreal aplica solo el color de los vértices y si acepta `.gltf` para los niveles de distancia.
+
+**Siguiente**
+- Hacer la prueba en una computadora con placa de video dedicada y anotar qué falla.
+
+---
+
 ## 2026-12-29 · Sesión 65: la ropa de los corredores al moverse
 
 **Hecho**

@@ -122,6 +122,7 @@ El primero junta los modelos y comprime las texturas en `juego/arte/`. Hay que c
 - El andamio va por tramos de 1,9 m que se apilan girados un cuarto de vuelta, como en `obra.py`. Los montones van a tamaño real.
 - `martillo` y `hacha` tienen el origen en el agarre y el mango a lo largo de Y. Cuelgan del hueso `hand_r`, en el hueco de los dedos cerrados durante `trabajar`. `-- conjunto mano-fuerte` lo dibuja y muestra la matriz para ese corredor. El material `acero` (filo y boca del martillo) es metálico y no lleva foto.
 - Con tanta geometría conviene activar Nanite. **Todavía no se probó en Unreal.**
+- `empacar_prueba.py` (con Python común, sin Blender) junta en un `.zip` una casa, un corredor y el martillo para la primera prueba. Los pasos están en `docs/10-prueba-en-unreal.md`.
 
 ## En curso: la obra
 
